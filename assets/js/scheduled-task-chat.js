@@ -203,7 +203,7 @@
       question: record.turn?.question || configuration.prompt,
       sentAt: record.turn?.sentAt || record.startedAt.replace(' ', 'T') + ':00+08:00',
       context: record.turn?.context || { themes: [configuration.theme], references: [], attachments: [], followup: null },
-      scheduledRecord: { taskId: task.id, name: configuration.name, status: record.status, trigger: record.trigger, startedAt: record.startedAt, duration: record.duration, summary: record.summary, error: record.error, hasAnswer: Boolean(record.turn) }
+      scheduledRecord: { taskId: task.id, name: configuration.name, status: record.status, trigger: record.trigger, startedAt: record.startedAt, duration: record.duration, summary: record.summary, error: record.error, failure: record.failure, hasAnswer: Boolean(record.turn) }
     };
   }
   function history(kind) {

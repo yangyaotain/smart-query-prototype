@@ -154,10 +154,14 @@
     }
   }
   function refresh(plan, data = store.snapshot()) {
+    if (!data.historyReplay && ['create', 'edit', 'delete', 'help'].includes(plan.action) && !store.can(plan.action)) {
+      plan.status = 'blocked'; plan.awaiting = null; plan.confirmRequested = false; plan.reply = '';
+      plan.errors = ['当前角色未获授权执行此操作，请联系管理员在【角色管理】中配置【自然语言维护指标】及对应的指标操作权限。你仍可正常问数、查看指标口径。'];
+      return plan;
+    }
     if (!plan.draft) return plan;
     plan.awaiting = null; plan.status = 'pending';
     const item = plan.draft;
-    if (!data.historyReplay && !store.can(plan.action === 'view' ? 'view' : plan.action)) { plan.status = 'blocked'; plan.errors = ['当前用户可以查看指标，尚未获得这项维护操作的权限。']; return plan; }
     if (plan.action === 'delete') {
       plan.dependencies = store.dependents(item.id, data).map((other) => ({ id: other.id, name: other.name, formula: other.formula }));
       plan.errors = plan.dependencies.length ? ['「' + item.name + '」仍被' + plan.dependencies.map((other) => '「' + other.name + '」').join('、') + '引用，当前不能删除。'] : [];
@@ -214,6 +218,14 @@
     applyText(next, text, data); return refresh(next, data);
   }
   function resolve(raw, previous, themes = [], data = store.snapshot()) {
+    const plan = resolveIntent(raw, previous, themes, data);
+    if (!plan || data.historyReplay) return plan;
+    const requiresAccess = ['create', 'edit', 'delete', 'help'].includes(plan.action);
+    const finished = plan.action !== 'help' && ['canceled', 'done', 'saved', 'superseded'].includes(plan.status);
+    if (requiresAccess && !finished && !store.can(plan.action)) return refresh(plan, data);
+    return plan;
+  }
+  function resolveIntent(raw, previous, themes = [], data = store.snapshot()) {
     const text = raw.trim().replace(/[。！!？?]+$/, '');
     if (!text) return null;
     const head = text.split(/[，,。；;]/)[0];
@@ -349,7 +361,7 @@
     const names = { create: '新增指标', edit: '修改指标', delete: '删除指标', view: '指标口径', list: '查找指标', help: '指标维护', analyze: '指标查询' };
     const statuses = { pending: '待回复确认', missing: '待补充', ambiguous: '待澄清', scope: '待澄清', blocked: '操作受阻', stale: '待重新核对', saved: plan.action === 'delete' ? '已删除' : '已保存', canceled: '已取消', superseded: '方案已更新', done: '已回复' };
     let body = '';
-    if (plan.action === 'help') {
+    if (plan.action === 'help' && plan.status !== 'blocked') {
       body = '<p class="ic-intro">直接告诉我指标的业务口径。我会通过对话补齐信息，给出只读摘要；你明确回复确认后再保存。</p><ul class="ic-examples"><li>“新增平台服务费合计，等于招标平台服务费加非招服务费，放到服务收入目录。”</li><li>“给非招服务费增加同义词‘非招业务服务收入’。”</li><li>“单位还是用元，名称不改了。”</li><li>“加入销售分析主题。”</li><li>“按刚才这三项修改保存。”</li><li>“确认删除招标成交金额”或“这个指标先保留”。</li></ul>';
     } else if (plan.action === 'analyze') {
       body = `<p class="ic-intro">已定位「${esc(plan.draft.name)}」。以下为近六个月的原型示例数据，单位：${esc(plan.draft.unit)}。</p><div class="ic-table-wrap"><table class="ic-table"><thead><tr><th>月份</th><th>${esc(plan.draft.name)}</th></tr></thead><tbody>${Array.from({ length: 6 }, (_, index) => { const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() - 5 + index); return `<tr><td>${date.getFullYear()}年${date.getMonth() + 1}月</td><td>${(18000 + (index + 1) * 3200).toLocaleString('zh-CN')}</td></tr>`; }).join('')}</tbody></table></div>`;

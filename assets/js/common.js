@@ -16,6 +16,48 @@ function goTo(path) {
   window.location.href = path;
 }
 
+// 角色授权在当前标签页内跨页共享，实际刷新恢复默认配置。
+(function (global) {
+  const KEY = "smart-query-role-permissions-runtime-v1";
+  const MAINTAIN_INDICATOR = "biz.query.indicator.maintain";
+  let memory = null;
+  try {
+    if (global.performance?.getEntriesByType("navigation")[0]?.type === "reload") {
+      global.sessionStorage.removeItem(KEY);
+    }
+  } catch (_) {}
+
+  function read() {
+    try {
+      const raw = global.sessionStorage.getItem(KEY);
+      return raw ? JSON.parse(raw) : memory;
+    } catch (_) { return memory || []; }
+  }
+
+  function write(roles) {
+    memory = JSON.parse(JSON.stringify(roles, (_, value) => value instanceof Set ? [...value] : value));
+    try { global.sessionStorage.setItem(KEY, JSON.stringify(memory)); }
+    catch (_) { return false; }
+    return true;
+  }
+
+  function canMaintainIndicator(action) {
+    if (!["create", "edit", "delete", "help"].includes(action)) return false;
+    try {
+      const profile = JSON.parse(global.localStorage.getItem("smart-query-user-profile") || "{}");
+      const value = profile.role || "业务分析师";
+      const names = Array.isArray(value) ? value : String(value).split(/[、,，]/).map((name) => name.trim());
+      const roles = read();
+      // 尚未进入角色页时，使用与角色页一致的默认授权。
+      if (roles === null) return names.some((name) => ["运营管理员", "系统管理员"].includes(name));
+      const functions = new Set(roles.filter((role) => names.includes(role.name)).flatMap((role) => role.functions));
+      return functions.has(MAINTAIN_INDICATOR) && (action === "help" || functions.has("biz.query.indicator." + action));
+    } catch (_) { return false; }
+  }
+
+  global.RolePermissionStore = { read, write, canMaintainIndicator, MAINTAIN_INDICATOR };
+})(window);
+
 const keywordHighlight = {
   pattern(keyword) {
     const text = String(keyword ?? '').trim();

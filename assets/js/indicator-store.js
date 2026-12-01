@@ -472,10 +472,7 @@
     return [...new Set(errors)];
   }
   function can(action) {
-    try {
-      const role = JSON.parse(global.localStorage.getItem('smart-query-user-profile') || '{}').role || '业务分析师';
-      return action === 'view' || !/只读|访客/.test(role);
-    } catch (_) { return action === 'view'; }
+    return action === 'view' || !!global.RolePermissionStore?.canMaintainIndicator(action);
   }
   function save(item, options = {}) {
     const data = snapshot();

@@ -187,7 +187,6 @@ body.drawer-open { overflow: hidden; }
 .schedule-custom-interval { display: grid; grid-template-columns: auto 72px 1fr; align-items: center; gap: 8px; }.schedule-custom-interval > span { color: #64748b; font-size: 12px; }.schedule-custom-interval input, .schedule-custom-interval select { width: 100%; }
 .schedule-next-run { display: flex; align-items: center; gap: 8px; margin-top: 13px; padding: 10px 12px; color: var(--primary); background: var(--primary-panel-bg); border: 1px solid var(--primary-border-soft); border-radius: 8px; font-size: 12px; }.schedule-next-run svg { flex: 0 0 auto; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .schedule-form-foot { flex: 0 0 auto; display: flex; justify-content: flex-end; gap: 9px; padding: 13px 24px; border-top: 1px solid var(--border); }.schedule-form-foot button { min-width: 90px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }.schedule-form-foot svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-.schedule-trial-context { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; padding: 8px 11px; color: var(--primary); background: var(--primary-panel-bg); border: 1px solid var(--primary-border-soft); border-radius: 8px; font-size: 12px; }.schedule-trial-context svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }.schedule-trial-context strong { color: var(--heading); }
 
 @media (max-width: 1260px) {
   .schedule-shell { padding-left: 22px; padding-right: 22px; }
@@ -196,9 +195,34 @@ body.drawer-open { overflow: hidden; }
 
 .scheduled-record-message { white-space: pre-wrap; overflow-wrap: anywhere; }
 .scheduled-record-message.is-failed { color: #d83232; }
+.scheduled-execution-result { min-width: 0; padding: 16px; color: var(--text); font-size: 14px; line-height: 1.8; border-color: var(--primary-border-soft); }
+.scheduled-execution-result h4 { margin: 0 0 8px; color: var(--heading); font-size: 16px; }
+.scheduled-execution-result .analysis-report-block h5 { font-size: 14px; }
+.scheduled-execution-period { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.scheduled-execution-summary { margin: 0; }
+.scheduled-execution-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.scheduled-execution-metric { min-width: 0; padding: 12px; background: var(--primary-panel-bg); border: 1px solid var(--primary-border-soft); border-radius: 12px; }
+.scheduled-execution-metric > span, .scheduled-execution-metric > small { display: block; color: var(--muted); font-size: 12px; }
+.scheduled-execution-metric > strong { display: block; margin: 4px 0; color: var(--heading); font-size: 18px; overflow-wrap: anywhere; }
+.scheduled-execution-metric b { color: var(--primary); font-weight: 600; }
+.scheduled-execution-table { width: 100%; min-width: 0; overflow-x: auto; }
+.scheduled-execution-table table { min-width: 600px; font-size: 13px; }
+.scheduled-execution-table th, .scheduled-execution-table td { white-space: nowrap; }
+.scheduled-execution-chart { width: 100%; overflow-x: auto; }
+.scheduled-execution-chart svg { display: block; width: 100%; min-width: 640px; height: auto; color: var(--muted); font-family: inherit; font-size: 12px; }
+.scheduled-execution-chart text { fill: currentColor; }
+.scheduled-chart-grid { stroke: var(--line); }
+.scheduled-chart-area { fill: var(--primary-soft); }
+.scheduled-chart-line { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linejoin: round; }
+.scheduled-chart-point { fill: #fff; stroke: var(--primary); stroke-width: 2; }
+.scheduled-execution-chart .scheduled-chart-value { fill: var(--heading); }
+.scheduled-execution-error { margin: 0; padding: 12px; color: #d83232; background: #fff6f5; border: 1px solid #ffd8d3; border-radius: 12px; }
+.scheduled-failure-details { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px 12px; margin: 0; }
+.scheduled-failure-details dt { color: var(--muted); }.scheduled-failure-details dd { margin: 0; overflow-wrap: anywhere; }
+.scheduled-execution-steps { display: grid; gap: 8px; margin: 0; padding-left: 22px; }
+.scheduled-execution-steps li { padding-left: 4px; }.scheduled-execution-steps em { margin-left: 14px; color: var(--muted); font-size: 12px; font-style: normal; }
+.scheduled-execution-steps .is-done em { color: #16a34a; }.scheduled-execution-steps .is-failed em { color: #d83232; }.scheduled-execution-steps .is-skipped { color: var(--muted); }
+@media (max-width: 1280px) { .scheduled-execution-metrics { gap: 8px; }.scheduled-execution-metric { padding: 10px; }.scheduled-execution-metric > strong { font-size: 16px; } }
 .scheduled-chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
-.scheduled-chat-actions button, .schedule-trial-context button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.scheduled-chat-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .scheduled-chat-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.schedule-trial-context { flex-wrap: wrap; }
-.schedule-trial-context > span { flex: 1; min-width: 160px; overflow-wrap: anywhere; }
-.schedule-trial-context button { flex: 0 0 auto; height: 30px; padding: 0 9px; font-size: 12px; }

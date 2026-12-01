@@ -2510,9 +2510,10 @@ function runQuestion(edit = null, options = {}) {
   };
   const ctx = context.followup;
   const previousIndicator = edit?.turn.indicator || questionTurns.get(currentChatMessage)?.indicator;
-  const indicatorIntent = /指标/.test(inputText) && !/定时任务|任务配置|这个任务/.test(inputText);
-  const indicatorConfirmation = previousIndicator && /^(确认|取消|按|保存)/.test(inputText);
-  if (!options.scheduled && !ctx && !context.references.length && !context.attachments?.length && !indicatorIntent && !indicatorConfirmation) {
+  // 自然语言维护在各类会话中直接识别，不受所选技能、引用或追问上下文限制。
+  const indicatorRun = !options.scheduled && !/定时任务|任务配置|这个任务/.test(inputText)
+    ? window.IndicatorChat?.resolve(inputText, previousIndicator, context.themes) : null;
+  if (!indicatorRun && !options.scheduled && !ctx && !context.references.length && !context.attachments?.length) {
     const previous = getScheduledConversationPlan(edit);
     const plan = window.ScheduledTaskChat.resolve(inputText, activeConversationItem?.dataset.scheduledTask, previous);
     if (plan) {
@@ -2520,14 +2521,12 @@ function runQuestion(edit = null, options = {}) {
       return;
     }
   }
-  const indicatorRun = !context.references.length && (selectedSkillKey === "general" || edit?.turn.mode === "indicator")
-    ? window.IndicatorChat?.resolve(inputText, previousIndicator, context.themes) : null;
   const previousSkill = edit?.turn.skillRun;
-  if (!edit && !ctx && !context.references.length && !validateSelectedSkill()) return;
+  if (!indicatorRun && !edit && !ctx && !context.references.length && !validateSelectedSkill()) return;
   const selectedSkill = !edit && selectedSkillKey !== "general" ? SKILL_DEFINITIONS[selectedSkillKey] : null;
   const skillConfig = previousSkill || selectedSkill;
   let promptBinding = null;
-  if (!ctx && !context.references.length && skillConfig?.contentParts?.length) {
+  if (!indicatorRun && !ctx && !context.references.length && skillConfig?.contentParts?.length) {
     try {
       if (!options.scheduled && skillConfig.promptVariables?.length && (!edit || edit.promptEditor)) {
         promptBinding = readSkillPrompt(edit?.promptEditor || questionInput, skillConfig.promptVariables);
@@ -3875,9 +3874,9 @@ function scheduleThinkingCompletion(turn, at) {
 
 function resetAnswerSimulation() {
   if (!thinkingBox || !resultCard) return;
-  currentChatMessage.querySelector(".schedule-trial-context")?.remove();
   document.getElementById("indicatorChatResult")?.classList.add("hidden");
   document.getElementById("scheduledTaskChatResult")?.classList.add("hidden");
+  document.getElementById("scheduledExecutionResult")?.classList.add("hidden");
   stopThinkingElapsedTimer();
   thinkingElapsedSeconds = 0;
   updateThinkingElapsed();
@@ -8258,24 +8257,55 @@ function prependScheduledHistory(payload) {
   activeConversationItem.dataset.scheduledHistory = "";
 }
 
-function insertScheduledConversationContext(payload) {
-  const aiContent = thinkingBox?.parentElement;
-  if (!aiContent) return;
-  aiContent.querySelector(".schedule-trial-context")?.remove();
-  const context = document.createElement("div");
-  context.className = "schedule-trial-context";
-  context.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 7v5l3 2"></path></svg>' +
-    `<span><strong>${payload.mode === "trial" ? "定时任务试运行" : "定时任务执行记录"}</strong> · ${escapeHtml(payload.name || "未命名任务")} · ${escapeHtml(payload.theme || "销售分析")}</span>` +
-    (payload.taskId ? '<button type="button" class="ghost-btn" data-scheduled-action="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg><span>编辑配置</span></button>' : '');
-  aiContent.insertBefore(context, thinkingBox);
+function renderScheduledExecutionResult(result, record) {
+  const container = document.getElementById("scheduledExecutionResult");
+  const esc = escapeHtml;
+  const block = (title, body) => `<div class="analysis-report-block"><h5>${esc(title)}</h5>${body}</div>`;
+  const list = (items) => `<ul>${items.map(item => `<li>${esc(item)}</li>`).join("")}</ul>`;
+  container.classList.remove("hidden");
+  container.classList.toggle("is-failed", record.status === "failed");
+  insightBox.classList.add("hidden");
+  if (record.status === "failed") {
+    const failure = record.failure || {
+      stage: "执行任务", source: "当前任务关联的数据与配置",
+      impact: "本次任务未生成完整分析结果，历史成功记录仍可查看。",
+      suggestion: "根据失败原因检查关联配置或数据源，处理后在任务详情中发起试运行。"
+    };
+    const statuses = { done: "已完成", failed: "失败", skipped: "未执行" };
+    container.innerHTML = `<h4>本次任务执行失败</h4><p class="scheduled-execution-error">${esc(record.error || "任务执行中断，未生成分析结果。")}</p>`
+      + block("失败详情", `<dl class="scheduled-failure-details"><dt>失败环节</dt><dd>${esc(failure.stage)}</dd><dt>关联范围</dt><dd>${esc(failure.source)}</dd><dt>影响范围</dt><dd>${esc(failure.impact)}</dd></dl>`)
+      + (failure.steps?.length ? block("执行过程", `<ol class="scheduled-execution-steps">${failure.steps.map(step => `<li class="is-${esc(step.status)}"><span>${esc(step.name)}</span><em>${esc(statuses[step.status] || step.status)}</em></li>`).join("")}</ol>`) : "")
+      + block("处理建议", `<p>${esc(failure.suggestion)}</p>`);
+    return;
+  }
+  const metrics = result.metrics.map(metric => `<div class="scheduled-execution-metric"><span>${esc(metric.label)}</span><strong>${esc(metric.value)}</strong>${metric.previous ? `<small>前日 ${esc(metric.previous)}</small>` : ""}${metric.change ? `<small>${esc(metric.comparison || "较前日")} <b>${esc(metric.change)}</b></small>` : ""}</div>`).join("");
+  const table = result.table;
+  const tableHTML = `<div class="scheduled-execution-table inline-table"><table><thead><tr>${table.columns.map(column => `<th scope="col">${esc(column)}</th>`).join("")}</tr></thead><tbody>${table.rows.map(row => `<tr>${row.map((value, index) => `<td${index ? ' class="num"' : ""}>${esc(value)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  let chartHTML = "";
+  if (result.chart?.points.length) {
+    const chart = result.chart, max = Math.ceil(Math.max(...chart.points.map(point => point.value)) / 100) * 100;
+    const positions = chart.points.map((point, index) => ({ ...point, x: 64 + index * 660 / Math.max(1, chart.points.length - 1), y: 180 - point.value / max * 145 }));
+    const grid = [0, 1, 2, 3].map(index => {
+      const y = 180 - index * 145 / 3;
+      return `<line x1="64" x2="724" y1="${y}" y2="${y}" class="scheduled-chart-grid"/><text x="54" y="${y + 4}" text-anchor="end">${Math.round(max * index / 3)}</text>`;
+    }).join("");
+    const coordinates = positions.map(point => `${point.x},${point.y}`).join(" ");
+    chartHTML = block(chart.title + "（" + chart.unit + "）", `<div class="scheduled-execution-chart"><svg viewBox="0 0 760 225" role="img" aria-label="${esc(chart.title)}"><title>${esc(chart.points.map(point => point.label + "：" + point.value + chart.unit).join("；"))}</title>${grid}<polygon points="64,180 ${coordinates} 724,180" class="scheduled-chart-area"/><polyline points="${coordinates}" class="scheduled-chart-line"/>${positions.map(point => `<g><circle cx="${point.x}" cy="${point.y}" r="4" class="scheduled-chart-point"><title>${esc(point.label + "：" + point.value + chart.unit)}</title></circle><text x="${point.x}" y="${point.y - 12}" text-anchor="middle" class="scheduled-chart-value">${point.value.toFixed(2)}</text><text x="${point.x}" y="207" text-anchor="middle">${esc(point.label)}</text></g>`).join("")}</svg></div>`);
+  }
+  container.innerHTML = `<h4>执行结果</h4><p class="scheduled-execution-period">统计范围：${esc(result.period)}</p><p class="scheduled-execution-summary">${esc(result.summary)}</p><div class="scheduled-execution-metrics">${metrics}</div>`
+    + block(table.title, tableHTML) + chartHTML
+    + block("主要原因与发现", list(result.findings)) + block("建议跟进", list(result.recommendations));
 }
 
 function renderScheduledRecordHistory(turn) {
   const record = turn.scheduledRecord;
   const labels = { success: "成功", failed: "失败", running: "执行中", skipped: "已跳过" };
-  insertScheduledConversationContext({ mode: "record", taskId: turn.taskId, name: record.name, theme: turn.context.themes.join("、") });
   resultTitle.textContent = record.name + " · " + (labels[record.status] || record.status);
   resultTitle.nextElementSibling.textContent = [record.trigger, record.startedAt, record.duration].filter(Boolean).join(" · ");
+  if (record.status === "failed" || (record.status === "success" && turn.scheduledResult)) {
+    renderScheduledExecutionResult(turn.scheduledResult, record);
+    return true;
+  }
   if (record.status === "success" && record.hasAnswer) return false;
   insightBox.classList.remove("hidden");
   aiConclusion.classList.add("scheduled-record-message");
@@ -8401,7 +8431,6 @@ window.addEventListener("pagehide", saveActiveConversation);
     }
     if (isAnswering) turn.scheduledExecution = payload;
     else completeScheduledTrialRecord(payload, null, turn);
-    insertScheduledConversationContext(payload);
     conversationChanged = true;
     saveActiveConversation();
     showToast("已创建独立会话并开始试运行");

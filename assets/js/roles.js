@@ -24,7 +24,8 @@
           ["biz.query.trend", "趋势分析"],
           ["biz.query.compare", "对比分析"],
           ["biz.query.template", "模板分析"],
-          ["biz.query.exportExcel", "导出 Excel"]
+          ["biz.query.exportExcel", "导出 Excel"],
+          ["biz.query.indicator.maintain", "自然语言维护指标"]
         ]),
         menu("biz.dashboard", "我的仪表盘", [
           ["biz.dashboard.view", "查看"],
@@ -458,9 +459,11 @@
   const modelTree = modelDomains.flatMap((domain) => domain.sources);
 
   const allFunctionIds = functionGroups.flatMap((group) => functionGroupIds(group));
+  const functionActionIds = new Set(functionGroups.flatMap((group) => group.menus.flatMap((item) => item.actions.map((action) => action[0]))));
   const businessFunctionIds = functionGroups
     .filter((group) => group.scope === "biz")
-    .flatMap((group) => functionGroupIds(group));
+    .flatMap((group) => functionGroupIds(group))
+    .filter((id) => id !== window.RolePermissionStore.MAINTAIN_INDICATOR);
   const allTopicIds = topics.map((topic) => topic.id);
   const allModelIds = modelTree.flatMap((db) => [
     db.id,
@@ -509,10 +512,32 @@
 
   let roleSeq = 4;
   let roles = [
-    makeRole("r1", "业务分析师", "业务端完整使用权限", 18, businessFunctionIds, allTopicIds.slice(0, 4), allModelIds, ["dim.region", "dim.channel", "dim.customerLevel"]),
+    makeRole("r1", "业务分析师", "业务问数与分析权限", 18, businessFunctionIds, allTopicIds.slice(0, 4), allModelIds, ["dim.region", "dim.channel", "dim.customerLevel"]),
     makeRole("r2", "运营管理员", "运营后台与业务端权限", 4, allFunctionIds, allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"]),
     makeRole("r3", "系统管理员", "系统配置与全域权限", 2, allFunctionIds, allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"])
   ];
+  const savedRoles = window.RolePermissionStore.read();
+  if (savedRoles?.length) {
+    roles = savedRoles.map((role) => ({
+      ...role,
+      functions: new Set(role.functions),
+      topics: new Set(role.topics),
+      models: new Set(role.models),
+      dimensions: Object.fromEntries(Object.entries(role.dimensions).map(([id, config]) => [id, { ...config, selected: new Set(config.selected) }]))
+    }));
+    roleSeq = Math.max(3, ...roles.map((role) => Number(role.id.slice(1)) || 0)) + 1;
+  } else {
+    window.RolePermissionStore.write(roles);
+  }
+
+  function saveRoleState(savedRole) {
+    const previous = window.RolePermissionStore.read() || [];
+    return window.RolePermissionStore.write(roles.map((role) => {
+      const saved = previous.find((item) => item.id === role.id);
+      return role === savedRole || !saved ? role : { ...saved, name: role.name, desc: role.desc };
+    }));
+  }
+
   let activeRoleId = "r1";
   let activeTab = "function";
   let modelView = {
@@ -609,7 +634,15 @@
       body.innerHTML = "";
       return;
     }
-    if (activeTab === "function") body.innerHTML = renderFunction(role);
+    if (activeTab === "function") {
+      body.innerHTML = renderFunction(role);
+      body.querySelectorAll('input[data-perm-kind="function"]').forEach((input) => {
+        const state = functionCheckState(role, input.getAttribute("data-perm-id"));
+        input.checked = state.checked;
+        input.indeterminate = state.partial;
+        input.setAttribute("aria-checked", state.partial ? "mixed" : String(state.checked));
+      });
+    }
     if (activeTab === "theme") body.innerHTML = renderDataPermissionPanel(role, "theme", renderTopics(role));
     if (activeTab === "model") body.innerHTML = renderDataPermissionPanel(role, "model", renderModels(role));
     if (activeTab === "dimension") body.innerHTML = renderDataPermissionPanel(role, "dimension", renderDimension());
@@ -736,7 +769,7 @@
       '<div class="function-action-list">',
       item.actions.map((action) => {
         return [
-          '<label class="function-action-check">',
+          '<label class="function-action-check' + (action[0] === window.RolePermissionStore.MAINTAIN_INDICATOR ? ' is-wide' : '') + '">',
           '<input type="checkbox" data-perm-kind="function" data-perm-id="' + action[0] + '"' + (role.functions.has(action[0]) ? " checked" : "") + ' />',
           '<span title="' + escapeHTML(action[1]) + '">' + escapeHTML(action[1]) + '</span>',
           '</label>'
@@ -748,8 +781,17 @@
   }
 
   function isFunctionChecked(role, id) {
-    const ids = findFunctionBranchIds(id);
-    return ids.length ? ids.every((itemId) => role.functions.has(itemId)) : role.functions.has(id);
+    return functionCheckState(role, id).checked;
+  }
+
+  function functionCheckState(role, id) {
+    // 父级状态由实际操作权限决定，避免残留的菜单或分组标记影响全选判断。
+    const ids = findFunctionBranchIds(id).filter((itemId) => functionActionIds.has(itemId));
+    const selected = ids.filter((itemId) => role.functions.has(itemId)).length;
+    return {
+      checked: ids.length > 0 && selected === ids.length,
+      partial: selected > 0 && selected < ids.length
+    };
   }
 
   function renderTopics(role) {
@@ -1041,6 +1083,7 @@
     const id = "r" + roleSeq++;
     const role = makeRole(id, "新建角色", "自定义权限角色", 0, [], [], []);
     roles.push(role);
+    saveRoleState();
     activeRoleId = id;
     renderAll(id);
   }
@@ -1057,6 +1100,7 @@
     if (!role) return;
     const nextName = input.value.trim() || role.name;
     role.name = nextName;
+    saveRoleState();
     renderAll();
   }
 
@@ -1077,6 +1121,7 @@
     }
     const index = roles.findIndex((role) => role.id === deleteRoleId);
     roles = roles.filter((role) => role.id !== deleteRoleId);
+    saveRoleState();
     if (activeRoleId === deleteRoleId) {
       const next = roles[Math.max(0, index - 1)] || roles[0];
       activeRoleId = next.id;
@@ -1460,6 +1505,10 @@
     if (saveBtn) {
       saveBtn.addEventListener("click", () => {
         const role = currentRole();
+        if (!role || !saveRoleState(role)) {
+          showToast("权限未能保存，请稍后重试");
+          return;
+        }
         const enabled = role ? enabledDataPermissionLabels(role).join("、") : "";
         showToast("已保存。当前按" + (enabled || "已开启权限") + "叠加收窄生效");
       });
