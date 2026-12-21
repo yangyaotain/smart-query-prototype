@@ -233,10 +233,10 @@
     if (plan.errors?.length) body += '<div class="ic-validation is-error" role="status">' + plan.errors.map(error => '<p>' + esc(error) + '</p>').join('') + '</div>';
     if (plan.status === 'pending') body += '<p class="ic-followup">本轮变更尚未保存，可继续补充调整；核对后点击【确认修改】或回复“确认修改”。</p>';
     if (plan.status === 'saved') body += '<p class="ic-validation" role="status">保存时间：' + esc(plan.savedAt) + ' · 下次执行：' + esc(plan.nextRun || (plan.draft.status === 'paused' ? '任务已暂停' : '任务已结束')) + '</p>';
-    function button(action, label, icon, primary) { return '<button type="button" class="' + (primary ? 'primary-btn' : 'ghost-btn') + '" data-scheduled-action="' + action + '">' + icons[icon] + '<span>' + label + '</span></button>'; }
+    function button(action, label, icon, primary) { return '<button type="button" class="action-dropdown-btn' + (primary ? ' primary' : '') + '" data-scheduled-action="' + action + '">' + icons[icon] + '<span>' + label + '</span></button>'; }
     let actions = '';
-    if (plan.status === 'pending') actions += button('confirm', '确认修改', 'check', true);
     if (['pending', 'invalid'].includes(plan.status)) actions += button('cancel', '取消修改', 'close');
+    if (plan.status === 'pending') actions += button('confirm', '确认修改', 'check', true);
     container.classList.remove('hidden');
     container.dataset.scheduledToken = plan.token;
     container.innerHTML = '<header class="ic-head"><strong>' + icons.clock + '定时任务配置</strong><span class="ic-status is-' + esc(plan.status) + '">' + esc(labels[plan.status] || '') + '</span></header>' + body + (actions ? '<div class="scheduled-chat-actions">' + actions + '</div>' : '');

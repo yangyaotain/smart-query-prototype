@@ -1,13 +1,7 @@
 (function (global) {
   "use strict";
-  const catalogKey = "smart-query-report-reference-catalog";
-  const eventKey = "smart-query-report-version-events";
   const clone = (value) => JSON.parse(JSON.stringify(value));
   const esc = (value) => String(value || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  function read(key) {
-    try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; }
-    catch (error) { return []; }
-  }
   function sectionPattern(id) {
     const safeId = String(id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp('(<h2\\b[^>]*\\bid=["\']' + safeId + '["\'][^>]*>[\\s\\S]*?<\\/h2>)([\\s\\S]*?)(?=<h2\\b|$)', 'i');
@@ -44,28 +38,15 @@
     return result;
   }
   function getSnapshot(reference) {
-    const key = typeof reference === "string" ? reference : reference.key;
-    let snapshot = read(catalogKey).find((item) => item.key === key);
-    if (!snapshot) return null;
-    snapshot = clone(snapshot);
-    read(eventKey).filter((event) => (event.key ? event.key === key : event.name === snapshot.name) && Number(event.version) > snapshot.version)
-      .sort((a, b) => a.version - b.version).forEach((event) => { snapshot = applySnapshot(snapshot, event); });
-    return snapshot;
+    const item = AssetVersions.current(typeof reference === "string" ? reference : reference.key);
+    if (!item) return null;
+    const { snapshot, ...info } = item;
+    return { ...info, ...snapshot, reportId: item.id, label: "报告" };
   }
-  function saveManualVersion(snapshot, content) {
-    const latest = getSnapshot(snapshot.key);
-    if (!latest || latest.version !== snapshot.version || latest.fileType === "ppt") return null;
-    const version = latest.version + 1;
-    const events = read(eventKey);
-    events.unshift({
-      key: latest.key, reportId: latest.reportId, name: latest.name, version,
-      time: new Date().toLocaleString("zh-CN", { hour12: false }),
-      source: "人工编辑",
-      summary: latest.fileType === "excel" ? "在 Excel 编辑器中修改并保存工作簿。" : "在 Word 编辑器中修改并保存文档。",
-      ...content
-    });
-    localStorage.setItem(eventKey, JSON.stringify(events.slice(0, 40)));
-    return version;
+
+  function content(draft) {
+    const { body, sections, wordDocument, workbook, pptData, pdfData, metaTop } = draft;
+    return { body, sections, wordDocument, workbook, pptData, pdfData, metaTop };
   }
   function buildWordPages(snapshot) {
     const temp = document.createElement("template");
@@ -120,14 +101,8 @@
     return draft;
   }
   function buildDraft(reference, question, prior, append) {
-    const snapshot = prior || getSnapshot(reference) || {
-      key: reference.key, name: reference.name, fileType: reference.fileType || "word",
-      version: Number(reference.meta?.match(/V(\d+)/)?.[1]) || 13,
-      sections: reference.key === "report:r1" ? [
-        { id: "s1", name: "一、经营概览" }, { id: "s2", name: "二、区域销售表现" },
-        { id: "s3", name: "三、异常增长归因" }, { id: "s4", name: "四、问题与风险" }, { id: "s5", name: "五、经营建议" }
-      ] : [], body: ""
-    };
+    const snapshot = prior || getSnapshot(reference);
+    if (!snapshot) return null;
     if (snapshot.fileType === "ppt") return snapshot.pptData?.pages?.length ? buildPptDraft(snapshot, question, prior, append) : null;
     const sections = snapshot.sections || [];
     const ordinal = question.match(/第([一二三四五六七八九十\d]+)章/)?.[1];
@@ -175,6 +150,5 @@
     }
     return draft;
   }
-  global.ReportReference = { readCatalog: () => read(catalogKey), readEvents: () => read(eventKey), getSnapshot, saveManualVersion, buildWordPages, buildDraft, applyChanges, applySnapshot,
-    saveCatalog: (items) => localStorage.setItem(catalogKey, JSON.stringify(items)), escapeHTML: esc };
+  global.ReportReference = { getSnapshot, content, buildWordPages, buildDraft, applyChanges, applySnapshot, escapeHTML: esc };
 })(window);

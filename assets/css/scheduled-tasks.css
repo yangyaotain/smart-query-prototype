@@ -223,6 +223,4 @@ body.drawer-open { overflow: hidden; }
 .scheduled-execution-steps li { padding-left: 4px; }.scheduled-execution-steps em { margin-left: 14px; color: var(--muted); font-size: 12px; font-style: normal; }
 .scheduled-execution-steps .is-done em { color: #16a34a; }.scheduled-execution-steps .is-failed em { color: #d83232; }.scheduled-execution-steps .is-skipped { color: var(--muted); }
 @media (max-width: 1280px) { .scheduled-execution-metrics { gap: 8px; }.scheduled-execution-metric { padding: 10px; }.scheduled-execution-metric > strong { font-size: 16px; } }
-.scheduled-chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
-.scheduled-chat-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.scheduled-chat-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.scheduled-chat-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; }

@@ -7,6 +7,7 @@
   <title>我的报告 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/business.css" />
+  <link rel="stylesheet" href="../../assets/css/asset-save.css?v=20261218" />
   <link rel="stylesheet" href="../../assets/vendor/spreadjs/19.2.0/css/gc.spread.sheets.css" />
   <style>
     /* ============================================================
@@ -415,7 +416,7 @@
       box-shadow: 0 0 0 3px var(--focus-ring);
     }
 
-    /* 数据更新遮罩：跟随系统主题变量（蓝色 / 绿色） */
+    /* 报告内容与缩放工具栏 */
     .report-page-body .module-content {
       position: relative;
       display: flex;
@@ -497,212 +498,176 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .report-update-mask {
-      position: absolute;
-      inset: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: rgba(15, 23, 42, 0.42);
-      backdrop-filter: blur(12px);
-    }
+    /* 数据更新：沿用业务端抽屉，状态色在两种主题下保持一致。 */
+    #reportDataUpdateBtn { position: relative; }
+    [data-update-state="running"] { --update-color: #1677ff; --update-tint: #eff6ff; }
+    [data-update-state="success"] { --update-color: #16a34a; --update-tint: #f0fdf4; }
+    [data-update-state="warning"] { --update-color: #e88008; --update-tint: #fff7ed; }
+    [data-update-state="failed"] { --update-color: #dc2626; --update-tint: #fef2f2; }
 
-    .report-update-panel {
-      width: min(760px, calc(100vw - 48px));
-      max-height: calc(100% - 32px);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      background: #fff;
-      border: 1px solid rgba(var(--primary-rgb), 0.18);
-      border-radius: 18px;
-      box-shadow: 0 28px 72px rgba(15, 23, 42, 0.22);
-      animation: reportUpdateIn 0.2s ease both;
-    }
+    .toast:has(.report-update-warning) { color: #92400e; background: #fffbeb; border-color: #fde68a; }
+    .toast:has(.report-update-error) { color: #991b1b; background: #fef2f2; border-color: #fecaca; }
 
-    @keyframes reportUpdateIn {
-      from { opacity: 0; transform: translateY(8px) scale(0.985); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    .report-update-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      padding: 18px 22px;
-      background: linear-gradient(135deg, var(--primary-soft), var(--primary-panel-bg));
-      border-bottom: 1px solid var(--line);
-    }
-
-    .report-update-title {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
-
-    .report-update-orb {
-      position: relative;
-      width: 42px;
-      height: 42px;
-      flex: 0 0 auto;
-      display: grid;
+    .report-update-icon {
+      display: inline-grid;
       place-items: center;
+      flex: none;
+      width: 22px;
+      height: 22px;
+      background: var(--update-color);
       color: #fff;
-      background: linear-gradient(135deg, var(--primary), var(--primary-accent));
-      border-radius: 14px;
-      box-shadow: 0 12px 26px var(--primary-shadow);
+      border-radius: 50%;
     }
 
-    .report-update-orb::after {
-      content: "";
+    .report-update-icon:empty { display: none; }
+    #reportDataUpdateBtn .report-update-icon {
       position: absolute;
-      inset: -4px;
-      border: 1px solid rgba(var(--primary-rgb), 0.24);
-      border-radius: 18px;
-      animation: reportUpdateGlow 1.6s ease-out infinite;
+      top: -6px;
+      right: -6px;
+      width: 16px;
+      height: 16px;
+      box-shadow: 0 0 0 2px #fff;
     }
 
-    @keyframes reportUpdateGlow {
-      0% { transform: scale(0.94); opacity: 0.75; }
-      100% { transform: scale(1.22); opacity: 0; }
-    }
-
-    .report-update-orb svg {
-      width: 21px;
-      height: 21px;
+    .report-update-icon svg {
+      width: 84%;
+      height: 84%;
       fill: none;
       stroke: currentColor;
-      stroke-width: 1.9;
+      stroke-width: 3;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
 
-    .report-update-title h3 {
-      margin: 0 0 5px;
-      color: var(--heading);
-      font-size: 18px;
-      font-weight: 800;
-    }
+    [data-update-state="running"] .report-update-icon svg { animation: reportUpdateSpin 1s linear infinite; }
+    @keyframes reportUpdateSpin { to { transform: rotate(360deg); } }
+    @keyframes reportUpdateSlide { from { transform: translateX(100%); } }
 
-    .report-update-title p {
-      margin: 0;
-      color: var(--muted);
+    .report-update-drawer {
+      width: min(500px, 100vw);
+      animation: reportUpdateSlide .22s ease-out;
       font-size: 13px;
-      line-height: 1.45;
-    }
-
-    .report-update-badge {
-      height: 30px;
-      padding: 0 11px;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      flex: 0 0 auto;
-      color: var(--primary);
-      background: #fff;
-      border: 1px solid var(--primary-border-soft);
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 800;
-      box-shadow: 0 6px 16px rgba(var(--primary-rgb), 0.08);
-    }
-
-    .report-update-badge::before {
-      content: "";
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--primary);
-      box-shadow: 0 0 0 5px rgba(var(--primary-rgb), 0.1);
-    }
-
-    .report-update-body {
-      min-height: 0;
-      overflow: auto;
-      padding: 18px 22px 20px;
-    }
-
-    .report-update-overview {
-      display: grid;
-      grid-template-columns: 112px 1fr;
-      gap: 18px;
-      align-items: center;
-      margin-bottom: 18px;
-      padding: 16px;
-      background: linear-gradient(135deg, var(--primary-panel-bg), #fff);
-      border: 1px solid var(--primary-border-soft);
-      border-radius: 16px;
-    }
-
-    .report-update-ring {
-      --update-progress: 0%;
-      width: 104px;
-      height: 104px;
-      display: grid;
-      place-items: center;
-      background:
-        radial-gradient(circle at center, #fff 58%, transparent 59%),
-        conic-gradient(var(--primary) var(--update-progress), var(--primary-border-soft) 0);
-      border-radius: 50%;
-      box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb), 0.08);
-    }
-
-    .report-update-ring strong {
       color: var(--heading);
-      font-size: 22px;
-      font-weight: 800;
+      overflow-wrap: anywhere;
       font-variant-numeric: tabular-nums;
     }
 
-    .report-update-summary {
-      min-width: 0;
+    .report-update-drawer .drawer-head > div { min-width: 0; }
+    .report-update-drawer .close { flex: none; }
+    .report-update-drawer .close:hover { color: var(--primary); background: var(--primary-soft); }
+    .report-update-drawer .drawer-body { overscroll-behavior: contain; }
+    .report-update-overview {
+      padding: 16px;
+      border-radius: 14px;
+      background: var(--update-tint);
+      border: 1px solid color-mix(in srgb, var(--update-color) 20%, white);
     }
 
-    .report-update-summary h4 {
-      margin: 0 0 8px;
-      color: var(--heading);
-      font-size: 15px;
-      font-weight: 800;
-    }
-
-    .report-update-summary p {
+    .report-update-status, .report-update-issue h5 {
+      display: flex;
+      align-items: center;
+      gap: 9px;
       margin: 0;
+      font-size: 14px;
+    }
+
+    .report-update-status { font-size: 16px; }
+    .report-update-status strong { margin-left: auto; color: var(--update-color); }
+    .report-update-overview p {
+      margin: 8px 0 0;
       color: #475569;
-      font-size: 13px;
-      line-height: 1.7;
+      line-height: 1.65;
+    }
+
+    .report-update-overview .report-update-time {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
     }
 
     .report-update-metrics {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin: 16px 0 0;
+      text-align: center;
+      color: var(--muted);
     }
 
-    .report-update-metric {
-      min-height: 30px;
-      padding: 6px 10px;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: #475569;
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      font-size: 12px;
+    .report-update-metrics > div + div { border-left: 1px solid var(--line); }
+    .report-update-metrics dd {
+      margin: 4px 0 0;
+      font-size: 20px;
       font-weight: 700;
+      color: var(--heading);
     }
 
-    .report-update-metric strong {
-      color: var(--primary);
-      font-variant-numeric: tabular-nums;
+    [data-update-state="warning"] .report-update-metrics div:last-child dd { color: #b45309; }
+    .report-update-issues h4 { margin: 22px 0 12px; font-size: 14px; }
+    .report-update-issue {
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .report-update-issue h5 span {
+      flex: none;
+      margin-left: auto;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--update-tint);
+      color: #b45309;
+      border-radius: 6px;
+    }
+
+    [data-update-state="failed"] .report-update-issue h5 span { color: #b91c1c; }
+    .report-update-issue dl {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 7px 12px;
+      line-height: 1.65;
+      margin: 10px 0 0;
+    }
+
+    .report-update-issue dt { color: var(--muted); }
+    .report-update-issue dd { margin: 0; color: #334155; }
+    .report-update-process summary { cursor: pointer; list-style: none; }
+    .report-update-process summary::-webkit-details-marker { display: none; }
+    .report-update-process summary::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border: solid var(--muted);
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(-45deg);
+    }
+
+    .report-update-process[open] summary::after { transform: rotate(45deg); }
+    .report-update-process:not([open]) summary { border-bottom: 0; }
+    .report-update-process summary:hover { background: var(--primary-soft); }
+    .report-update-process summary span { margin-left: auto; }
+    .report-update-step.is-failed .report-update-step-dot {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+    .report-update-step.is-failed strong { color: #b91c1c; }
+
+    .report-update-foot { align-items: center; flex-wrap: wrap; }
+    .report-update-foot p { flex: 1; margin: 0; color: var(--muted); font-size: 12px; }
+    .report-update-foot .report-update-stop { color: #dc2626; border-color: #fecaca; }
+    .report-update-foot .report-update-stop:hover { background: #fef2f2; border-color: #fca5a5; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .report-update-drawer, [data-update-state="running"] .report-update-icon svg,
+      .report-update-drawer .report-update-step-dot { animation: none; }
     }
 
     .report-update-progress {
+      margin-top: 12px;
       height: 8px;
       overflow: hidden;
       background: var(--primary-border-soft);
@@ -736,7 +701,7 @@
       border-bottom: 1px solid var(--line);
     }
 
-    .report-update-process-head h4 {
+    .report-update-process-head strong {
       margin: 0;
       color: var(--heading);
       font-size: 14px;
@@ -816,49 +781,6 @@
 
     .report-update-step.is-current strong {
       color: var(--primary);
-    }
-
-    .report-update-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 14px 22px;
-      background: #fff;
-      border-top: 1px solid var(--line);
-    }
-
-    .report-update-foot p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.6;
-    }
-
-    .report-update-stop {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex: 0 0 auto;
-      color: #dc2626;
-      background: #fff;
-      border-color: #fecaca;
-    }
-
-    .report-update-stop:hover {
-      color: #b91c1c;
-      background: #fef2f2;
-      border-color: #fca5a5;
-    }
-
-    .report-update-stop svg {
-      width: 14px;
-      height: 14px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
     }
 
     /* 右键临时态 */
@@ -2018,9 +1940,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5l3 2"></path><path d="M4.9 6.9A8 8 0 1 1 4 12"></path><path d="M4 4v4h4"></path></svg>
             <span id="reportVersionLabel">版本 V13</span>
           </button>
-          <button class="action-dropdown-btn" type="button" id="reportDataUpdateBtn" onclick="startReportDataUpdate()">
+          <button class="action-dropdown-btn" type="button" id="reportDataUpdateBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="reportUpdateDrawer">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2"></path><path d="M3 12A9 9 0 0 1 18.5 5.8"></path><path d="M18 2v5h-5"></path><path d="M6 22v-5h5"></path></svg>
             <span>数据更新</span>
+            <span class="report-update-icon" aria-hidden="true"></span>
           </button>
           <button class="action-dropdown-btn" type="button" id="reportExportBtn" onclick="exportCurrentReport()">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"></path><path d="M8.5 10.5L12 14l3.5-3.5"></path><path d="M5 19h14"></path></svg>
@@ -2071,81 +1994,85 @@
           <span id="reportZoomValue">100%</span>
         </button>
       </div>
-      <!-- 数据更新执行遮罩：只覆盖右侧报告内容区 -->
-      <div class="report-update-mask hidden" id="reportUpdateMask" role="dialog" aria-modal="true" aria-labelledby="reportUpdateTitle">
-        <section class="report-update-panel">
-          <div class="report-update-head">
-            <div class="report-update-title">
-              <div class="report-update-orb">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3"></path><path d="M12 18v3"></path><path d="M3 12h3"></path><path d="M18 12h3"></path><path d="M5.6 5.6l2.1 2.1"></path><path d="M16.3 16.3l2.1 2.1"></path><path d="M18.4 5.6l-2.1 2.1"></path><path d="M7.7 16.3l-2.1 2.1"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              </div>
-              <div>
-                <h3 id="reportUpdateTitle">数据更新中</h3>
-                <p id="reportUpdateSubtitle">正在更新报告数据、校验指标口径并汇总刷新结果</p>
-              </div>
-            </div>
-            <div class="report-update-badge" id="reportUpdateBadge">运行中</div>
-          </div>
-          <div class="report-update-body">
-            <div class="report-update-overview">
-              <div class="report-update-ring" id="reportUpdateRing">
-                <strong id="reportUpdatePercent">0%</strong>
-              </div>
-              <div class="report-update-summary">
-                <h4 id="reportUpdatePhase">准备更新</h4>
-                <p id="reportUpdateDesc">正在读取当前报告上下文，确认需要刷新的数据范围。</p>
-                <div class="report-update-metrics">
-                  <span class="report-update-metric">当前报告 <strong id="reportUpdateReportName">二季度销售复盘报告</strong></span>
-                  <span class="report-update-metric">已用时间 <strong id="reportUpdateElapsed">0.0s</strong></span>
-                  <span class="report-update-metric">模拟耗时 <strong>10s</strong></span>
-                </div>
-              </div>
-            </div>
-            <div class="report-update-progress"><span id="reportUpdateProgressBar"></span></div>
-            <div class="report-update-process">
-              <div class="report-update-process-head">
-                <h4>数据刷新与校验过程</h4>
-                <span id="reportUpdateStepSummary">0 / 6 已完成</span>
-              </div>
-              <div class="report-update-timeline" id="reportUpdateTimeline">
-                <div class="report-update-step" data-step="0">
-                  <div class="report-update-step-dot">1</div>
-                  <div><strong>识别报告上下文</strong><p>读取报告主题、章节结构和已绑定的数据资产。</p></div>
-                </div>
-                <div class="report-update-step" data-step="1">
-                  <div class="report-update-step-dot">2</div>
-                  <div><strong>确认指标口径</strong><p>匹配销售额、订单量、客户分层、区域贡献等核心指标口径。</p></div>
-                </div>
-                <div class="report-update-step" data-step="2">
-                  <div class="report-update-step-dot">3</div>
-                  <div><strong>执行数据更新</strong><p>同步最新经营数据，并刷新图表与表格所需的数据切片。</p></div>
-                </div>
-                <div class="report-update-step" data-step="3">
-                  <div class="report-update-step-dot">4</div>
-                  <div><strong>校验异常数据</strong><p>检查缺失值、异常波动和跨数据源口径差异。</p></div>
-                </div>
-                <div class="report-update-step" data-step="4">
-                  <div class="report-update-step-dot">5</div>
-                  <div><strong>重新分析趋势归因</strong><p>计算区域、产品线、客户层级变化，并生成风险提示。</p></div>
-                </div>
-                <div class="report-update-step" data-step="5">
-                  <div class="report-update-step-dot">6</div>
-                  <div><strong>汇总更新结果</strong><p>整理最新数据摘要，准备回写报告展示状态。</p></div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="report-update-foot">
-            <p id="reportUpdateFootNote">更新期间页面内容暂不变更，完成后展示最新更新时间。</p>
-            <button class="ghost-btn report-update-stop" type="button" id="reportUpdateStopBtn">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"></rect></svg>
-              <span>停止更新</span>
-            </button>
-          </div>
-        </section>
-      </div>
     </section>
   </main>
+
+  <aside class="drawer report-update-drawer hidden" id="reportUpdateDrawer" role="dialog" aria-labelledby="reportUpdateTitle" aria-describedby="reportUpdateReportName">
+    <div class="drawer-head">
+      <div>
+        <h3 id="reportUpdateTitle">数据更新</h3>
+        <p id="reportUpdateReportName"></p>
+      </div>
+      <button class="close" type="button" aria-label="关闭数据更新" data-update-close>×</button>
+    </div>
+    <div class="drawer-body">
+      <section class="report-update-overview">
+        <h4 class="report-update-status">
+          <span class="report-update-icon" aria-hidden="true"></span>
+          <span id="reportUpdateStatus" role="status"></span>
+          <strong id="reportUpdatePercent"></strong>
+        </h4>
+        <p id="reportUpdateDesc"></p>
+        <div class="report-update-progress" role="progressbar" aria-label="数据更新进度" aria-valuemin="0" aria-valuemax="100">
+          <span id="reportUpdateProgressBar"></span>
+        </div>
+        <p class="report-update-time"><span id="reportUpdateTime"></span><span id="reportUpdateElapsed"></span></p>
+      </section>
+      <dl class="report-update-metrics" id="reportUpdateMetrics">
+        <div><dt>更新指标</dt><dd></dd></div>
+        <div><dt>正常</dt><dd></dd></div>
+        <div><dt>异常</dt><dd></dd></div>
+      </dl>
+      <section class="report-update-issues" id="reportUpdateIssues"></section>
+      <details class="report-update-process" id="reportUpdateProcess">
+        <summary class="report-update-process-head">
+          <strong>更新执行过程</strong>
+          <span id="reportUpdateStepSummary"></span>
+        </summary>
+        <div class="report-update-timeline" id="reportUpdateTimeline">
+          <div class="report-update-step" data-step="0">
+            <div class="report-update-step-dot">1</div>
+            <div><strong>识别报告上下文</strong><p>读取报告主题、章节结构和已绑定的数据资产。</p></div>
+          </div>
+          <div class="report-update-step" data-step="1">
+            <div class="report-update-step-dot">2</div>
+            <div><strong>确认指标口径</strong><p>核对关联指标的统计口径、时间范围及筛选条件。</p></div>
+          </div>
+          <div class="report-update-step" data-step="2">
+            <div class="report-update-step-dot">3</div>
+            <div><strong>执行数据更新</strong><p>同步最新数据，刷新报告中的图表与表格。</p></div>
+          </div>
+          <div class="report-update-step" data-step="3">
+            <div class="report-update-step-dot">4</div>
+            <div><strong>校验异常数据</strong><p>检查缺失值、异常波动和跨数据源口径差异。</p></div>
+          </div>
+          <div class="report-update-step" data-step="4">
+            <div class="report-update-step-dot">5</div>
+            <div><strong>重新分析趋势归因</strong><p>分析指标变化，识别可能的业务风险。</p></div>
+          </div>
+          <div class="report-update-step" data-step="5">
+            <div class="report-update-step-dot">6</div>
+            <div><strong>汇总更新结果</strong><p>汇总校验结果，更新报告数据及最近更新时间。</p></div>
+          </div>
+        </div>
+      </details>
+    </div>
+    <div class="drawer-foot report-update-foot">
+      <p id="reportUpdateFootNote">关闭后将在后台继续更新</p>
+      <button class="action-dropdown-btn report-update-stop" type="button" id="reportUpdateStopBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"></rect></svg>
+        停止更新
+      </button>
+      <button class="action-dropdown-btn" type="button" data-update-close>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+        关闭
+      </button>
+      <button class="action-dropdown-btn primary" type="button" id="reportUpdateRetryBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 2v6h-6"></path></svg>
+        重新更新
+      </button>
+    </div>
+  </aside>
 
   <!-- 重命名/新增 通用对话框 -->
   <div class="modal-mask hidden" id="promptMask"></div>
@@ -2230,11 +2157,12 @@
       <div class="report-version-preview">
         <h4 id="versionPreviewTitle">版本详情</h4>
         <dl class="version-preview-meta">
-          <div><dt>生成时间</dt><dd id="versionPreviewTime">—</dd></div>
-          <div><dt>生成方式</dt><dd id="versionPreviewSource">—</dd></div>
+          <div><dt>创建时间</dt><dd id="versionPreviewTime">—</dd></div>
+          <div><dt>最后修改</dt><dd id="versionPreviewUpdated">—</dd></div>
+          <div><dt>修改方式</dt><dd id="versionPreviewSource">—</dd></div>
           <div><dt>变更说明</dt><dd id="versionPreviewSummary">—</dd></div>
         </dl>
-        <p class="version-retention-tip">通过智能问数修改报告、在编辑页保存报告或恢复历史版本，都会生成一个新版本。系统自动保留最近 20 个版本。</p>
+        <p class="version-retention-tip">保存会更新当前版本。选择【保存为新版本】或恢复历史版本时，保留原内容并生成新版本。每份报告保留最近 20 个版本。</p>
       </div>
     </div>
     <div class="modal-foot">
@@ -2245,682 +2173,25 @@
 
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
+  <script src="../../assets/js/report-excel-data.js?v=20261218"></script>
+  <script src="../../assets/js/report-defaults.js?v=20261218"></script>
+  <script src="../../assets/js/asset-save.js?v=20261218"></script>
+  <script src="../../assets/js/report-update.js?v=20261221-defaults"></script>
   <script src="../../assets/js/report-chart.js"></script>
   <script src="../../assets/vendor/spreadjs/19.2.0/js/gc.spread.sheets.all.min.js"></script>
   <script src="../../assets/vendor/spreadjs/19.2.0/js/gc.spread.sheets.resources.zh.min.js"></script>
   <!-- Charts 依赖 Shapes。 -->
   <script src="../../assets/vendor/spreadjs/19.2.0/js/gc.spread.sheets.shapes.min.js"></script>
   <script src="../../assets/vendor/spreadjs/19.2.0/js/gc.spread.sheets.charts.min.js"></script>
-  <script src="../../assets/js/report-excel-data.js"></script>
   <script src="../../assets/js/report-excel-spread.js?v=20261104-excel-grid"></script>
-  <script src="../../assets/js/report-reference.js?v=20261109-ppt-report"></script>
+  <script src="../../assets/js/report-reference.js?v=20261218"></script>
   <script>
     /* eslint-disable */
     (function () {
       // ====================================================================
       // 1. 报告数据
       // ====================================================================
-      // ========== 公共图表占位（占位容器，由 renderCharts 后期挂载 ECharts） ==========
-      let _chartUid = 0;
-      function ap(type, title) {
-        _chartUid += 1;
-        return (
-          '<div class="asset-preview" data-chart="' + type + '" data-chart-title="' + escapeAttr(title) + '" data-chart-id="rc' + _chartUid + '">' +
-            '<div class="ap-head"><span class="ap-tag">' + tagLabel(type) + '</span><span>' + escapeHTML(title) + '</span></div>' +
-            '<div class="ap-body chart-canvas"></div>' +
-          '</div>'
-        );
-      }
-      function tagLabel(t) {
-        return ({
-          line: '趋势', bar: '柱状', 'bar-h': '条形', 'stacked-bar': '堆叠柱',
-          pie: '饼图', funnel: '漏斗', radar: '雷达', heatmap: '热力'
-        })[t] || '图表';
-      }
-      function escapeAttr(s) {
-        return String(s || '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-      }
-
-      const REPORT_DATA = {
-        // ============================================================
-        // r1 · 二季度销售复盘报告（核心样例，5 节，最详细）
-        // ============================================================
-        r1: {
-          title: '二季度销售复盘报告',
-          metaTop: '来源：智能问数数据解读、归因分析、我的仪表盘 · 数据周期：2026-04-01 ~ 2026-06-30',
-          generatedAt: '2026-06-30',
-          type: '经营分析 · 季度复盘',
-          sections: [
-            { id: 's1', name: '一、经营概览' },
-            { id: 's2', name: '二、区域销售表现' },
-            { id: 's3', name: '三、异常增长归因' },
-            { id: 's4', name: '四、问题与风险' },
-            { id: 's5', name: '五、经营建议' }
-          ],
-          body:
-            '<p>本报告基于智能问数二季度全量数据自动生成，覆盖经营全景、区域、渠道、产品、客户五大维度，重点回答"二季度做得如何、靠什么增长、有什么风险、下一步怎么做"四个核心问题，可作为经营会议汇报与下季度策略输入。</p>' +
-            '<div class="tag-row">' +
-              '<span class="tag">趋势上行</span>' +
-              '<span class="tag">华东主力</span>' +
-              '<span class="tag">线上渠道领跑</span>' +
-              '<span class="tag">TOP10 集中度 67%</span>' +
-              '<span class="tag">目标差距 14%</span>' +
-            '</div>' +
-
-            '<h2 id="s1">一、经营概览</h2>' +
-            '<p>二季度整体销售保持增长态势，华东区连续 6 个月环比正增长，线上电商与重点客户订单释放是主要增长引擎；目标完成率 86%，距离季度目标仍有 14%，6 月需重点冲刺。</p>' +
-            '<div class="kpi-row">' +
-              '<div class="kpi-card"><div class="lbl">销售额（万元）</div><div class="val">9,258</div><div class="delta up">同比 +12.4% · 环比 +4.1%</div></div>' +
-              '<div class="kpi-card"><div class="lbl">订单量（单）</div><div class="val">52,140</div><div class="delta up">同比 +8.6% · 环比 +2.3%</div></div>' +
-              '<div class="kpi-card"><div class="lbl">客单价（元）</div><div class="val">1,776</div><div class="delta up">同比 +3.5% · 环比 +1.8%</div></div>' +
-              '<div class="kpi-card"><div class="lbl">目标完成率</div><div class="val">86%</div><div class="delta warn">距目标 14%，需关注</div></div>' +
-            '</div>' +
-            '<h3>1.1 同比 / 环比对比</h3>' +
-            '<ul>' +
-              '<li>同比增长：销售额 <strong>+12.4%</strong>，订单量 <strong>+8.6%</strong>，客单价 <strong>+3.5%</strong>，整体跑赢去年同期。</li>' +
-              '<li>环比 1 季度：销售额 <strong>+4.1%</strong>，进入二季度后增长斜率明显抬升，4-6 月持续正向。</li>' +
-              '<li>累计达成率：上半年合计 <strong>62%</strong>，下半年需在 7-9 月完成 <strong>≥48%</strong> 的全年目标节奏。</li>' +
-            '</ul>' +
-            ap('line', '二季度销售额走势 · 4-6 月环比变化') +
-            '<blockquote><strong>结论：</strong>整体处于稳步上行通道，但目标节奏仍偏慢，6 月已进入冲刺窗口期，建议聚焦未达成的细分品类与客户。</blockquote>' +
-
-            '<h2 id="s2">二、区域销售表现</h2>' +
-            '<p>二季度六大区销售额合计 <strong>9,258 万元</strong>，TOP3 大区合计贡献 <strong>69.7%</strong>，呈现"东高西低、华东独大"格局。</p>' +
-            '<table class="data-table">' +
-              '<thead><tr><th>大区</th><th class="num">销售额（万）</th><th class="num">环比</th><th class="num">同比</th><th>主要动因</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>华东</td><td class="num">3,248</td><td class="num">+5.4%</td><td class="num">+18.2%</td><td>线上促销 + 大客户订单</td></tr>' +
-                '<tr><td>华南</td><td class="num">2,156</td><td class="num">+3.8%</td><td class="num">+11.6%</td><td>新品上市 + 直播专场</td></tr>' +
-                '<tr><td>华北</td><td class="num">1,053</td><td class="num">+2.1%</td><td class="num">+6.7%</td><td>稳态运营，渠道下沉</td></tr>' +
-                '<tr><td>西南</td><td class="num">982</td><td class="num">+1.4%</td><td class="num">+8.0%</td><td>区域代理增量</td></tr>' +
-                '<tr><td>华中</td><td class="num">896</td><td class="num">+0.9%</td><td class="num">+4.5%</td><td>持平，缺亮点</td></tr>' +
-                '<tr><td>东北</td><td class="num">923</td><td class="num">+0.4%</td><td class="num">+1.2%</td><td>增速放缓，需关注</td></tr>' +
-              '</tbody>' +
-            '</table>' +
-            ap('bar', '六大区销售额分布与环比') +
-            '<h3>2.1 华东区重点城市</h3>' +
-            '<p>华东 6 月销售额 <strong>3,248 万元</strong>，较 1 月增长约 <strong>49.0%</strong>。上海、杭州、苏州、南京合计贡献华东区 <strong>78.4%</strong> 销售额。</p>' +
-            '<ul>' +
-              '<li>上海：1,124 万元（占比 34.6%），线上电商占比 46%；</li>' +
-              '<li>杭州：812 万元（占比 25.0%），私域社群复购率 38%；</li>' +
-              '<li>苏州：456 万元（占比 14.0%），大客户订单提升 21%；</li>' +
-              '<li>南京：154 万元（占比 4.7%），新品贡献 32%。</li>' +
-            '</ul>' +
-
-            '<h2 id="s3">三、异常增长归因</h2>' +
-            '<p>二季度共出现 3 次异常增长信号，由智能问数自动识别并完成归因：</p>' +
-            '<h3>3.1 4 月销售额环比 +15.1%</h3>' +
-            '<ul>' +
-              '<li>促销活动贡献：<strong>+6.2%</strong>，主要来自"清明 3 折券"与"五一预热"叠加；</li>' +
-              '<li>新品贡献：<strong>+4.5%</strong>，"智能 Pro 系列"开局亮眼；</li>' +
-              '<li>渠道扩张：<strong>+2.4%</strong>，新增 2 家区域代理；</li>' +
-              '<li>自然增长：<strong>+2.0%</strong>，与季节性需求一致。</li>' +
-            '</ul>' +
-            ap('stacked-bar', '4 月销售额增量结构拆解') +
-            '<h3>3.2 5 月华南区直播专场单日突破 320 万</h3>' +
-            '<p>5 月 18 日华南区直播专场单日 GMV <strong>328 万元</strong>，是过去 12 个月单日最高值，主要源于头部主播首播 + 新品组合。建议沉淀该模型作为标准化打法。</p>' +
-            '<h3>3.3 6 月线上电商渠道占比突破 40%</h3>' +
-            '<p>线上电商渠道占比由 1 月 33% 提升至 6 月 <strong>40.6%</strong>，已超过门店零售成为第一大渠道。需要同步评估履约、客服、售后链路的承载能力。</p>' +
-            '<blockquote><strong>归因结论：</strong>本季度增长 70% 来自"促销 + 新品 + 渠道结构升级"，自然增长占比下降，提示需要持续投入"主动经营动作"才能维持当前增速。</blockquote>' +
-
-            '<h2 id="s4">四、问题与风险</h2>' +
-            '<p>本季度数据中识别 4 项需要管理层关注的风险：</p>' +
-            '<ol>' +
-              '<li><strong>北区（华北/东北）目标完成率偏低</strong>：分别为 79% / 76%，连续两月低于公司均值 7-10 个百分点。</li>' +
-              '<li><strong>库存周转天数上升</strong>：从 38 天上升到 42 天，部分长尾 SKU 周转超过 90 天。</li>' +
-              '<li><strong>TOP10 客户集中度偏高</strong>：合计贡献 67%，其中 3 家头部客户近 90 天订单频次下降 ≥30%，存在流失风险。</li>' +
-              '<li><strong>毛利率小幅承压</strong>：综合毛利率 26.8%，环比下降 <strong>0.6 pct</strong>，受促销外溢影响。</li>' +
-            '</ol>' +
-            ap('heatmap', '六大区 × KPI 风险矩阵') +
-            '<blockquote><strong>风险提示：</strong>若库存与流失同时恶化，预计三季度毛利率额外承压 0.5-1.0 pct。建议优先处理库存与流失客户两件事。</blockquote>' +
-
-            '<h2 id="s5">五、经营建议</h2>' +
-            '<p>结合数据洞察与策略可执行性，建议下季度从短期、中期、长期三个层次推进：</p>' +
-            '<h3>5.1 短期（1-30 天）</h3>' +
-            '<ul>' +
-              '<li>北区启动"促销补强"专项：模板复用华东 4 月活动，目标月销售额 +8%；</li>' +
-              '<li>头部客户 3 家进行 1V1 走访，结合"专属服务包"挽回订单；</li>' +
-              '<li>对周转 ≥90 天的长尾 SKU 启动清仓促销，目标 30 天降至 50 天以内。</li>' +
-            '</ul>' +
-            '<h3>5.2 中期（30-90 天）</h3>' +
-            '<ul>' +
-              '<li>把华东"线上促销 + 大客户运营 + 仓配优化"三合一打法标准化，输出复制 SOP；</li>' +
-              '<li>建立 RFM 客户分层运营机制，按月跟踪流失预警与召回率；</li>' +
-              '<li>在线上电商渠道上线"加购→下单"减损方案，目标提升整体转化 1-2 pct。</li>' +
-            '</ul>' +
-            '<h3>5.3 长期（季度以上）</h3>' +
-            '<ul>' +
-              '<li>形成"经营会议看板 + 周报报告 + 月度策略复盘"三位一体的数据驱动经营节奏；</li>' +
-              '<li>新品发布节奏稳定在每月 1-2 款，保持 12% 新品贡献；</li>' +
-              '<li>构建毛利率护城河：高端 + 新品销售占比目标提升至 75%。</li>' +
-            '</ul>' +
-            '<blockquote><strong>下季度目标：</strong>销售额 ≥10,200 万元，目标完成率 ≥95%，综合毛利率回升至 27.5%，TOP10 客户集中度下降到 60% 以内。</blockquote>'
-        },
-
-        // ============================================================
-        // r2 · 4月经营分析报告（月度，5 节）
-        // ============================================================
-        r2: {
-          title: '4 月经营分析报告',
-          metaTop: '来源：智能问数 + 我的仪表盘 · 数据周期：2026-04-01 ~ 2026-04-30',
-          generatedAt: '2026-05-02',
-          type: '月度分析',
-          sections: [
-            { id: 's1', name: '一、KPI 概览' },
-            { id: 's2', name: '二、增长拆解' },
-            { id: 's3', name: '三、区域 / 渠道 / 产品' },
-            { id: 's4', name: '四、风险预警' },
-            { id: 's5', name: '五、5 月行动建议' }
-          ],
-          body:
-            '<p>4 月是二季度开局月，整体销售在促销与新品双重驱动下出现明显提速，需要重点判断"提速是否可持续"以及"5 月如何保持节奏"。</p>' +
-
-            '<h2 id="s1">一、KPI 概览</h2>' +
-            '<div class="kpi-row">' +
-              '<div class="kpi-card"><div class="lbl">销售额（万元）</div><div class="val">2,890</div><div class="delta up">环比 +15.1%</div></div>' +
-              '<div class="kpi-card"><div class="lbl">订单量（单）</div><div class="val">15,360</div><div class="delta up">环比 +8.4%</div></div>' +
-              '<div class="kpi-card"><div class="lbl">客单价（元）</div><div class="val">1,882</div><div class="delta up">环比 +1.8%</div></div>' +
-              '<div class="kpi-card"><div class="lbl">毛利率</div><div class="val">27.1%</div><div class="delta down">环比 -0.4 pct</div></div>' +
-            '</div>' +
-            '<p>销售额、订单、客单价均环比正向，但毛利率环比下降 0.4 pct，提示促销活动对利润有一定外溢。</p>' +
-
-            '<h2 id="s2">二、增长拆解</h2>' +
-            '<p>使用增长拆解模型，将本月环比增长 +15.1% 拆为 4 部分：</p>' +
-            '<ul>' +
-              '<li>促销贡献：<strong>+6.2 pct</strong>，"清明 3 折券" + "五一预热" 叠加；</li>' +
-              '<li>新品贡献：<strong>+4.5 pct</strong>，"智能 Pro 系列" 单月销量 1,820 台；</li>' +
-              '<li>渠道扩张：<strong>+2.4 pct</strong>，新增 2 家区域代理 + 抖音直播专场；</li>' +
-              '<li>自然增长：<strong>+2.0 pct</strong>，与季节性需求一致。</li>' +
-            '</ul>' +
-            ap('stacked-bar', '4 月销售额增长结构（促销/新品/渠道/自然）') +
-
-            '<h2 id="s3">三、区域 / 渠道 / 产品</h2>' +
-            '<h3>3.1 区域</h3>' +
-            '<table class="data-table">' +
-              '<thead><tr><th>大区</th><th class="num">销售额（万）</th><th class="num">环比</th><th class="num">完成率</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>华东</td><td class="num">1,082</td><td class="num">+18.6%</td><td class="num">94%</td></tr>' +
-                '<tr><td>华南</td><td class="num">678</td><td class="num">+12.5%</td><td class="num">88%</td></tr>' +
-                '<tr><td>华北</td><td class="num">348</td><td class="num">+5.2%</td><td class="num">79%</td></tr>' +
-                '<tr><td>西南</td><td class="num">312</td><td class="num">+4.1%</td><td class="num">82%</td></tr>' +
-                '<tr><td>华中</td><td class="num">280</td><td class="num">+3.0%</td><td class="num">81%</td></tr>' +
-                '<tr><td>东北</td><td class="num">190</td><td class="num">+0.4%</td><td class="num">76%</td></tr>' +
-              '</tbody>' +
-            '</table>' +
-            '<h3>3.2 渠道</h3>' +
-            '<p>线上电商占比 <strong>38%</strong>（环比 +2 pct），门店零售 <strong>26%</strong>，大客户直销 <strong>18%</strong>，经销商分销 <strong>12%</strong>，其他 6%。</p>' +
-            '<h3>3.3 产品</h3>' +
-            '<p>"智能 Pro 系列"贡献单月销售 <strong>510 万元</strong>（占 17.6%）；老品维稳系列环比 -3.2%，需要持续关注。</p>' +
-            ap('pie', '4 月渠道销售占比') +
-
-            '<h2 id="s4">四、风险预警</h2>' +
-            '<ul>' +
-              '<li>北区目标完成率仅 79%，连续两月低于均值；</li>' +
-              '<li>库存周转天数从 38 天上升到 42 天，部分长尾 SKU ≥90 天；</li>' +
-              '<li>毛利率环比 -0.4 pct，促销外溢风险初现。</li>' +
-            '</ul>' +
-            '<blockquote><strong>风险提示：</strong>促销驱动型增长不可持续，5 月起需要逐步降低促销依赖，提升新品与高毛利产品占比。</blockquote>' +
-
-            '<h2 id="s5">五、5 月行动建议</h2>' +
-            '<ol>' +
-              '<li>对北区启动"促销补强"专项，目标 5 月销售额 +8%；</li>' +
-              '<li>慢动品清仓降价，将整体库存周转控制在 40 天以内；</li>' +
-              '<li>在主推新品上加大种草投入，目标新品贡献维持在 15% 以上；</li>' +
-              '<li>线上渠道履约 SLA 检查：发货时效目标 ≤24h，售后响应 ≤2h。</li>' +
-            '</ol>'
-        },
-
-        // ============================================================
-        // r3 · 华东区销售专题分析（区域专题，5 节）
-        // ============================================================
-        r3: {
-          title: '华东区销售专题分析',
-          metaTop: '来源：智能问数 · 区域专题 · 数据周期：2026-01-01 ~ 2026-06-30',
-          generatedAt: '2026-06-28',
-          type: '区域专题',
-          sections: [
-            { id: 's1', name: '一、华东区表现' },
-            { id: 's2', name: '二、城市分布' },
-            { id: 's3', name: '三、增长驱动因子' },
-            { id: 's4', name: '四、对比其他大区' },
-            { id: 's5', name: '五、复制建议' }
-          ],
-          body:
-            '<p>华东区已连续 6 个月成为全国销售增长的核心引擎。本报告聚焦"华东到底强在哪里、能否复制到其他大区"两个问题。</p>' +
-
-            '<h2 id="s1">一、华东区表现</h2>' +
-            '<div class="kpi-row cols-3">' +
-              '<div class="kpi-card"><div class="lbl">华东上半年销售（万元）</div><div class="val">4,820</div><div class="delta up">同比 +18.2%</div></div>' +
-              '<div class="kpi-card"><div class="lbl">销售贡献</div><div class="val">35.1%</div><div class="delta up">领跑全国</div></div>' +
-              '<div class="kpi-card"><div class="lbl">连续增长</div><div class="val">6 个月</div><div class="delta up">环比均为正</div></div>' +
-            '</div>' +
-
-            '<h2 id="s2">二、城市分布</h2>' +
-            '<p>上海、杭州、苏州、南京 4 城合计贡献华东区 <strong>78.4%</strong> 销售，是区域绝对主力：</p>' +
-            '<table class="data-table">' +
-              '<thead><tr><th>城市</th><th class="num">销售额（万）</th><th class="num">区内占比</th><th>主要驱动</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>上海</td><td class="num">1,668</td><td class="num">34.6%</td><td>线上 + 大客户</td></tr>' +
-                '<tr><td>杭州</td><td class="num">1,205</td><td class="num">25.0%</td><td>私域复购 + 直播</td></tr>' +
-                '<tr><td>苏州</td><td class="num">675</td><td class="num">14.0%</td><td>大客户订单</td></tr>' +
-                '<tr><td>南京</td><td class="num">228</td><td class="num">4.7%</td><td>新品贡献</td></tr>' +
-                '<tr><td>其他</td><td class="num">1,044</td><td class="num">21.7%</td><td>稳态运营</td></tr>' +
-              '</tbody>' +
-            '</table>' +
-            ap('bar', '华东区各城市销售额占比') +
-
-            '<h2 id="s3">三、增长驱动因子</h2>' +
-            '<ul>' +
-              '<li><strong>线上电商渠道渗透率 42%</strong>，高于公司均值 4 pct；抖音、小红书贡献尤为突出；</li>' +
-              '<li><strong>大客户订单占比 31%</strong>，比公司均值高 13 pct，集中度高带来稳定基本盘；</li>' +
-              '<li><strong>仓配优化降本 8%</strong>，长三角统仓策略降低物流成本；</li>' +
-              '<li><strong>新品复购率高出均值 5 pct</strong>，主推新品在华东接受度更高。</li>' +
-            '</ul>' +
-            '<blockquote><strong>核心洞察：</strong>华东区不是单点突破，而是 "线上渠道 + 大客户运营 + 仓配优化" 的<strong>组合拳</strong>。</blockquote>' +
-
-            '<h2 id="s4">四、对比其他大区</h2>' +
-            ap('radar', '华东 vs 华南/华北/西南 多维对比') +
-            '<p>从渠道结构、客户集中度、新品贡献、库存周转 4 个维度对比：</p>' +
-            '<ul>' +
-              '<li>渠道结构：华东线上占比领先 5-8 pct；</li>' +
-              '<li>客户集中度：华东 31%，华南 22%，其他大区 ≤18%；</li>' +
-              '<li>新品贡献：华东 18%，行业均值 12%；</li>' +
-              '<li>库存周转：华东 32 天，全国均值 42 天。</li>' +
-            '</ul>' +
-
-            '<h2 id="s5">五、复制建议</h2>' +
-            '<ol>' +
-              '<li>把"线上促销 + 大客户运营 + 仓配优化"三合一打法形成 SOP，输出到其他大区；</li>' +
-              '<li>先在华南区做 30 天试点，目标销售额提升 ≥10%；</li>' +
-              '<li>培训跨区域销售经理 8 人，组建"华东打法推广小组"；</li>' +
-              '<li>建立月度复制效果跟踪看板，回看每个动作的 ROI。</li>' +
-            '</ol>'
-        },
-
-        // ============================================================
-        // r4 · 渠道转化专项报告（5 节）
-        // ============================================================
-        r4: {
-          title: '渠道转化专项报告',
-          metaTop: '来源：智能问数 + 渠道数据 · 数据周期：2026-04-01 ~ 2026-06-30',
-          generatedAt: '2026-06-22',
-          type: '渠道分析',
-          sections: [
-            { id: 's1', name: '一、渠道整体表现' },
-            { id: 's2', name: '二、转化漏斗' },
-            { id: 's3', name: '三、TOP 渠道复盘' },
-            { id: 's4', name: '四、对比标杆' },
-            { id: 's5', name: '五、优化方向' }
-          ],
-          body:
-            '<p>本报告聚焦"渠道结构 + 转化漏斗 + TOP 渠道"三个维度，回答"哪些渠道值得加大投入、哪些环节流失最大、如何提升转化"。</p>' +
-
-            '<h2 id="s1">一、渠道整体表现</h2>' +
-            '<div class="kpi-row">' +
-              '<div class="kpi-card"><div class="lbl">线上电商占比</div><div class="val">38%</div><div class="delta up">+3.2 pct</div></div>' +
-              '<div class="kpi-card"><div class="lbl">门店零售占比</div><div class="val">26%</div><div class="delta down">-1.5 pct</div></div>' +
-              '<div class="kpi-card"><div class="lbl">大客户直销</div><div class="val">18%</div><div class="delta up">+0.8 pct</div></div>' +
-              '<div class="kpi-card"><div class="lbl">经销商分销</div><div class="val">12%</div><div class="delta down">-0.5 pct</div></div>' +
-            '</div>' +
-            ap('pie', '渠道销售占比结构') +
-
-            '<h2 id="s2">二、转化漏斗</h2>' +
-            '<table class="data-table">' +
-              '<thead><tr><th>环节</th><th class="num">数量</th><th class="num">环节转化率</th><th>说明</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>访问</td><td class="num">1,260,000</td><td class="num">—</td><td>全渠道总曝光</td></tr>' +
-                '<tr><td>加购</td><td class="num">231,840</td><td class="num">18.4%</td><td>关键种草节点</td></tr>' +
-                '<tr><td>下单</td><td class="num">97,605</td><td class="num">42.1%</td><td><strong>最大流失点</strong></td></tr>' +
-                '<tr><td>支付</td><td class="num">85,404</td><td class="num">87.5%</td><td>履约完成关键</td></tr>' +
-              '</tbody>' +
-            '</table>' +
-            ap('funnel', '全渠道转化漏斗（访问→加购→下单→支付）') +
-            '<blockquote><strong>关键发现：</strong>"加购 → 下单"环节流失 57.9%，是渠道转化中<strong>最大的漏点</strong>，建议优先优化。</blockquote>' +
-
-            '<h2 id="s3">三、TOP 渠道复盘</h2>' +
-            '<ul>' +
-              '<li><strong>抖音电商</strong>：月增 22%，新品种草能力强，建议加大头部主播合作；</li>' +
-              '<li><strong>小红书</strong>：客单价 +18%，带来高质量流量，但下单转化偏低；</li>' +
-              '<li><strong>私域社群</strong>：复购率 38.5%，是高质量稳定来源，建议加大老客运营投入；</li>' +
-              '<li><strong>线下旗舰店</strong>：客单价 +25%，体验优势明显，但流量增速放缓。</li>' +
-            '</ul>' +
-
-            '<h2 id="s4">四、对比标杆</h2>' +
-            '<p>对比行业标杆品牌（去匿名）的渠道转化数据：</p>' +
-            '<table class="data-table">' +
-              '<thead><tr><th>指标</th><th class="num">本品牌</th><th class="num">标杆 A</th><th class="num">差距</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>访问→加购</td><td class="num">18.4%</td><td class="num">22.0%</td><td class="num">-3.6 pct</td></tr>' +
-                '<tr><td>加购→下单</td><td class="num">42.1%</td><td class="num">55.0%</td><td class="num">-12.9 pct</td></tr>' +
-                '<tr><td>下单→支付</td><td class="num">87.5%</td><td class="num">90.0%</td><td class="num">-2.5 pct</td></tr>' +
-              '</tbody>' +
-            '</table>' +
-
-            '<h2 id="s5">五、优化方向</h2>' +
-            '<ol>' +
-              '<li>"加购→下单"环节加入"限时凑单礼"，预计提升 3-5 pct；</li>' +
-              '<li>私域加大老客复购弹窗、专属优惠券；</li>' +
-              '<li>抖音/小红书内容矩阵升级，强化"加购引导"模板；</li>' +
-              '<li>线下门店补强"扫码进店、私域沉淀"链路。</li>' +
-            '</ol>' +
-            '<p>预计整体转化提升 <strong>1-2 pct</strong>，单月可带来约 <strong>+3.5%</strong> 销售增量。</p>'
-        },
-
-        // ============================================================
-        // r5 · 产品线毛利分析报告（5 节）
-        // ============================================================
-        r5: {
-          title: '产品线毛利分析报告',
-          metaTop: '来源：智能问数 · 产品专题 · 数据周期：2026-04-01 ~ 2026-06-30',
-          generatedAt: '2026-06-18',
-          type: '产品分析',
-          sections: [
-            { id: 's1', name: '一、产品线毛利率' },
-            { id: 's2', name: '二、TOP 单品贡献' },
-            { id: 's3', name: '三、低效产品' },
-            { id: 's4', name: '四、新品节奏' },
-            { id: 's5', name: '五、产品策略' }
-          ],
-          body:
-            '<p>本报告聚焦"高端 / 主推 / 老品 / 长尾"四类产品的销售与毛利结构，识别 TOP 与低效 SKU，为下半年产品策略提供数据依据。</p>' +
-
-            '<h2 id="s1">一、产品线毛利率</h2>' +
-            '<table class="data-table">' +
-              '<thead><tr><th>产品线</th><th class="num">销售占比</th><th class="num">毛利率</th><th class="num">贡献毛利</th><th>评价</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>高端系列</td><td class="num">35%</td><td class="num">32.6%</td><td class="num">42.4%</td><td>核心利润源</td></tr>' +
-                '<tr><td>主推新品</td><td class="num">35%</td><td class="num">28.4%</td><td class="num">36.9%</td><td>增长引擎</td></tr>' +
-                '<tr><td>老品维稳</td><td class="num">22%</td><td class="num">21.2%</td><td class="num">17.4%</td><td>稳态承接</td></tr>' +
-                '<tr><td>长尾产品</td><td class="num">8%</td><td class="num">14.5%</td><td class="num">3.3%</td><td><strong>清退候选</strong></td></tr>' +
-              '</tbody>' +
-            '</table>' +
-            '<p>高端 + 主推合计销售占比 <strong>70%</strong>，贡献毛利 <strong>79%</strong>，是利润核心；长尾产品销售 8%、毛利贡献仅 3.3%，性价比偏低。</p>' +
-            ap('bar', '产品线销售 vs 毛利贡献') +
-
-            '<h2 id="s2">二、TOP 单品贡献</h2>' +
-            '<p>TOP10 单品合计销售占比 <strong>45%</strong>，毛利贡献占比 <strong>52%</strong>：</p>' +
-            '<ol>' +
-              '<li>智能 Pro 系列：销售占比 <strong>11.2%</strong>，毛利贡献 <strong>18%</strong>；</li>' +
-              '<li>经典旗舰系列：销售占比 8.6%，毛利贡献 11.5%；</li>' +
-              '<li>主推家居 X 系列：销售 6.3%，毛利 7.8%；</li>' +
-              '<li>主推办公 S 系列：销售 5.1%，毛利 5.9%；</li>' +
-              '<li>(其他 6 款 TOP 单品合计)：销售 13.8%，毛利 8.8%。</li>' +
-            '</ol>' +
-
-            '<h2 id="s3">三、低效产品</h2>' +
-            '<ul>' +
-              '<li><strong>23% 的 SKU</strong>贡献销售不足 5%，且毛利率低于 18%；</li>' +
-              '<li>其中 <strong>12% 的 SKU</strong> 库存周转 ≥90 天，长期占用仓储；</li>' +
-              '<li>建议进入"清退评审流程"：30 天降价清仓，60 天下架，90 天淘汰。</li>' +
-            '</ul>' +
-            '<blockquote><strong>清退预期：</strong>淘汰 23% 长尾 SKU 后，整体毛利率有望提升 0.6-0.8 pct，库存周转下降 4-6 天。</blockquote>' +
-
-            '<h2 id="s4">四、新品节奏</h2>' +
-            '<p>上半年共发布新品 <strong>9 款</strong>，其中：</p>' +
-            '<ul>' +
-              '<li>3 款进入 TOP10 单品（开局亮眼）；</li>' +
-              '<li>4 款表现中规中矩，处于成长期；</li>' +
-              '<li>2 款开局乏力，建议在 30 天观察后做去留决策。</li>' +
-            '</ul>' +
-            ap('line', '新品上市后 8 周销量曲线') +
-
-            '<h2 id="s5">五、产品策略</h2>' +
-            '<ol>' +
-              '<li>聚焦"高端 + 新品"：6 个月内销售占比目标提升至 75%；</li>' +
-              '<li>建立每月新品发布节奏，保持 12% 新品贡献；</li>' +
-              '<li>启动长尾 SKU 清退专项，60 天内淘汰 100+ 款；</li>' +
-              '<li>强化 TOP10 单品的"延展系列"与"配件加售"组合，提高客单。</li>' +
-            '</ol>'
-        },
-
-        // ============================================================
-        // r6 · 重点客户复购报告（5 节）
-        // ============================================================
-        r6: {
-          title: '重点客户复购报告',
-          metaTop: '来源：智能问数 · 客户专题 · 数据周期：2026-01-01 ~ 2026-06-30',
-          generatedAt: '2026-06-12',
-          type: '客户分析',
-          sections: [
-            { id: 's1', name: '一、TOP10 客户贡献' },
-            { id: 's2', name: '二、复购周期' },
-            { id: 's3', name: '三、流失预警' },
-            { id: 's4', name: '四、客户健康度' },
-            { id: 's5', name: '五、运营建议' }
-          ],
-          body:
-            '<p>本报告聚焦头部客户的"贡献 / 复购 / 流失"三大维度，识别需要立即跟进的客户与运营动作。</p>' +
-
-            '<h2 id="s1">一、TOP10 客户贡献</h2>' +
-            '<p>TOP10 客户合计贡献销售约 <strong>67%</strong>，集中度较高：</p>' +
-            '<table class="data-table">' +
-              '<thead><tr><th>排名</th><th>客户</th><th class="num">上半年销售（万）</th><th class="num">占比</th><th>状态</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>1</td><td>上海伟业</td><td class="num">320</td><td class="num">10.2%</td><td>稳定</td></tr>' +
-                '<tr><td>2</td><td>北京华信</td><td class="num">285</td><td class="num">8.8%</td><td>稳定</td></tr>' +
-                '<tr><td>3</td><td>深圳鼎盛</td><td class="num">264</td><td class="num">8.1%</td><td><strong>预警</strong></td></tr>' +
-                '<tr><td>4</td><td>广州益丰</td><td class="num">232</td><td class="num">7.1%</td><td>稳定</td></tr>' +
-                '<tr><td>5</td><td>杭州凯越</td><td class="num">218</td><td class="num">6.7%</td><td>稳定</td></tr>' +
-                '<tr><td>6</td><td>成都领航</td><td class="num">196</td><td class="num">6.0%</td><td><strong>预警</strong></td></tr>' +
-                '<tr><td>7</td><td>南京晨光</td><td class="num">184</td><td class="num">5.7%</td><td>稳定</td></tr>' +
-                '<tr><td>8</td><td>苏州博远</td><td class="num">172</td><td class="num">5.3%</td><td>稳定</td></tr>' +
-                '<tr><td>9</td><td>武汉博通</td><td class="num">158</td><td class="num">4.9%</td><td><strong>预警</strong></td></tr>' +
-                '<tr><td>10</td><td>西安兴达</td><td class="num">144</td><td class="num">4.4%</td><td>稳定</td></tr>' +
-              '</tbody>' +
-            '</table>' +
-            ap('bar-h', 'TOP10 客户销售贡献') +
-
-            '<h2 id="s2">二、复购周期</h2>' +
-            '<ul>' +
-              '<li>头部客户（TOP10）：平均复购周期 <strong>28 天</strong>；</li>' +
-              '<li>次头部（11-50）：平均复购周期 <strong>45 天</strong>；</li>' +
-              '<li>长尾（50+）：平均复购周期 <strong>92 天</strong>。</li>' +
-            '</ul>' +
-            '<p>复购周期与客单价呈正相关，<strong>客单价高的客户复购更密集</strong>。</p>' +
-
-            '<h2 id="s3">三、流失预警</h2>' +
-            '<p>近 90 天内有 <strong>3 家头部客户</strong>订单频次下降超过 30%：</p>' +
-            '<ol>' +
-              '<li><strong>深圳鼎盛</strong>：近 90 天订单数 -42%，金额 -38%，建议立即由销售总监走访；</li>' +
-              '<li><strong>成都领航</strong>：近 90 天订单数 -36%，主要是新品试单减少；</li>' +
-              '<li><strong>武汉博通</strong>：近 90 天订单数 -31%，伴随客户内部采购流程变化。</li>' +
-            '</ol>' +
-            '<blockquote><strong>风险提示：</strong>3 家预警客户合计贡献 <strong>19% 销售额</strong>，若未及时挽回，下季度销售可能受到 4-5 pct 拖累。</blockquote>' +
-
-            '<h2 id="s4">四、客户健康度</h2>' +
-            ap('heatmap', '头部客户健康度（采购频次/金额/品类丰富度）') +
-            '<p>使用"频次 + 金额 + 品类丰富度"三因子构建客户健康度评分（0-100）：</p>' +
-            '<ul>' +
-              '<li>得分 ≥80：5 家，稳定可深度运营；</li>' +
-              '<li>得分 60-79：2 家，处于成长 / 维稳；</li>' +
-              '<li>得分 ≤59：3 家，<strong>需要紧急介入</strong>。</li>' +
-            '</ul>' +
-
-            '<h2 id="s5">五、运营建议</h2>' +
-            '<ol>' +
-              '<li>对头部 10 家客户配置 1V1 客户经理，建立月度走访机制；</li>' +
-              '<li>对预警 3 家启动"专属服务包"赠送策略，并安排销售总监层面拜访；</li>' +
-              '<li>建立客户健康度月报，按月预警 + 月度复盘；</li>' +
-              '<li>设置复购提醒规则：超复购周期 1.5 倍 → 自动预警 → 客户经理跟进。</li>' +
-            '</ol>'
-        },
-
-        // ============================================================
-        // r7 · 客户分层运营报告（5 节）
-        // ============================================================
-        r7: {
-          title: '客户分层运营报告',
-          metaTop: '来源：智能问数 · 客户分层 · 数据周期：2026-01-01 ~ 2026-06-30',
-          generatedAt: '2026-06-08',
-          type: '客户分析',
-          sections: [
-            { id: 's1', name: '一、客户分层模型' },
-            { id: 's2', name: '二、分层贡献' },
-            { id: 's3', name: '三、流失客户机会' },
-            { id: 's4', name: '四、分层策略' },
-            { id: 's5', name: '五、落地节奏' }
-          ],
-          body:
-            '<p>本报告基于 RFM 模型（最近一次消费 / 频次 / 金额）将全部客户分为 4 层，并对每层提出差异化运营策略。</p>' +
-
-            '<h2 id="s1">一、客户分层模型</h2>' +
-            '<table class="data-table">' +
-              '<thead><tr><th>层级</th><th class="num">客户量占比</th><th>定义</th><th>特征</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>核心客户</td><td class="num">12%</td><td>R≥近 30 天 / F 高 / M 高</td><td>高频高额，活跃度高</td></tr>' +
-                '<tr><td>重要客户</td><td class="num">18%</td><td>R 30-60 天 / F 中 / M 高</td><td>稳定贡献，有提升空间</td></tr>' +
-                '<tr><td>普通客户</td><td class="num">46%</td><td>R 60-180 天 / F 低 / M 中</td><td>偶发性消费</td></tr>' +
-                '<tr><td>流失客户</td><td class="num">24%</td><td>R≥180 天</td><td>需要召回</td></tr>' +
-              '</tbody>' +
-            '</table>' +
-            ap('pie', '客户分层占比') +
-
-            '<h2 id="s2">二、分层贡献</h2>' +
-            '<ul>' +
-              '<li>核心 + 重要客户：<strong>30% 客户量</strong>，贡献 <strong>78% 销售额</strong>；</li>' +
-              '<li>普通客户：46% 客户量，贡献 18% 销售额；</li>' +
-              '<li>流失客户：24% 客户量，仅占 4% 销售额。</li>' +
-            '</ul>' +
-            '<blockquote><strong>核心洞察：</strong>客户贡献符合"二八定律"，运营资源应优先倾斜核心 + 重要客户。</blockquote>' +
-
-            '<h2 id="s3">三、流失客户机会</h2>' +
-            '<p>对流失客户做二次画像：</p>' +
-            '<ul>' +
-              '<li>过去 12 个月仍有 <strong>18%</strong> 客户产生过 ≥1 次复购，是<strong>"可召回"</strong>客户；</li>' +
-              '<li>剩余 82% 客户超过 180 天无任何动作，建议精准召回 + 阶梯优惠组合；</li>' +
-              '<li>流失原因 TOP3：竞品价格优势（35%）、产品体验问题（22%）、售后不满意（15%）。</li>' +
-            '</ul>' +
-            ap('bar-h', '流失原因分布') +
-
-            '<h2 id="s4">四、分层策略</h2>' +
-            '<table class="data-table">' +
-              '<thead><tr><th>层级</th><th>核心策略</th><th>差异化激励</th><th>触达频次</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>核心</td><td>1V1 服务 + 专属顾问</td><td>专属价 + VIP 权益</td><td>每周 1 次</td></tr>' +
-                '<tr><td>重要</td><td>私域社群 + 专属活动</td><td>满减券 + 提货券</td><td>每两周 1 次</td></tr>' +
-                '<tr><td>普通</td><td>促销活动 + 内容种草</td><td>新人券 + 拼团</td><td>月度活动</td></tr>' +
-                '<tr><td>流失</td><td>精准召回 + 阶梯优惠</td><td>沉睡唤醒券</td><td>季度 1-2 次</td></tr>' +
-              '</tbody>' +
-            '</table>' +
-
-            '<h2 id="s5">五、落地节奏</h2>' +
-            '<ol>' +
-              '<li>第 1 个月：搭建分层标签 + 自动化触达流程；</li>' +
-              '<li>第 2 个月：试点核心 + 重要客户的差异化策略，跟踪复购率；</li>' +
-              '<li>第 3 个月：流失客户精准召回专项，目标召回率 ≥6%；</li>' +
-              '<li>每月：在客户分层看板中追踪结构变化与策略效果。</li>' +
-            '</ol>'
-        },
-
-        // ============================================================
-        // r8 · 月度经营汇报（管理层，5 节）
-        // ============================================================
-        r8: {
-          title: '月度经营汇报',
-          metaTop: '来源：智能问数 · 月度汇报 · 报告期：2026 年 6 月',
-          generatedAt: '2026-07-02',
-          type: '管理层汇报',
-          sections: [
-            { id: 's1', name: '一、本月核心指标' },
-            { id: 's2', name: '二、亮点与不足' },
-            { id: 's3', name: '三、风险与应对' },
-            { id: 's4', name: '四、下月计划' },
-            { id: 's5', name: '五、关键决策项' }
-          ],
-          body:
-            '<p>本报告为面向管理层的月度经营简报，按"指标→亮点不足→风险→计划→决策"五段式呈现，配合智能问数仪表盘自动取数。</p>' +
-
-            '<h2 id="s1">一、本月核心指标</h2>' +
-            '<div class="kpi-row">' +
-              '<div class="kpi-card"><div class="lbl">销售额（万元）</div><div class="val">3,248</div><div class="delta up">环比 +4.1%</div></div>' +
-              '<div class="kpi-card"><div class="lbl">订单量（单）</div><div class="val">17,260</div><div class="delta up">环比 +2.3%</div></div>' +
-              '<div class="kpi-card"><div class="lbl">客单价（元）</div><div class="val">1,882</div><div class="delta up">环比 +1.8%</div></div>' +
-              '<div class="kpi-card"><div class="lbl">目标完成率</div><div class="val">86%</div><div class="delta warn">距目标 14%</div></div>' +
-            '</div>' +
-            ap('line', '本月核心指标趋势') +
-
-            '<h2 id="s2">二、亮点与不足</h2>' +
-            '<h3>2.1 亮点</h3>' +
-            '<ul>' +
-              '<li>华东区连续 6 个月正增长，已成为公司销售引擎；</li>' +
-              '<li>线上电商渠道占比突破 40%，渠道结构优化进度领先；</li>' +
-              '<li>新品贡献维持 12%，"智能 Pro 系列"上市表现亮眼。</li>' +
-            '</ul>' +
-            '<h3>2.2 不足</h3>' +
-            '<ul>' +
-              '<li>北区目标完成率仅 79%，连续两月低于均值；</li>' +
-              '<li>库存周转上升至 42 天；</li>' +
-              '<li>头部客户中 3 家出现流失预警。</li>' +
-            '</ul>' +
-
-            '<h2 id="s3">三、风险与应对</h2>' +
-            '<table class="data-table">' +
-              '<thead><tr><th>风险</th><th>影响范围</th><th>应对策略</th><th>负责人</th></tr></thead>' +
-              '<tbody>' +
-                '<tr><td>北区目标缺口</td><td>影响整体目标 -2.1 pct</td><td>促销补强 + 渠道下沉</td><td>北区销售总监</td></tr>' +
-                '<tr><td>库存周转上升</td><td>挤占现金流</td><td>慢动品清仓 + 长尾淘汰</td><td>供应链负责人</td></tr>' +
-                '<tr><td>头部客户流失预警</td><td>风险销售 19%</td><td>1V1 走访 + 专属服务包</td><td>大客户事业部</td></tr>' +
-                '<tr><td>毛利率小幅承压</td><td>影响利润 -0.6 pct</td><td>降低促销依赖 + 高端占比</td><td>市场 + 产品</td></tr>' +
-              '</tbody>' +
-            '</table>' +
-
-            '<h2 id="s4">四、下月计划</h2>' +
-            '<ol>' +
-              '<li>北区促销补强专项（30 天）：目标销售额 +8%；</li>' +
-              '<li>库存周转改善专项：目标 ≤40 天；</li>' +
-              '<li>流失客户挽回专项：目标 3 家全部恢复 80% 订单；</li>' +
-              '<li>整体目标完成率冲刺到 <strong>92%</strong>。</li>' +
-            '</ol>' +
-            ap('bar', '下月各专项目标拆解') +
-
-            '<h2 id="s5">五、关键决策项</h2>' +
-            '<blockquote>' +
-              '<strong>决策项 1：</strong>是否批准北区促销专项预算 80 万元（预期带来销售 +260 万元、ROI 3.25）。<br/>' +
-              '<strong>决策项 2：</strong>是否同意启动长尾 SKU 清退（影响 23% SKU、预计提升毛利率 0.6-0.8 pct）。<br/>' +
-              '<strong>决策项 3：</strong>是否同意大客户事业部增配 2 名 1V1 客户经理（年化人力成本 60 万元）。' +
-            '</blockquote>'
-        }
-      };
-
-      // PDF / Excel 类型示例基础信息。
-      REPORT_DATA.r9 = {
-        ...REPORT_DATA.r8,
-        title: '月度经营汇报（PDF归档版）',
-        metaTop: '文件类型：PDF · 来源：月度经营汇报归档 · 报告期：2026 年 6 月',
-        generatedAt: '2026-07-03',
-        type: 'PDF 归档报告',
-        sections: JSON.parse(JSON.stringify(REPORT_DATA.r8.sections || []))
-      };
-
-      REPORT_DATA.r10 = {
-        title: '5月销售经营明细',
-        metaTop: '文件类型：Excel · 来源：销售经营数据明细 · 数据周期：2026-05-01 ~ 2026-05-31',
-        generatedAt: '2026-06-02',
-        type: 'Excel 数据报告',
-        sections: [
-          { id: 's1', name: '一、数据概览' },
-          { id: 's2', name: '二、区域汇总' },
-          { id: 's3', name: '三、异常明细' }
-        ],
-        body:
-          '<p>本报告由 5 月销售经营 Excel 明细生成，包含订单、区域、渠道、产品和异常记录，可用于经营复盘与后续数据核验。</p>' +
-          '<h2 id="s1">一、数据概览</h2>' +
-          '<div class="kpi-row cols-3">' +
-            '<div class="kpi-card"><div class="lbl">明细行数</div><div class="val">28,642</div><div class="delta up">数据完整率 99.8%</div></div>' +
-            '<div class="kpi-card"><div class="lbl">销售额（万元）</div><div class="val">3,120</div><div class="delta up">环比 +8.0%</div></div>' +
-            '<div class="kpi-card"><div class="lbl">异常记录</div><div class="val">16</div><div class="delta warn">待复核 5 条</div></div>' +
-          '</div>' +
-          '<h2 id="s2">二、区域汇总</h2>' +
-          '<table class="data-table"><thead><tr><th>区域</th><th>销售额（万元）</th><th>订单量</th><th>环比</th></tr></thead><tbody>' +
-            '<tr><td>华东</td><td>1,248</td><td>6,820</td><td>+12.6%</td></tr>' +
-            '<tr><td>华南</td><td>738</td><td>3,960</td><td>+7.1%</td></tr>' +
-            '<tr><td>华北</td><td>612</td><td>3,280</td><td>-1.8%</td></tr>' +
-            '<tr><td>其他区域</td><td>522</td><td>2,840</td><td>+3.4%</td></tr>' +
-          '</tbody></table>' +
-          '<h2 id="s3">三、异常明细</h2>' +
-          '<ul><li>5 条订单存在渠道归属待确认；</li><li>7 条记录的客户等级与主数据不一致；</li><li>4 条高折扣订单需补充审批说明。</li></ul>'
-      };
-
       const PPT_SALES_SERIES = [2380, 2510, 2790, 3010, 3120, 3248];
 
       function buildPptSalesBars() {
@@ -3023,349 +2294,33 @@
           </div>`
       };
 
-      REPORT_DATA.r11 = {
-        title: '月度经营汇报（PPT演示版）',
-        metaTop: '文件类型：PPT · 来源：月度经营汇报 · 报告期：2026 年 6 月',
-        generatedAt: '2026-07-03',
-        type: 'PPT 经营汇报',
-        pptData: {
-          pages: [
-            {
-              label: '封面', cover: true,
-              summary: '汇报本月核心经营指标、区域表现及风险，并明确下月行动计划。',
-              shortSummary: '6 月经营表现与 7 月行动计划。',
-              detail: '数据范围：2026 年 6 月 1 日至 6 月 30 日。'
-            },
-            {
-              label: '核心经营指标', keywords: ['指标', '销售额', '订单量', '客单价'],
-              summary: '订单量和客单价同步提升，推动销售额环比增长 4.1%，但整体目标仍有 14 个百分点的缺口。',
-              shortSummary: '销售额环比增长 4.1%，目标完成率为 86%。',
-              detail: '订单量环比增长 2.3%，客单价环比增长 1.8%，量价同步改善。'
-            },
-            {
-              label: '经营亮点与风险', keywords: ['亮点', '风险', '库存', '流失'],
-              summary: '库存周转已上升至 42 天，资金占用压力加大。同时，3 家头部客户出现流失预警，需要尽快安排客户回访。',
-              shortSummary: '库存周转升至 42 天，3 家头部客户出现流失预警。',
-              detail: '优先核查长库龄商品和重点客户订单变化，由供应链与销售团队分头跟进。'
-            },
-            {
-              label: '下月行动计划', keywords: ['行动计划', '下月计划', '促销', '挽回'],
-              summary: '下月重点跟踪北区销售、库存周转和客户挽回三项行动，推动整体目标完成率提升至 92%。',
-              shortSummary: '跟踪三项经营行动，整体目标完成率提升至 92%。',
-              detail: '在每周经营例会上复盘北区销售增量、库存周转天数及客户订单恢复率。'
-            }
-          ]
-        }
-      };
-
-      // PDF 使用独立的固定分页数据，不复用 Word 的章节目录和动态分页。
-      const PDF_PREVIEW_DATA = {
-        r4: {
-          fileName: '渠道转化专项报告.pdf',
-          pages: [
-            {
-              label: '封面',
-              cover: true,
-              html:
-                '<span class="pdf-cover-brand">渠道经营专题 · PDF 归档</span>' +
-                '<h1>渠道转化专项报告</h1>' +
-                '<div class="pdf-cover-subtitle">聚焦渠道结构、转化漏斗与重点渠道表现，识别关键流失环节并形成可执行的渠道优化方案。</div>' +
-                '<div class="pdf-cover-rule"></div>' +
-                '<div class="pdf-cover-meta"><span>报告周期<br><strong>2026-04-01 ~ 2026-06-30</strong></span><span>归档日期<br><strong>2026-06-22</strong></span><span>数据来源<br><strong>智能问数 · 渠道经营数据</strong></span><span>文件状态<br><strong>正式归档 · 只读</strong></span></div>'
-            },
-            {
-              label: '渠道整体表现',
-              html:
-                '<div class="pdf-kpi-grid">' +
-                  '<div class="pdf-kpi"><span>线上电商占比</span><strong>38%</strong><small>环比 +3.2 pct</small></div>' +
-                  '<div class="pdf-kpi"><span>门店零售占比</span><strong>26%</strong><small>保持第二渠道</small></div>' +
-                  '<div class="pdf-kpi"><span>大客户直销</span><strong>18%</strong><small>环比 +0.8 pct</small></div>' +
-                  '<div class="pdf-kpi"><span>经销商分销</span><strong>12%</strong><small>结构持续优化</small></div>' +
-                '</div>' +
-                '<div class="pdf-static-chart"><h3>渠道销售占比结构</h3>' +
-                  '<div class="pdf-bar-row"><span>线上电商</span><div class="pdf-bar-track"><i style="width:88%"></i></div><strong>38%</strong></div>' +
-                  '<div class="pdf-bar-row"><span>门店零售</span><div class="pdf-bar-track"><i style="width:64%"></i></div><strong>26%</strong></div>' +
-                  '<div class="pdf-bar-row"><span>大客户直销</span><div class="pdf-bar-track"><i style="width:46%"></i></div><strong>18%</strong></div>' +
-                  '<div class="pdf-bar-row"><span>经销商分销</span><div class="pdf-bar-track"><i style="width:32%"></i></div><strong>12%</strong></div>' +
-                '</div>' +
-                '<div class="pdf-insight-list"><div class="pdf-insight-item"><strong>经营结论：</strong>线上电商已成为第一大渠道，门店零售占比回落，需要加快线上线下一体化承接。</div></div>'
-            },
-            {
-              label: '转化漏斗',
-              html:
-                '<div class="pdf-funnel">' +
-                  '<div class="pdf-funnel-row" style="width:92%">访问 1,260,000</div>' +
-                  '<div class="pdf-funnel-row" style="width:72%">加购 231,840 · 转化率 18.4%</div>' +
-                  '<div class="pdf-funnel-row" style="width:54%">下单 97,605 · 转化率 42.1%</div>' +
-                  '<div class="pdf-funnel-row" style="width:43%">支付 85,404 · 转化率 87.5%</div>' +
-                '</div>' +
-                '<div class="pdf-insight-list">' +
-                  '<div class="pdf-insight-item"><strong>最大流失点：</strong>“加购 → 下单”环节流失 57.9%，显著高于其他环节。</div>' +
-                  '<div class="pdf-insight-item"><strong>优先动作：</strong>增加限时凑单礼、库存提示与优惠自动匹配，预计可提升 3–5 pct。</div>' +
-                '</div>'
-            },
-            {
-              label: '重点渠道与标杆',
-              html:
-                '<table class="pdf-content-table"><thead><tr><th>重点渠道</th><th>当前表现</th><th>主要机会</th><th>建议动作</th></tr></thead><tbody>' +
-                  '<tr><td>抖音电商</td><td>月增 22%</td><td>新品种草能力强</td><td>加大头部主播合作</td></tr>' +
-                  '<tr><td>小红书</td><td>客单价 +18%</td><td>高质量流量</td><td>优化下单转化链路</td></tr>' +
-                  '<tr><td>私域社群</td><td>复购率 38.5%</td><td>老客价值稳定</td><td>强化专属权益</td></tr>' +
-                  '<tr><td>线下旗舰店</td><td>客单价 +25%</td><td>体验优势明显</td><td>补强扫码沉淀</td></tr>' +
-                '</tbody></table>' +
-                '<table class="pdf-content-table"><thead><tr><th>指标</th><th>本品牌</th><th>标杆水平</th><th>差距</th></tr></thead><tbody>' +
-                  '<tr><td>访问→加购</td><td>18.4%</td><td>22.0%</td><td>-3.6 pct</td></tr>' +
-                  '<tr><td>加购→下单</td><td>42.1%</td><td>55.0%</td><td>-12.9 pct</td></tr>' +
-                  '<tr><td>下单→支付</td><td>87.5%</td><td>90.0%</td><td>-2.5 pct</td></tr>' +
-                '</tbody></table>'
-            },
-            {
-              label: '优化方向',
-              html:
-                '<div class="pdf-insight-list">' +
-                  '<div class="pdf-insight-item"><strong>01 · 转化提升：</strong>在加购到下单环节加入限时凑单礼与智能优惠提示。</div>' +
-                  '<div class="pdf-insight-item"><strong>02 · 私域复购：</strong>加大老客专属优惠券和分层触达，稳定高价值客户贡献。</div>' +
-                  '<div class="pdf-insight-item"><strong>03 · 内容矩阵：</strong>升级抖音、小红书的加购引导模板，强化商品利益点表达。</div>' +
-                  '<div class="pdf-insight-item"><strong>04 · 门店沉淀：</strong>补强扫码进店和私域沉淀链路，形成跨渠道持续运营。</div>' +
-                '</div>' +
-                '<div class="pdf-static-chart"><h3>预期改善结果</h3>' +
-                  '<div class="pdf-bar-row"><span>整体转化率</span><div class="pdf-bar-track"><i style="width:78%"></i></div><strong>+1–2 pct</strong></div>' +
-                  '<div class="pdf-bar-row"><span>月销售增量</span><div class="pdf-bar-track"><i style="width:66%"></i></div><strong>约 +3.5%</strong></div>' +
-                  '<div class="pdf-bar-row"><span>私域复购率</span><div class="pdf-bar-track"><i style="width:84%"></i></div><strong>目标 42%</strong></div>' +
-                '</div>'
-            }
-          ]
-        },
-        r9: {
-          fileName: '2026年6月经营汇报.pdf',
-          pages: [
-            {
-              label: '封面',
-              cover: true,
-              html:
-                '<span class="pdf-cover-brand">管理层经营汇报 · PDF 归档</span>' +
-                '<h1>2026 年 6 月经营汇报</h1>' +
-                '<div class="pdf-cover-subtitle">围绕核心指标、经营亮点、风险应对和下月计划形成的管理层正式归档版本。</div>' +
-                '<div class="pdf-cover-rule"></div>' +
-                '<div class="pdf-cover-meta"><span>汇报周期<br><strong>2026 年 6 月</strong></span><span>归档日期<br><strong>2026-07-03</strong></span><span>汇报对象<br><strong>公司管理层</strong></span><span>文件状态<br><strong>正式归档 · 只读</strong></span></div>'
-            },
-            {
-              label: '核心指标',
-              html:
-                '<div class="pdf-kpi-grid">' +
-                  '<div class="pdf-kpi"><span>销售额</span><strong>3,248 万</strong><small>环比 +4.1%</small></div>' +
-                  '<div class="pdf-kpi"><span>订单量</span><strong>17,260</strong><small>环比 +2.3%</small></div>' +
-                  '<div class="pdf-kpi"><span>客单价</span><strong>1,882 元</strong><small>环比 +1.8%</small></div>' +
-                  '<div class="pdf-kpi"><span>目标完成率</span><strong>86%</strong><small>距目标 14%</small></div>' +
-                '</div>' +
-                '<div class="pdf-static-chart"><h3>近六个月销售额趋势</h3>' +
-                  '<div class="pdf-bar-row"><span>1 月</span><div class="pdf-bar-track"><i style="width:58%"></i></div><strong>2,380</strong></div>' +
-                  '<div class="pdf-bar-row"><span>2 月</span><div class="pdf-bar-track"><i style="width:61%"></i></div><strong>2,510</strong></div>' +
-                  '<div class="pdf-bar-row"><span>3 月</span><div class="pdf-bar-track"><i style="width:68%"></i></div><strong>2,790</strong></div>' +
-                  '<div class="pdf-bar-row"><span>4 月</span><div class="pdf-bar-track"><i style="width:75%"></i></div><strong>3,010</strong></div>' +
-                  '<div class="pdf-bar-row"><span>5 月</span><div class="pdf-bar-track"><i style="width:81%"></i></div><strong>3,120</strong></div>' +
-                  '<div class="pdf-bar-row"><span>6 月</span><div class="pdf-bar-track"><i style="width:88%"></i></div><strong>3,248</strong></div>' +
-                '</div>'
-            },
-            {
-              label: '亮点与不足',
-              html:
-                '<div class="pdf-insight-list">' +
-                  '<div class="pdf-insight-item"><strong>经营亮点：</strong>华东区连续 6 个月正增长，线上电商占比突破 40%，新品贡献稳定在 12%。</div>' +
-                  '<div class="pdf-insight-item"><strong>主要不足：</strong>北区目标完成率仅 79%，库存周转上升至 42 天，3 家头部客户出现流失预警。</div>' +
-                '</div>' +
-                '<table class="pdf-content-table"><thead><tr><th>经营维度</th><th>当前表现</th><th>环比变化</th><th>判断</th></tr></thead><tbody>' +
-                  '<tr><td>华东区域</td><td>销售额 1,248 万</td><td>+12.6%</td><td>增长引擎</td></tr>' +
-                  '<tr><td>线上渠道</td><td>占比 40.6%</td><td>+3.2 pct</td><td>结构优化</td></tr>' +
-                  '<tr><td>北区经营</td><td>完成率 79%</td><td>-1.8%</td><td>需要补强</td></tr>' +
-                  '<tr><td>库存周转</td><td>42 天</td><td>+4 天</td><td>风险上升</td></tr>' +
-                '</tbody></table>'
-            },
-            {
-              label: '风险与应对',
-              html:
-                '<table class="pdf-content-table"><thead><tr><th>风险事项</th><th>影响范围</th><th>应对策略</th><th>负责人</th></tr></thead><tbody>' +
-                  '<tr><td>北区目标缺口</td><td>整体目标 -2.1 pct</td><td>促销补强、渠道下沉</td><td>北区销售总监</td></tr>' +
-                  '<tr><td>库存周转上升</td><td>挤占经营现金流</td><td>慢动品清仓、长尾淘汰</td><td>供应链负责人</td></tr>' +
-                  '<tr><td>头部客户流失</td><td>风险销售额 19%</td><td>1V1 走访、专属服务包</td><td>大客户事业部</td></tr>' +
-                  '<tr><td>毛利率承压</td><td>利润 -0.6 pct</td><td>降低促销依赖、提升高端占比</td><td>市场与产品</td></tr>' +
-                '</tbody></table>' +
-                '<div class="pdf-insight-list"><div class="pdf-insight-item"><strong>管理层提示：</strong>库存与客户流失需要作为 7 月的两个最高优先级专项跟踪。</div></div>'
-            },
-            {
-              label: '下月计划与决策',
-              html:
-                '<div class="pdf-insight-list">' +
-                  '<div class="pdf-insight-item"><strong>01 · 北区促销补强：</strong>30 天内实现销售额提升 8%。</div>' +
-                  '<div class="pdf-insight-item"><strong>02 · 库存改善：</strong>将库存周转天数降至 40 天以内。</div>' +
-                  '<div class="pdf-insight-item"><strong>03 · 客户挽回：</strong>推动 3 家预警客户恢复 80% 订单。</div>' +
-                  '<div class="pdf-insight-item"><strong>04 · 目标冲刺：</strong>将整体目标完成率提升至 92%。</div>' +
-                '</div>' +
-                '<table class="pdf-content-table"><thead><tr><th>待决策事项</th><th>资源投入</th><th>预期结果</th></tr></thead><tbody>' +
-                  '<tr><td>批准北区促销专项</td><td>预算 80 万元</td><td>新增销售约 260 万元</td></tr>' +
-                  '<tr><td>启动长尾 SKU 清退</td><td>影响 23% SKU</td><td>毛利率提升 0.6–0.8 pct</td></tr>' +
-                  '<tr><td>增配客户经理</td><td>新增 2 人</td><td>强化头部客户 1V1 服务</td></tr>' +
-                '</tbody></table>'
-            }
-          ]
-        }
-      };
-
-      // 目录树（分类 → 报告）
-      let DIR_TREE = [
-        {
-          id: 'c1', name: '销售经营', expanded: true,
-          reports: [
-            { id: 'r1', name: '二季度销售复盘报告', fileType: 'word' },
-            { id: 'r2', name: '4月经营分析报告', fileType: 'word' },
-            { id: 'r3', name: '华东区销售专题分析', fileType: 'word' },
-            { id: 'r10', name: '5月销售经营明细', fileType: 'excel' }
-          ]
-        },
-        {
-          id: 'c2', name: '渠道与产品', expanded: true,
-          reports: [
-            { id: 'r4', name: '渠道转化专项报告', fileType: 'pdf' },
-            { id: 'r5', name: '产品线毛利分析报告', fileType: 'word' }
-          ]
-        },
-        {
-          id: 'c3', name: '客户运营', expanded: false,
-          reports: [
-            { id: 'r6', name: '重点客户复购报告', fileType: 'word' },
-            { id: 'r7', name: '客户分层运营报告', fileType: 'excel' }
-          ]
-        },
-        {
-          id: 'c4', name: '管理层汇报', expanded: true,
-          reports: [
-            { id: 'r8', name: '月度经营汇报', fileType: 'word' },
-            { id: 'r9', name: '月度经营汇报（PDF归档版）', fileType: 'pdf' },
-            { id: 'r11', name: REPORT_DATA.r11.title, fileType: 'ppt' }
-          ]
-        }
-      ];
-
-      // 复制的报告也能从编辑器返回，并在刷新时重新打开。
-      window.ReportReference.readCatalog().filter((item) => item.reportId?.startsWith('r-copy-')).forEach((item) => {
-        const category = DIR_TREE.find((entry) => entry.id === item.categoryId) || DIR_TREE[0];
-        if (!category || REPORT_DATA[item.reportId]) return;
-        category.reports.push({ id: item.reportId, name: item.name, fileType: item.fileType });
-        REPORT_DATA[item.reportId] = {
-          title: item.name, body: item.body, sections: item.sections, wordDocument: item.wordDocument,
-          metaTop: item.metaTop, generatedAt: item.generatedAt, type: item.type, copyBase: item.copyBase, pptData: item.pptData
-        };
-        if (item.pdfData) PDF_PREVIEW_DATA[item.reportId] = item.pdfData;
-      });
-
-      // 报告版本：最新版本排在最前；静态原型中为每份报告预置可演示记录。
+      const REPORT_DATA = {};
       const REPORT_VERSIONS = {};
-      Object.keys(REPORT_DATA).forEach((reportId, reportIndex) => {
-        const initial = REPORT_DATA[reportId].copyBase || REPORT_DATA[reportId];
-        const count = reportId === 'r1' ? 13 : (reportId.startsWith('r-copy-') || initial.pptData ? 1 : Math.max(3, 7 - (reportIndex % 4)));
-        REPORT_VERSIONS[reportId] = Array.from({ length: count }, (_, index) => {
-          const version = count - index;
-          const isLatestSmartQueryVersion = reportId === 'r1' && version === 13;
-          const isRevisionExampleVersion = reportId === 'r1' && version === 12;
-          return {
-            version: version,
-            time: isLatestSmartQueryVersion
-              ? '2026-08-18 10:28'
-              : '2026-08-' + String(Math.max(1, 18 - index)).padStart(2, '0') + ' ' + String(9 + (version % 8)).padStart(2, '0') + ':20',
-            source: initial.pptData ? (reportId === 'r11' ? '智能问数生成' : '人工复制')
-              : (isLatestSmartQueryVersion ? '智能问数添加' : (isRevisionExampleVersion ? '智能问数修改' : (version % 3 === 0 ? '编辑页保存' : '智能问数修改'))),
-            summary: isLatestSmartQueryVersion
-              ? '将华东区销售增长分析结论添加到“经营建议”章节。'
-              : (isRevisionExampleVersion ? '重新整理第四章并补充库存风险说明。' : (version === 1 ? '创建报告初始版本。' : '根据当次分析结果更新报告内容。')),
-            body: initial.body,
-            wordDocument: Boolean(initial.wordDocument),
-            sections: JSON.parse(JSON.stringify(initial.sections || [])),
-            metaTop: REPORT_DATA[reportId].metaTop,
-            pdfData: PDF_PREVIEW_DATA[reportId] ? JSON.parse(JSON.stringify(PDF_PREVIEW_DATA[reportId])) : null,
-            pptData: initial.pptData,
-            workbook: getReportFileType(reportId) === 'excel' ? window.ReportExcelData.getSample(reportId) : null
-          };
-        });
-      });
+      const PDF_PREVIEW_DATA = {};
+      let DIR_TREE = [];
 
-      // Web Excel 编辑页保存后，回到报告页时把最新保存版本并入版本列表。
-      Object.keys(REPORT_VERSIONS).forEach((reportId) => {
-        const savedMeta = window.ReportExcelData && window.ReportExcelData.getSavedMeta(reportId);
-        const versions = REPORT_VERSIONS[reportId] || [];
-        if (!savedMeta || !versions.length || savedMeta.version <= versions[0].version) return;
-        if (window.ReportReference.readEvents().some((event) => (event.key === 'report:' + reportId || event.reportId === reportId) && Number(event.version) === savedMeta.version)) return;
-        versions.unshift({
-          version: savedMeta.version,
-          time: savedMeta.savedAt || new Date().toLocaleString('zh-CN', { hour12: false }),
-          source: 'Web Excel 编辑',
-          summary: '在 Web Excel 编辑页修改并保存工作簿。',
-          body: REPORT_DATA[reportId].body,
-          sections: JSON.parse(JSON.stringify(REPORT_DATA[reportId].sections || [])),
-          metaTop: REPORT_DATA[reportId].metaTop,
-          workbook: window.ReportExcelData.get(reportId)
-        });
-        REPORT_VERSIONS[reportId] = versions.slice(0, 20);
-      });
-
-      // AI 编辑、人工编辑和版本恢复共用报告版本记录。
-      function mergeReportVersionEvents() {
-        window.ReportReference.readEvents().slice().reverse().forEach((event) => {
-          const reportId = event.reportId || (event.key || '').replace(/^report:/, '') || Object.keys(REPORT_DATA).find((id) => REPORT_DATA[id].title === event.name);
-          if (!REPORT_DATA[reportId]) return;
-          const versions = REPORT_VERSIONS[reportId] || (REPORT_VERSIONS[reportId] = []);
-          if (versions.some((item) => item.version === Number(event.version))) return;
-          const previous = versions.find((item) => item.version < Number(event.version));
-          const snapshot = window.ReportReference.applySnapshot(previous || REPORT_DATA[reportId], event);
-          versions.unshift({
-            version: Number(event.version) || ((versions[0]?.version || 0) + 1),
-            time: event.time || new Date().toLocaleString('zh-CN', { hour12: false }),
-            source: event.source || '智能问数修改',
-            summary: event.summary || '通过智能问数完成报告修改并保存。',
-            body: snapshot.body,
-            wordDocument: Boolean(snapshot.wordDocument),
-            sections: JSON.parse(JSON.stringify(snapshot.sections || [])),
-            metaTop: snapshot.metaTop,
-            pdfData: snapshot.pdfData || null,
-            pptData: snapshot.pptData,
-            workbook: snapshot.workbook || null
-          });
-          versions.sort((a, b) => b.version - a.version);
-          if (versions[0].version === Number(event.version)) {
-            REPORT_DATA[reportId].body = snapshot.body;
-            REPORT_DATA[reportId].sections = snapshot.sections;
-            REPORT_DATA[reportId].wordDocument = Boolean(snapshot.wordDocument);
-            if (snapshot.pdfData) PDF_PREVIEW_DATA[reportId] = snapshot.pdfData;
-            if (snapshot.pptData) REPORT_DATA[reportId].pptData = snapshot.pptData;
-          }
-          if (versions.length > 20) versions.length = 20;
-        });
+      function applyReportRecord(item) {
+        const { id, name, fileType, versions, generatedAt, type } = item;
+        let group = DIR_TREE.find(entry => entry.id === item.categoryId);
+        if (!group) {
+          group = { id: item.categoryId, name: item.category, expanded: item.expanded, reports: [] };
+          DIR_TREE.push(group);
+        }
+        if (!group.reports.some(entry => entry.id === id)) group.reports.push({ id, name, fileType });
+        const latest = versions[0].snapshot;
+        REPORT_DATA[id] = { ...latest, title: name, generatedAt, type };
+        REPORT_VERSIONS[id] = versions;
+        if (latest.pdfData) PDF_PREVIEW_DATA[id] = latest.pdfData;
       }
-      mergeReportVersionEvents();
+      AssetVersions.list('report').forEach(applyReportRecord);
 
-      function syncReportReferenceCatalog() {
-        const items = DIR_TREE.flatMap((category) => (category.reports || []).map((item) => {
-          const data = REPORT_DATA[item.id];
-          const latest = (REPORT_VERSIONS[item.id] || [])[0];
-          return data ? {
-            key: 'report:' + item.id, reportId: item.id, kind: 'report', label: '报告',
-            name: data.title, fileType: getReportFileType(item.id), category: category.name, categoryId: category.id,
-            version: latest ? latest.version : 1, body: data.body, sections: data.sections,
-            generatedAt: data.generatedAt, type: data.type, wordDocument: Boolean(data.wordDocument), copyBase: data.copyBase,
-            metaTop: data.metaTop, pdfData: PDF_PREVIEW_DATA[item.id] || null, pptData: data.pptData,
-            workbook: latest?.workbook || null
-          } : null;
-        })).filter(Boolean);
-        window.ReportReference.saveCatalog(items);
-      }
-
-      // ====================================================================
       // 2. 渲染目录树
       // ====================================================================
       const tree = document.getElementById('reportDirTree');
       const searchInput = document.getElementById('reportTreeSearch');
       const reportParams = new URLSearchParams(window.location.search);
       const requestedReportId = reportParams.get('report');
-      let activeReportId = REPORT_DATA[requestedReportId] ? requestedReportId : 'r1';
+      let activeReportId = REPORT_DATA[requestedReportId] ? requestedReportId : firstReportId();
       DIR_TREE.forEach((category) => {
         if ((category.reports || []).some((report) => report.id === activeReportId)) category.expanded = true;
       });
@@ -3439,7 +2394,6 @@
           row.classList.add('active');
           activeReportId = node.dataset.id;
           renderReport(activeReportId);
-          syncReportUpdateMask();
         }
       });
 
@@ -3563,7 +2517,8 @@
                   const r = cat.reports.find((x) => x.id === target.dataset.id);
                   if (r) {
                     r.name = name;
-                    if (REPORT_DATA[r.id]) REPORT_DATA[r.id].title = name;
+                    AssetVersions.rename('report:' + r.id, name);
+                    applyReportRecord(AssetVersions.read('report:' + r.id));
                     break;
                   }
                 }
@@ -3586,7 +2541,7 @@
                 const cat = DIR_TREE.find((c) => c.id === target.dataset.id);
                 const removedIds = (cat && cat.reports || []).map((r) => r.id);
                 DIR_TREE = DIR_TREE.filter((c) => c.id !== target.dataset.id);
-                removedIds.forEach((id) => { delete REPORT_DATA[id]; });
+                removedIds.forEach((id) => { AssetVersions.remove('report:' + id); delete REPORT_DATA[id]; });
                 if (removedIds.indexOf(activeReportId) >= 0) {
                   const first = firstReportId();
                   activeReportId = first;
@@ -3597,6 +2552,7 @@
                   const idx = cat.reports.findIndex((x) => x.id === target.dataset.id);
                   if (idx >= 0) {
                     cat.reports.splice(idx, 1);
+                    AssetVersions.remove('report:' + target.dataset.id);
                     delete REPORT_DATA[target.dataset.id];
                     break;
                   }
@@ -3609,7 +2565,7 @@
                 }
               }
               renderTree();
-              syncReportReferenceCatalog();
+              reportUpdates.restore();
               showToast('已删除');
             }
           });
@@ -3660,7 +2616,6 @@
       // 7. 渲染右侧报告内容
       // ====================================================================
       const reportTitleEl = document.getElementById('reportTitle');
-      const reportMetaTopEl = document.getElementById('reportMetaTop');
       const reportSectionTitleEl = document.getElementById('reportSectionTitle');
       const reportSectionListEl = document.getElementById('reportSectionList');
       const reportLayoutEl = document.getElementById('reportLayout');
@@ -3929,7 +2884,7 @@
       }
 
       function renderExcelReport(id, data) {
-        const workbook = REPORT_VERSIONS[id][0].workbook;
+        const workbook = REPORT_VERSIONS[id][0].snapshot.workbook;
         const sheet = workbook.sheets[0];
         const fallbackHTML = buildExcelPreview(workbook);
         reportSectionTitleEl.textContent = '';
@@ -4004,12 +2959,9 @@
       };
 
       window.openReportInSmartQuery = function () {
-        syncReportReferenceCatalog();
         const reference = window.ReportReference.getSnapshot('report:' + activeReportId);
         if (!reference) return;
-        const typeLabel = { word: 'Word', pdf: 'PDF', excel: 'Excel', ppt: 'PPT' }[reference.fileType];
-        reference.meta = typeLabel + ' · ' + reference.category + ' / 当前版本 V' + reference.version;
-        sessionStorage.setItem('smart-query-report-handoff', JSON.stringify(reference));
+        sessionStorage.setItem('smart-query-report-handoff', JSON.stringify({ key: reference.key, kind: 'report' }));
         goTo('smart-query.html?fromReport=1');
       };
 
@@ -4020,9 +2972,8 @@
         const exportLabelMap = { word: 'Word', pdf: 'PDF', excel: 'Excel', ppt: 'PPT' };
         document.getElementById('reportExportLabel').textContent = '导出 ' + exportLabelMap[fileType];
         reportTitleEl.textContent = data.title;
-        reportMetaTopEl.textContent = data.metaTop || '';
+        reportUpdates.sync();
         updateReportVersionBadge(id);
-        syncReportReferenceCatalog();
 
         // 释放旧图表实例
         disposeCharts(reportArticleEl);
@@ -4090,36 +3041,15 @@
           reportCopyName.focus();
           return;
         }
-        const newId = 'r-copy-' + Date.now();
-        const copiedReport = JSON.parse(JSON.stringify(source));
-        copiedReport.title = name;
-        copiedReport.generatedAt = new Date().toISOString().slice(0, 10);
-        copiedReport.type = '人工备份';
-        copiedReport.metaTop = '复制自《' + source.title + '》 · 人工备份';
-        copiedReport.copyBase = { body: copiedReport.body, sections: copiedReport.sections, wordDocument: copiedReport.wordDocument, pptData: copiedReport.pptData };
-        REPORT_DATA[newId] = copiedReport;
-        const sourceTreeReport = DIR_TREE.flatMap((item) => item.reports || []).find((item) => item.id === activeReportId);
-        category.reports.push({ id: newId, name: name, fileType: normalizeReportFileType(sourceTreeReport && sourceTreeReport.fileType) });
+        const base = AssetVersions.current('report:' + activeReportId);
+        const item = AssetSave.run(() => AssetVersions.save(base, base.snapshot, {
+          method: 'new', name, category: category.name, categoryId: category.id,
+          source: '人工复制', summary: '复制自《' + source.title + '》，作为独立备份。'
+        }));
+        if (!item) return;
+        applyReportRecord(item);
         category.expanded = true;
-        REPORT_VERSIONS[newId] = [{
-          version: 1,
-          time: new Date().toLocaleString('zh-CN', { hour12: false }),
-          source: '人工复制',
-          summary: '复制自《' + source.title + '》，作为独立备份。',
-          body: copiedReport.body,
-          wordDocument: Boolean(copiedReport.wordDocument),
-          sections: JSON.parse(JSON.stringify(copiedReport.sections || [])),
-          metaTop: copiedReport.metaTop,
-          pptData: copiedReport.pptData
-        }];
-        if (sourceTreeReport && normalizeReportFileType(sourceTreeReport.fileType) === 'excel' && window.ReportExcelData) {
-          const copiedWorkbook = JSON.parse(JSON.stringify(REPORT_VERSIONS[activeReportId][0].workbook));
-          copiedWorkbook.title = name;
-          copiedWorkbook.fileName = name + '.xlsx';
-          window.ReportExcelData.save(newId, copiedWorkbook, 1);
-          REPORT_VERSIONS[newId][0].workbook = copiedWorkbook;
-        }
-        activeReportId = newId;
+        activeReportId = item.id;
         renderTree();
         renderReport(activeReportId);
         closeReportCopyModal();
@@ -4140,10 +3070,11 @@
         });
         document.getElementById('versionPreviewTitle').textContent = selectedReportVersion ? 'V' + selectedReportVersion.version + ' 版本详情' : '暂无版本';
         document.getElementById('versionPreviewTime').textContent = selectedReportVersion ? selectedReportVersion.time : '—';
+        document.getElementById('versionPreviewUpdated').textContent = selectedReportVersion?.updatedAt || selectedReportVersion?.time || '—';
         document.getElementById('versionPreviewSource').textContent = selectedReportVersion ? selectedReportVersion.source : '—';
-        document.getElementById('versionPreviewSummary').textContent = selectedReportVersion ? selectedReportVersion.summary : '—';
+        document.getElementById('versionPreviewSummary').textContent = selectedReportVersion ? [selectedReportVersion.note, selectedReportVersion.summary].filter(Boolean).join(' · ') : '—';
         restoreReportVersionBtn.disabled = !selectedReportVersion || (versions[0] && selectedReportVersion.version === versions[0].version);
-        restoreReportVersionBtn.textContent = restoreReportVersionBtn.disabled ? '当前已是此版本' : '恢复此版本';
+        restoreReportVersionBtn.innerHTML = AssetSave.icon('restore') + (restoreReportVersionBtn.disabled ? '当前已是此版本' : '恢复此版本');
       }
 
       function renderReportVersionList() {
@@ -4153,7 +3084,7 @@
         reportVersionList.innerHTML = versions.map((version, index) => (
           '<button class="report-version-item' + (index === 0 ? ' active' : '') + '" type="button" data-version="' + version.version + '">' +
             '<span class="version-no">V' + version.version + '</span>' +
-            '<span><strong>' + escapeHTML(version.source) + (index === 0 ? ' · 最新' : '') + '</strong><span>' + escapeHTML(version.time) + '</span></span>' +
+            '<span><strong>' + escapeHTML(version.source) + (index === 0 ? ' · 当前' : '') + '</strong><span>' + escapeHTML(version.updatedAt || version.time) + '</span></span>' +
           '</button>'
         )).join('');
         renderVersionPreview(versions[0]);
@@ -4183,47 +3114,21 @@
         const current = versions[0];
         if (!selectedReportVersion || !current || selectedReportVersion.version === current.version) return;
         const restoredFrom = selectedReportVersion.version;
-        const report = REPORT_DATA[activeReportId];
-        report.body = selectedReportVersion.body;
-        report.wordDocument = Boolean(selectedReportVersion.wordDocument);
-        report.sections = JSON.parse(JSON.stringify(selectedReportVersion.sections || []));
-        report.metaTop = selectedReportVersion.metaTop || report.metaTop;
-        if (selectedReportVersion.pdfData) PDF_PREVIEW_DATA[activeReportId] = JSON.parse(JSON.stringify(selectedReportVersion.pdfData));
-        if (selectedReportVersion.pptData) report.pptData = selectedReportVersion.pptData;
-        const newVersion = {
-          version: current.version + 1,
-          time: new Date().toLocaleString('zh-CN', { hour12: false }),
-          source: '版本恢复',
-          summary: '恢复 V' + restoredFrom + ' 的内容，并生成新的当前版本。',
-          body: report.body,
-          wordDocument: report.wordDocument,
-          sections: JSON.parse(JSON.stringify(report.sections || [])),
-          metaTop: report.metaTop,
-          pdfData: PDF_PREVIEW_DATA[activeReportId] || null,
-          pptData: report.pptData,
-          workbook: selectedReportVersion.workbook || null
-        };
-        versions.unshift(newVersion);
-        if (versions.length > 20) versions.length = 20;
-        const restoreEvents = window.ReportReference.readEvents();
-        restoreEvents.unshift({ key: 'report:' + activeReportId, reportId: activeReportId, name: report.title, ...newVersion });
-        localStorage.setItem('smart-query-report-version-events', JSON.stringify(restoreEvents.slice(0, 40)));
+        const item = AssetSave.run(() => AssetVersions.restore('report:' + activeReportId, current, selectedReportVersion));
+        if (!item) return;
+        applyReportRecord(item);
+        const newVersion = item.versions[0];
         renderReport(activeReportId);
         closeReportVersionModal();
         showToast('已恢复 V' + restoredFrom + '，并生成 V' + newVersion.version);
       }
 
+      reportVersionModal.querySelector('.modal-foot .ghost-btn').innerHTML = AssetSave.icon('cancel') + '取消';
       reportVersionModal.querySelectorAll('[data-version-act="cancel"]').forEach((button) => {
         button.addEventListener('click', closeReportVersionModal);
       });
       restoreReportVersionBtn.addEventListener('click', restoreSelectedReportVersion);
       reportVersionMask.addEventListener('click', closeReportVersionModal);
-      window.addEventListener('pageshow', function (event) {
-        if (!event.persisted) return;
-        mergeReportVersionEvents();
-        renderReport(activeReportId);
-      });
-
       // ====================================================================
       // 7.x ECharts 图表渲染
       // ====================================================================
@@ -4308,241 +3213,28 @@
       if (reportZoomRange) reportZoomRange.addEventListener('input', (e) => setReportZoom(e.target.value));
 
       // 初始化
+      const reportUpdates = createReportUpdates(REPORT_DATA, () => activeReportId);
       renderTree();
       renderReport(activeReportId);
-      const savedVersion = Number(reportParams.get('savedVersion'));
-      if (requestedReportId === activeReportId && savedVersion && REPORT_VERSIONS[activeReportId][0].version === savedVersion) {
-        showToast('已保存报告，并生成版本 V' + savedVersion);
-        const url = new URL(window.location.href);
-        url.searchParams.delete('savedVersion');
-        try { window.history.replaceState(null, '', url); } catch (error) {}
-      }
-
-      // ====================================================================
-      // 8. 数据更新：10 秒静态模拟 + 跨页面状态恢复
-      // ====================================================================
-      const REPORT_UPDATE_KEY = 'smart-query-report-update-task';
-      const REPORT_UPDATE_DURATION = 10000;
-      const REPORT_UPDATE_STEPS = [
-        { at: 0, phase: '识别更新范围', desc: '正在读取报告主题、章节结构和已绑定的数据资产。' },
-        { at: 1600, phase: '指标口径确认', desc: '正在匹配销售额、订单量、客户分层、区域贡献等核心指标口径。' },
-        { at: 3200, phase: '数据更新执行', desc: '正在同步最新经营数据，并刷新图表与表格所需的数据切片。' },
-        { at: 5000, phase: '数据质量校验', desc: '正在检查缺失值、异常波动和跨数据源口径差异。' },
-        { at: 6800, phase: '数据分析过程', desc: '正在重新计算趋势、区域贡献、产品线变化和客户风险。' },
-        { at: 8400, phase: '结果汇总', desc: '正在整理最新数据摘要，准备回写报告展示状态。' }
-      ];
-      let reportUpdateTimer = null;
-      let reportUpdateTask = null;
-
-      const reportUpdateEls = {
-        mask: document.getElementById('reportUpdateMask'),
-        title: document.getElementById('reportUpdateTitle'),
-        subtitle: document.getElementById('reportUpdateSubtitle'),
-        badge: document.getElementById('reportUpdateBadge'),
-        ring: document.getElementById('reportUpdateRing'),
-        percent: document.getElementById('reportUpdatePercent'),
-        phase: document.getElementById('reportUpdatePhase'),
-        desc: document.getElementById('reportUpdateDesc'),
-        reportName: document.getElementById('reportUpdateReportName'),
-        elapsed: document.getElementById('reportUpdateElapsed'),
-        progressBar: document.getElementById('reportUpdateProgressBar'),
-        stepSummary: document.getElementById('reportUpdateStepSummary'),
-        timeline: document.getElementById('reportUpdateTimeline'),
-        footNote: document.getElementById('reportUpdateFootNote'),
-        stopBtn: document.getElementById('reportUpdateStopBtn'),
-        trigger: document.getElementById('reportDataUpdateBtn')
-      };
-
-      function saveReportUpdateTask(task) {
-        try {
-          localStorage.setItem(REPORT_UPDATE_KEY, JSON.stringify(task));
-        } catch (e) {}
-      }
-
-      function clearReportUpdateTask() {
-        try {
-          localStorage.removeItem(REPORT_UPDATE_KEY);
-        } catch (e) {}
-      }
-
-      function readReportUpdateTask() {
-        try {
-          const raw = localStorage.getItem(REPORT_UPDATE_KEY);
-          if (!raw) return null;
-          const task = JSON.parse(raw);
-          if (!task || !task.startedAt || task.status !== 'running') return null;
-          return task;
-        } catch (e) {
-          return null;
-        }
-      }
-
-      function getReportUpdateElapsed(task) {
-        return Math.max(0, Date.now() - Number(task.startedAt || 0));
-      }
-
-      function getReportUpdateStepIndex(elapsed) {
-        let index = 0;
-        REPORT_UPDATE_STEPS.forEach((step, i) => {
-          if (elapsed >= step.at) index = i;
-        });
-        return index;
-      }
-
-      function setReportUpdateVisible(visible) {
-        if (!reportUpdateEls.mask) return;
-        reportUpdateEls.mask.classList.toggle('hidden', !visible);
-        if (reportUpdateEls.trigger) reportUpdateEls.trigger.disabled = visible;
-      }
-
-      function isReportUpdateForActiveReport(task) {
-        return !!task && task.reportId === activeReportId;
-      }
-
-      function syncReportUpdateMask() {
-        if (!reportUpdateTask) {
-          setReportUpdateVisible(false);
-          return;
-        }
-        if (getReportUpdateElapsed(reportUpdateTask) >= REPORT_UPDATE_DURATION) {
-          finishReportDataUpdate();
-          return;
-        }
-        if (isReportUpdateForActiveReport(reportUpdateTask)) {
-          setReportUpdateVisible(true);
-          paintReportUpdate(reportUpdateTask);
-        } else {
-          setReportUpdateVisible(false);
-        }
-      }
-
-      function paintReportUpdate(task) {
-        const elapsed = Math.min(getReportUpdateElapsed(task), REPORT_UPDATE_DURATION);
-        const progress = Math.min(1, elapsed / REPORT_UPDATE_DURATION);
-        const percent = Math.round(progress * 100);
-        const stepIndex = getReportUpdateStepIndex(elapsed);
-        const currentStep = REPORT_UPDATE_STEPS[stepIndex];
-        const isFinished = elapsed >= REPORT_UPDATE_DURATION;
-        const completedCount = isFinished ? REPORT_UPDATE_STEPS.length : stepIndex;
-
-        reportUpdateEls.title.textContent = isFinished ? '数据更新完成' : '数据更新中';
-        reportUpdateEls.subtitle.textContent = isFinished
-          ? '已完成数据刷新、指标校验和分析结果汇总'
-          : '正在更新报告数据、校验指标口径并汇总刷新结果';
-        reportUpdateEls.badge.textContent = isFinished ? '已完成' : '运行中';
-        reportUpdateEls.percent.textContent = percent + '%';
-        reportUpdateEls.ring.style.setProperty('--update-progress', percent + '%');
-        reportUpdateEls.progressBar.style.width = percent + '%';
-        reportUpdateEls.phase.textContent = isFinished ? '更新完成' : currentStep.phase;
-        reportUpdateEls.desc.textContent = isFinished ? '最新数据已完成同步，分析过程已汇总。' : currentStep.desc;
-        reportUpdateEls.reportName.textContent = task.reportName || '当前报告';
-        reportUpdateEls.elapsed.textContent = (elapsed / 1000).toFixed(1) + 's';
-        reportUpdateEls.stepSummary.textContent = completedCount + ' / ' + REPORT_UPDATE_STEPS.length + ' 已完成';
-        reportUpdateEls.footNote.textContent = isFinished
-          ? '更新已完成，正在恢复报告查看页面。'
-          : '更新期间页面内容暂不变更，完成后展示最新更新时间。';
-
-        reportUpdateEls.timeline.querySelectorAll('.report-update-step').forEach((stepNode, i) => {
-          const dot = stepNode.querySelector('.report-update-step-dot');
-          stepNode.classList.remove('is-done', 'is-current');
-          if (isFinished || i < stepIndex) {
-            stepNode.classList.add('is-done');
-            dot.textContent = '✓';
-          } else if (i === stepIndex) {
-            stepNode.classList.add('is-current');
-            dot.textContent = '•';
-          } else {
-            dot.textContent = String(i + 1);
-          }
-        });
-      }
-
-      function finishReportDataUpdate() {
-        if (!reportUpdateTask) return;
-        const finishedTask = reportUpdateTask;
-        clearInterval(reportUpdateTimer);
-        reportUpdateTimer = null;
-        if (isReportUpdateForActiveReport(finishedTask)) {
-          paintReportUpdate(finishedTask);
-        }
-        clearReportUpdateTask();
-        const now = new Date();
-        const timeText = now.toLocaleTimeString('zh-CN', { hour12: false });
-        const targetData = REPORT_DATA[finishedTask.reportId];
-        if (targetData) {
-          const baseMeta = targetData.metaTop || '';
-          targetData.metaTop = baseMeta.replace(/\s*·\s*最近更新：.*$/, '') + ' · 最近更新：' + timeText;
-          if (finishedTask.reportId === activeReportId && reportMetaTopEl) {
-            reportMetaTopEl.textContent = targetData.metaTop;
-          }
-        }
-        reportUpdateTask = null;
-        setTimeout(() => {
-          setReportUpdateVisible(false);
-          showToast((finishedTask.reportName || '报告') + ' 数据更新完成');
-        }, isReportUpdateForActiveReport(finishedTask) ? 650 : 0);
-      }
-
-      function openReportUpdateTask(task) {
-        reportUpdateTask = task;
-        clearInterval(reportUpdateTimer);
-        syncReportUpdateMask();
-        reportUpdateTimer = setInterval(() => {
-          if (!reportUpdateTask) return;
-          if (getReportUpdateElapsed(reportUpdateTask) >= REPORT_UPDATE_DURATION) {
-            finishReportDataUpdate();
-          } else {
-            syncReportUpdateMask();
-          }
-        }, 180);
-      }
-
-      window.startReportDataUpdate = function () {
-        const existingTask = readReportUpdateTask();
-        if (existingTask && getReportUpdateElapsed(existingTask) < REPORT_UPDATE_DURATION) {
-          openReportUpdateTask(existingTask);
-          if (existingTask.reportId !== activeReportId) {
-            showToast('「' + (existingTask.reportName || '报告') + '」正在更新，切回该报告可查看进度');
-          }
-          return;
-        }
-
-        const report = REPORT_DATA[activeReportId] || {};
-        const task = {
-          status: 'running',
-          reportId: activeReportId,
-          reportName: report.title || reportTitleEl.textContent || '当前报告',
-          startedAt: Date.now(),
-          duration: REPORT_UPDATE_DURATION
-        };
-        saveReportUpdateTask(task);
-        openReportUpdateTask(task);
-      };
-
-      reportUpdateEls.stopBtn.addEventListener('click', function () {
-        clearInterval(reportUpdateTimer);
-        reportUpdateTimer = null;
-        reportUpdateTask = null;
-        clearReportUpdateTask();
-        setReportUpdateVisible(false);
-        showToast('已停止更新，报告内容保持不变');
+      if (requestedReportId === activeReportId && activeReportId) AssetSave.feedback(REPORT_VERSIONS[activeReportId][0].version);
+      else if (requestedReportId) showToast('该报告已不存在，已返回我的报告');
+      window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        DIR_TREE = [];
+        const records = AssetVersions.list('report');
+        Object.keys(REPORT_DATA).forEach(id => delete REPORT_DATA[id]);
+        records.forEach(applyReportRecord);
+        if (!records.some(item => item.id === activeReportId)) activeReportId = firstReportId();
+        const group = DIR_TREE.find(category => category.reports.some(report => report.id === activeReportId));
+        if (group) group.expanded = true;
+        closeReportVersionModal();
+        reportUpdates.restore();
+        renderTree();
+        if (activeReportId) renderReport(activeReportId);
       });
 
-      const restoringUpdateTask = readReportUpdateTask();
-      if (restoringUpdateTask) {
-        if (getReportUpdateElapsed(restoringUpdateTask) >= REPORT_UPDATE_DURATION) {
-          clearReportUpdateTask();
-        } else {
-          if (!REPORT_DATA[requestedReportId] && restoringUpdateTask.reportId && REPORT_DATA[restoringUpdateTask.reportId]) {
-            activeReportId = restoringUpdateTask.reportId;
-            renderTree();
-            renderReport(activeReportId);
-          }
-          openReportUpdateTask(restoringUpdateTask);
-        }
-      }
-
       // ====================================================================
+      // 8. 数据更新由 report-update.js 统一处理。
       // 9. 按当前报告格式直接导出
       // ====================================================================
       window.exportCurrentReport = function () {

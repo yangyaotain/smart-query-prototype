@@ -43,7 +43,6 @@ const templateResult = document.getElementById("templateResult");
 const templateReportTitle = document.getElementById("templateReportTitle");
 const boardDraftResult = document.getElementById("boardDraftResult");
 const boardDraftTitle = document.getElementById("boardDraftTitle");
-const boardDraftMeta = document.getElementById("boardDraftMeta");
 const boardDraftChangeCount = document.getElementById("boardDraftChangeCount");
 const boardDraftKpiGrid = document.getElementById("boardDraftKpiGrid");
 const fileResult = document.getElementById("fileResult");
@@ -144,146 +143,38 @@ let currentReferenceTab = "board";
 let selectedReferences = [];
 let referencePrefillText = null;
 let pendingReferenceKeys = new Set();
-const reportVersionCounters = new Map([["report:r1", 13], ["report:r2", 6], ["report:r3", 3]]);
-const boardVersionCounters = new Map([["board:ai1", 1]]);
-
 const BASE_QUESTION_PLACEHOLDER = questionInput?.dataset.placeholder || "请输入你想了解的业务问题";
 
-const REFERENCE_CATALOG = {
-  board: [
-    { category: "销售经营", items: [
-      { key: "board:ai1", kind: "board", label: "看板", boardEngine: "ai-html", name: "华东区销售趋势分析", meta: "销售经营 / AI生成 · 最新版本 V1" },
-      { key: "board:b1", kind: "board", label: "看板", boardEngine: "component", name: "销售经营总览", meta: "销售经营 / 组件搭建 · 今日 09:30" },
-      { key: "board:b2", kind: "board", label: "看板", boardEngine: "component", name: "区域销售看板", meta: "销售经营 / 组件搭建 · 昨日 18:20" },
-      { key: "board:b3", kind: "board", label: "看板", boardEngine: "component", name: "渠道经营看板", meta: "销售经营 / 组件搭建 · 昨日 17:45" }
-    ] },
-    { category: "客户运营", items: [
-      { key: "board:b4", kind: "board", label: "看板", boardEngine: "component", name: "客户画像看板", meta: "客户运营 / 组件搭建 · 05-08 16:30" },
-      { key: "board:b5", kind: "board", label: "看板", boardEngine: "component", name: "客户复购看板", meta: "客户运营 / 组件搭建 · 05-08 15:10" }
-    ] },
-    { category: "管理层汇报", items: [
-      { key: "board:b6", kind: "board", label: "看板", boardEngine: "component", name: "关键经营指标看板", meta: "管理层汇报 / 组件搭建 · 05-07 09:00" }
-    ] }
-  ],
-  report: [
-    { category: "销售经营", items: [
-      { key: "report:r1", kind: "report", fileType: "word", label: "报告", name: "二季度销售复盘报告", meta: "Word · 销售经营 / 最新版本 V13" },
-      { key: "report:r2", kind: "report", fileType: "pdf", label: "报告", name: "5月份销售分析月报", meta: "PDF · 销售经营 / 最新版本 V6" },
-      { key: "report:r3", kind: "report", fileType: "excel", label: "报告", name: "华东区销售增长专项分析", meta: "Excel · 销售经营 / 最新版本 V3" }
-    ] },
-    { category: "客户运营", items: [
-      { key: "report:r4", kind: "report", fileType: "pdf", label: "报告", name: "重点客户复购分析报告", meta: "PDF · 客户运营 / 最新版本 V5" },
-      { key: "report:r5", kind: "report", fileType: "word", label: "报告", name: "客户流失风险分析", meta: "Word · 客户运营 / 最新版本 V4" }
-    ] },
-    { category: "管理层汇报", items: [
-      { key: "report:r6", kind: "report", fileType: "pdf", label: "报告", name: "2026年经营分析报告", meta: "PDF · 管理层汇报 / 最新版本 V8" }
-    ] }
-  ]
-};
+const REFERENCE_CATALOG = { board: [], report: [] };
 
-const TEMP_BOARD_STORAGE_KEYS = [
-  "smart-query-saved-boards",
-  "smart-query-board-version-events",
-  "smart-query-component-board-overrides"
-];
-
-function getPrototypeStorage(key) {
-  return TEMP_BOARD_STORAGE_KEYS.includes(key) ? sessionStorage : localStorage;
-}
-
-
-
-function readPrototypeStorageList(key) {
-  try {
-    const value = JSON.parse(getPrototypeStorage(key).getItem(key) || "[]");
-    return Array.isArray(value) ? value : [];
-  } catch (error) {
-    return [];
+function syncAssetReferences() {
+  for (const kind of ["board", "report"]) {
+    const groups = new Map();
+    AssetVersions.list(kind).forEach(item => {
+      const { key, name, category, fileType } = item;
+      const { version, snapshot } = item.versions?.[0] || item;
+      const boardEngine = snapshot.boardEngine;
+      const component = boardEngine === "component";
+      const type = kind === "report" ? ({ word: "Word", pdf: "PDF", excel: "Excel", ppt: "PPT" })[fileType]
+        : boardEngine === "ai-html" ? "AI 生成" : "组件搭建";
+      if (!groups.has(category)) groups.set(category, { category, items: [] });
+      groups.get(category).items.push({ key, kind, name, category, fileType, boardEngine, ...(component ? {} : { version }),
+        label: kind === "report" ? "报告" : "看板", meta: category + " / " + type + (component ? " · 实时数据" : " · 当前版本 V" + version) });
+    });
+    REFERENCE_CATALOG[kind] = [...groups.values()];
   }
 }
-
-function syncSavedQueryBoardsToReferences() {
-  readPrototypeStorageList("smart-query-saved-boards").forEach((saved) => {
-    if (!saved?.id || !saved?.name) return;
-    const categoryName = String(saved.directory || "销售经营").split("/")[0].trim() || "销售经营";
-    let group = REFERENCE_CATALOG.board.find((item) => item.category === categoryName);
-    if (!group) {
-      group = { category: categoryName, items: [] };
-      REFERENCE_CATALOG.board.push(group);
-    }
-    const key = `board:${saved.id}`;
-    if (!group.items.some((item) => item.key === key)) {
-      group.items.unshift({
-        key,
-        kind: "board",
-        label: "看板",
-        boardEngine: saved.boardEngine || saved.boardData?.boardEngine || "ai-html",
-        name: saved.name,
-        meta: `${categoryName} / 最新版本 V${saved.version || 1} · ${saved.savedAt || "刚刚"}`
-      });
-    }
-    boardVersionCounters.set(key, Number(saved.version) || 1);
-  });
-}
-
-function syncComponentBoardOverridesToReferences() {
-  readPrototypeStorageList("smart-query-component-board-overrides").forEach((saved) => {
-    if (!saved?.id || !saved?.name) return;
-    const key = `board:${saved.id}`;
-    let item = getAllReferenceItems().find((candidate) => candidate.key === key);
-    if (!item) {
-      const group = REFERENCE_CATALOG.board[0];
-      item = { key, kind: "board", label: "看板", boardEngine: "component", name: saved.name, meta: "销售经营 / 组件搭建 · 刚刚" };
-      group?.items.unshift(item);
-    } else {
-      item.name = saved.name;
-      item.boardEngine = "component";
-      item.meta = `销售经营 / 组件搭建 · ${saved.savedAt || "刚刚"}`;
-    }
-  });
-}
-
-function syncVersionCountersFromStorage() {
-  [
-    ["smart-query-board-version-events", "board", boardVersionCounters],
-    ["smart-query-report-version-events", "report", reportVersionCounters]
-  ].forEach(([storageKey, kind, counters]) => {
-    readPrototypeStorageList(storageKey).forEach((event) => {
-      const item = REFERENCE_CATALOG[kind]
-        .flatMap((group) => group.items)
-        .find((candidate) => event.key ? candidate.key === event.key : candidate.name === event.name);
-      if (!item) return;
-      const version = Number(event.version) || 1;
-      counters.set(item.key, Math.max(counters.get(item.key) || 1, version));
-      if (/V\d+/.test(item.meta)) item.meta = item.meta.replace(/V\d+/, `V${counters.get(item.key)}`);
-    });
-  });
-}
-
-syncSavedQueryBoardsToReferences();
-syncComponentBoardOverridesToReferences();
-syncReportReferencesFromCatalog();
-syncVersionCountersFromStorage();
-try {
-  const deletedBoards = JSON.parse(sessionStorage.getItem("smart-query-deleted-board-nodes") || "[]");
-  REFERENCE_CATALOG.board.forEach((group) => {
-    group.items = group.items.filter((item) => !deletedBoards.includes(item.key.replace(/^board:/, "")));
-  });
-} catch (error) {}
-
-function syncReportReferencesFromCatalog() {
-  const items = window.ReportReference?.readCatalog() || [];
-  if (!items.length) return;
-  const groups = new Map();
-  items.forEach((item) => {
-    const snapshot = window.ReportReference.getSnapshot(item.key) || item;
-    const category = snapshot.category || "我的报告";
-    if (!groups.has(category)) groups.set(category, { category, items: [] });
-    groups.get(category).items.push({ ...snapshot, meta: `${({ word: "Word", pdf: "PDF", excel: "Excel", ppt: "PPT" })[snapshot.fileType]} · ${category} / 最新版本 V${snapshot.version}` });
-    reportVersionCounters.set(item.key, Number(snapshot.version) || 1);
-  });
-  REFERENCE_CATALOG.report = Array.from(groups.values());
-}
+syncAssetReferences();
+window.addEventListener("pageshow", event => {
+  if (!event.persisted) return;
+  syncAssetReferences();
+  selectedReferences = selectedReferences.map(item => getReferenceItem(item.key)).filter(Boolean);
+  renderReferencePreview();
+  if (activeReferenceRun?.result?.saveBase) {
+    if (activeReferenceRun.result.boardDraft) updateBoardDraftStatus(boardDraftResult, activeReferenceRun);
+    else renderCompletedReferenceHistory(activeReferenceRun);
+  }
+});
 
 const SKILL_DEFINITIONS = {
   general: {
@@ -342,8 +233,6 @@ let currentSaveType = "";
 let currentDashboardAssetType = "chart";
 let activeDashboardAssetButton = null;
 let activeBoardSaveButton = null;
-let currentBoardSaveMethod = "new";
-let currentBoardSaveContext = null;
 let currentBoardSaveData = null;
 let activeReportPicker = "";
 
@@ -542,33 +431,7 @@ const referenceThinkingSteps = [
   ["反馈执行状态", "看板修改先返回可继续调整的 HTML 草稿，由用户主动选择保存方式。"]
 ];
 
-const BOARD_DRAFT_BASE = {
-  title: "销售经营总览",
-  directory: "销售经营",
-  sourceVersion: 3,
-  changeLabels: [],
-  kpis: [
-    { label: "销售额（万元）", value: "3,248", delta: "+4.1% 环比", deltaCls: "up", primary: true },
-    { label: "订单量（单）", value: "17,260", delta: "+2.3% 环比", deltaCls: "up" },
-    { label: "客单价（元）", value: "1,882", delta: "+1.8% 环比", deltaCls: "up" },
-    { label: "目标完成率", value: "86%", delta: "需关注 · 距离目标 14%", deltaCls: "warn", emphasis: true }
-  ],
-  trend: { months: ["1月", "2月", "3月", "4月", "5月", "6月"], values: [2180, 2360, 2510, 2890, 3120, 3248], forecast: [3370, 3490, 3620] },
-  region: { names: ["华东", "华南", "华北", "西南", "东北", "西北"], values: [3248, 2680, 2310, 1980, 1620, 1410] },
-  channel: [{ name: "线上自营", value: 42 }, { name: "线下门店", value: 31 }, { name: "经销商", value: 18 }, { name: "其他", value: 9 }],
-  gauge: 86,
-  customers: { names: ["上海伟业", "北京华信", "深圳鼎盛", "广州益丰", "杭州凯越", "成都领航", "南京晨光", "苏州博远", "武汉博通", "西安兴达"], values: [320, 285, 264, 232, 218, 196, 184, 172, 158, 144] },
-  productMix: {
-    months: ["1月", "2月", "3月", "4月", "5月", "6月"],
-    series: [
-      { name: "智能设备", values: [980, 1060, 1120, 1290, 1380, 1440] },
-      { name: "配件类", values: [720, 760, 810, 930, 1010, 1068] },
-      { name: "服务类", values: [480, 540, 580, 670, 730, 740] }
-    ]
-  },
-  insight: "销售经营整体保持增长，目标完成率为 86%，华东区贡献领先；当前需要继续关注目标缺口、区域差异和重点客户集中度。",
-  tags: ["趋势上行", "华东领跑", "目标差距14%", "客户集中度较高"]
-};
+const BOARD_DRAFT_BASE = AssetVersions.current("board:ai1", { initial: true }).snapshot;
 
 function cloneBoardDraft(data) {
   return JSON.parse(JSON.stringify(data));
@@ -598,7 +461,7 @@ function buildBoardDraftQuerySnapshot(draft) {
     conclusion: draft.insight,
     contentHtml:
       `<section class="insight-box"><p>${escapeHtml(draft.insight)}</p>` +
-        `<div class="tag-row">${draft.changeLabels.map((label) => `<span>${escapeHtml(label)}</span>`).join("")}</div>` +
+        `<div class="tag-row">${(draft.tags || []).map((label) => `<span>${escapeHtml(label)}</span>`).join("")}</div>` +
         `<div class="kpi-grid">${kpiHtml}</div>` +
       `</section>${chartHtml}`,
     chartOptions: [
@@ -627,23 +490,14 @@ function buildBoardDraftQuerySnapshot(draft) {
   };
 }
 
-function getReferenceBoardSnapshot(reference) {
-  if (!reference) return null;
-  const versionEvent = readPrototypeStorageList("smart-query-board-version-events")
-    .find((event) => event.boardData && (event.key === reference.key || event.name === reference.name));
-  if (versionEvent?.boardData) return versionEvent.boardData;
-  const savedId = String(reference.key || "").replace(/^board:/, "");
-  const savedBoard = readPrototypeStorageList("smart-query-saved-boards")
-    .find((item) => item.id === savedId || item.name === reference.name);
-  return savedBoard?.boardData || null;
-}
-
 function createBoardDraft(reference, question, priorDraft) {
-  const draft = cloneBoardDraft(priorDraft || getReferenceBoardSnapshot(reference) || BOARD_DRAFT_BASE);
-  draft.title = reference?.name || draft.title;
-  draft.directory = String(reference?.meta || draft.directory).split("/")[0].trim() || draft.directory;
-  draft.sourceVersion = Number((String(reference?.meta || "").match(/V(\d+)/) || [])[1]) || draft.sourceVersion || 1;
-  draft.changeLabels = Array.isArray(draft.changeLabels) ? draft.changeLabels.slice() : [];
+  const base = AssetVersions.current(reference.key);
+  const draft = cloneBoardDraft(priorDraft || base?.snapshot || BOARD_DRAFT_BASE);
+  draft.title = reference.name;
+  draft.directory = base?.category || reference.category || "销售经营";
+  draft.sourceVersion = priorDraft?.sourceVersion || base?.version || 1;
+  draft.baseRevision = priorDraft ? (priorDraft.baseRevision || "") : base?.revision;
+  draft.changeLabels = priorDraft?.changeLabels?.slice() || [];
   if (/(目标|完成率|卡片|突出)/.test(question) && !draft.changeLabels.includes("目标完成率卡片")) {
     draft.changeLabels.push("目标完成率卡片");
     const target = draft.kpis.find((item) => item.label.includes("目标完成率"));
@@ -669,36 +523,47 @@ function createBoardDraft(reference, question, priorDraft) {
   return draft;
 }
 
-const BOARD_REVISION_REFERENCE = {
-  key: "board:ai1",
-  kind: "board",
-  label: "看板",
-  boardEngine: "ai-html",
-  name: "华东区销售趋势分析",
-  meta: "销售经营 / AI生成 · 修改前版本 V1"
+// 历史消息引用当时的内容。继续追问与确认保存时再校验当前对象。
+const reportHistoryRef = {
+  key: "report:r1", kind: "report", fileType: "word", label: "报告",
+  name: "二季度销售复盘报告", meta: "销售经营 / Word · 引用版本 V13"
 };
-const BOARD_REVISION_SAMPLE_BASE = cloneBoardDraft(BOARD_DRAFT_BASE);
-BOARD_REVISION_SAMPLE_BASE.sourceVersion = 1;
-BOARD_REVISION_SAMPLE_BASE.changeLabels = [];
-BOARD_REVISION_SAMPLE_BASE.channelLabels = false;
-const boardRevisionTargetKpi = BOARD_REVISION_SAMPLE_BASE.kpis.find((item) => item.label.includes("目标完成率"));
-if (boardRevisionTargetKpi) boardRevisionTargetKpi.emphasis = false;
-delete BOARD_REVISION_SAMPLE_BASE.layout;
-const boardRevisionDraft1 = createBoardDraft(
-  BOARD_REVISION_REFERENCE,
-  "先突出目标完成率卡片，并补充距离目标的提示。",
-  BOARD_REVISION_SAMPLE_BASE
-);
-const boardRevisionDraft2 = createBoardDraft(
-  BOARD_REVISION_REFERENCE,
-  "再将区域销售对比移动到月度趋势图下方。",
-  boardRevisionDraft1
-);
-const boardRevisionDraft3 = createBoardDraft(
-  BOARD_REVISION_REFERENCE,
-  "最后给渠道销售占比增加数据标签。",
-  boardRevisionDraft2
-);
+const boardHistoryRef = {
+  key: "board:ai1", kind: "board", boardEngine: "ai-html", label: "看板",
+  name: "华东区销售趋势分析", meta: "销售经营 / AI 生成 · 引用版本 V1"
+};
+
+function revisionHistory(key) {
+  const board = key === "boardRevision";
+  const reference = board ? boardHistoryRef : reportHistoryRef;
+  const { snapshot, ...base } = AssetVersions.current(reference.key, { initial: true });
+  let prior = board ? { ...snapshot, sourceVersion: base.version, baseRevision: base.revision }
+    : { ...base, ...snapshot, reportId: base.id, label: "报告" };
+  const questions = board ? [
+    ["08:07", "把《华东区销售趋势分析》里的目标完成率卡片突出显示，标清距离目标还差多少。"],
+    ["08:08", "保留刚才的卡片，把区域销售对比移到月度趋势图下方。"],
+    ["08:09", "再给渠道销售占比加上数据标签，把这三处调整合在一起给我看。"]
+  ] : [
+    ["07:56", "请重新整理《二季度销售复盘报告》第四章，说明库存周转放缓的风险。"],
+    ["07:58", "再把库存风险的改进措施补充到第五章，和第四章的调整一起给我看。"]
+  ];
+  const turns = questions.map(([sentAt, question], index) => {
+    const result = board ? { boardDraft: createBoardDraft(reference, question, prior) }
+      : buildReportModificationResult(reference, question, false, prior);
+    prior = result.boardDraft || result.reportDraft;
+    result.superseded = index < questions.length - 1;
+    if (result.superseded && !board) result.details = ["本轮修改已合并到后续草稿，未单独保存。"];
+    return { question, sentAt, mode: "reference", reference, result,
+      answerTitle: reference.name + " · 第 " + (index + 1) + " 轮调整" };
+  });
+  const final = turns.at(-1).result;
+  final.historyKey = key;
+  // 历史草稿保留生成时的内容和版本，后续保存单独校验原件。
+  final.saveBase = base;
+  const receipt = AssetVersions.historyReceipt(key, base.key);
+  if (receipt) applySaveReceipt(final, receipt);
+  return turns;
+}
 
 const QUERY_CONFIRMATION_MONTHS = ["5月", "6月", "7月", "8月", "9月", "10月"];
 const REVENUE_THEME_QUESTION = "近 6 个月的收入趋势如何？";
@@ -815,84 +680,67 @@ const HISTORY_SCENARIOS = {
     }
   },
   boardReferenceAnalysis: {
-    question: "分析一下“销售经营总览”看板，重点看看目标完成情况和区域差异。",
+    question: "分析《销售经营总览》看板，重点看看目标完成情况和区域差异。",
     mode: "reference",
     answerTitle: "销售经营总览看板分析",
-    reference: { key: "board:b1", kind: "board", label: "看板", boardEngine: "component", name: "销售经营总览", meta: "销售经营 / 组件搭建 · 今日 09:30" },
+    reference: { key: "board:b1", kind: "board", label: "看板", boardEngine: "component", name: "销售经营总览", meta: "销售经营 / 组件搭建" },
     result: {
       badge: "引用看板分析",
-      title: "看板分析完成",
-      summary: "销售经营总览整体保持增长，但目标达成和区域贡献仍存在明显差异，当前看板更适合重点关注目标缺口、区域分化和客户集中度。",
+      title: "目标完成率为 86%，华东区销售额领先",
+      summary: "距离目标还差 14 个百分点，建议优先跟踪重点区域的订单和回款进度。",
       details: [
-        "目标完成率为 86%，距离季度目标仍有 14%，需要继续跟踪后续订单和回款节奏。",
-        "华东区贡献最高且增长稳定，华北、东北的完成率相对偏低，是当前主要区域差距来源。",
-        "TOP3 客户贡献集中，建议结合客户续约、订单频次和流失预警进一步分析。"
+        "华东区销售额为 4,820 万元，比华南区高 1,260 万元。",
+        "东北地区销售额为 1,210 万元，可结合重点客户的下单频次排查增长瓶颈。",
+        "本次仅分析看板数据，未修改看板配置。"
       ]
     }
   },
-  boardRevision: {
-    turns: [
-      {
-        question: "先突出《华东区销售趋势分析》的目标完成率卡片，并补充距离目标的提示。",
-        mode: "reference",
-        answerTitle: "华东区销售趋势分析看板草稿 · 第 1 次调整",
-        reference: BOARD_REVISION_REFERENCE,
-        result: { boardDraft: boardRevisionDraft1 }
-      },
-      {
-        question: "再将区域销售对比移动到月度趋势图下方。",
-        mode: "reference",
-        answerTitle: "华东区销售趋势分析看板草稿 · 第 2 次调整",
-        reference: BOARD_REVISION_REFERENCE,
-        result: { boardDraft: boardRevisionDraft2 }
-      },
-      {
-        question: "最后给渠道销售占比增加数据标签。",
-        mode: "reference",
-        answerTitle: "华东区销售趋势分析看板草稿 · 第 3 次调整",
-        reference: BOARD_REVISION_REFERENCE,
-        result: { boardDraft: boardRevisionDraft3 }
-      }
-    ]
-  },
+  boardRevision: { revisionHistory: true },
   reportReferenceAnalysis: {
     question: "分析《二季度销售复盘报告》，总结主要结论和需要重点关注的问题。",
     mode: "reference",
     answerTitle: "二季度销售复盘报告分析",
-    reference: { kind: "report", fileType: "word", label: "报告", name: "二季度销售复盘报告", meta: "Word · 销售经营 / 当前版本 V11" },
+    reference: reportHistoryRef,
     result: {
       badge: "引用报告分析",
-      title: "报告主要结论与风险",
-      summary: "报告显示二季度销售规模和经营质量同步改善，增长主要来自华东区域、线上渠道和重点客户，但目标缺口、库存周转和客户集中度仍需重点关注。",
+      title: "销售额同比增长 12.4%，库存周转放缓",
+      summary: "二季度销售额达到 9,258 万元，目标完成率为 86%。华东区的经营经验可以推广，同时需要关注长尾商品库存。",
       details: [
-        "销售额同比增长 12.4%，线上渠道和新品是主要增量来源。",
-        "华北、东北目标完成率偏低，区域经营动作仍需进一步拆解。",
-        "库存周转天数上升，叠加 TOP10 客户集中度较高，可能影响后续毛利和收入稳定性。"
+        "华北和东北的目标完成率分别为 79% 和 76%，均低于整体水平。",
+        "库存周转天数由 38 天升至 42 天，部分商品超过 90 天，建议优先安排调拨与清仓。",
+        "本次仅分析报告 V13，未修改报告内容。"
       ]
     }
   },
-  reportRevision: { reportRevisionDemo: true },
+  reportRevision: { revisionHistory: true },
   reportAppend: {
-    question: "把刚才关于华东区销售增长的分析结论添加到《二季度销售复盘报告》的“经营建议”章节。",
-    mode: "reference",
-    answerTitle: "分析结论添加报告结果",
-    followup: true,
-    reference: { kind: "report", fileType: "word", label: "报告", name: "二季度销售复盘报告", meta: "Word · 销售经营 / 修改前版本 V12" },
-    result: {
-      badge: "对话添加报告",
-      title: "当前分析内容已写入报告",
-      summary: "已将本次对话中关于华东区销售增长、城市贡献和后续经营动作的结论整理后，添加到“经营建议”章节末尾。",
-      details: [
-        "写入内容包括华东区持续增长结论、重点城市贡献和线上渠道表现。",
-        "新增区域打法复制、重点客户跟进和库存保障三项行动建议。",
-        "本次仅追加当前对话相关内容，未覆盖原有章节。"
-      ],
-      feedback: {
-        title: "对话内容添加完成",
-        desc: "相关内容已写入指定章节并保存最新版本",
-        meta: [["目标报告", "二季度销售复盘报告"], ["写入位置", "五、经营建议"], ["最新版本", "V13"], ["版本来源", "智能问数添加"]]
+    turns: [
+      { question: "近6个月华东区销售额趋势如何？", mode: "qa", sentAt: "07:46" },
+      {
+        question: "把华东区的增长经验补到《二季度销售复盘报告》第五章，保留原来的 V12。",
+        mode: "reference", sentAt: "07:48", answerTitle: "将华东区增长经验写入经营建议",
+        reference: { ...reportHistoryRef, meta: "销售经营 / Word · 引用版本 V12" },
+        result: {
+          badge: "对话添加报告", title: "已保存为新版本 V13", savedKey: "report:r1",
+          summary: "在第五章“经营建议”中增加了推广华东区经营经验的建议，原有章节保持不变。",
+          details: ["本次选择了【保存为新版本】，V12 已保留，可在报告版本记录中查看。"],
+          feedback: { title: "已保留 V12 并创建 V13", desc: "第五章的修改已写入 V13。",
+            meta: [["目标报告", "二季度销售复盘报告"], ["修改范围", "五、经营建议"], ["保存方式", "保存为新版本"], ["版本变化", "V12 → V13"]] }
+        }
+      },
+      {
+        question: "再把推广建议写具体些，列出线上促销、大客户运营和仓配优化，直接更新 V13。",
+        mode: "reference", sentAt: "07:50", answerTitle: "细化华东区经营经验的推广措施",
+        reference: reportHistoryRef,
+        result: {
+          badge: "引用修改报告", title: "已更新当前版本 V13", savedKey: "report:r1",
+          summary: "第五章的中期建议已明确三项措施，将线上促销、大客户运营和仓配优化整理为可复制的操作流程。",
+          details: ["本次选择了【更新当前版本】，版本号仍为 V13，历史版本 V12 保持不变。"],
+          feedback: { title: "修改已保存", desc: "本次更新未新增版本记录。",
+            meta: [["目标报告", "二季度销售复盘报告"], ["修改范围", "五、经营建议"], ["保存方式", "更新当前版本"], ["版本变化", "V13（不变）"]] }
+        }
       }
-    }
+    ]
   }
 };
 
@@ -1334,7 +1182,7 @@ function renderReferencePreview() {
     chip.className = `reference-chip is-${item.kind}`;
     const typeClass = item.kind === "report" ? ` is-${getReferenceFileType(item)}` : "";
     const typeText = item.kind === "report" ? getReferenceFileTypeLabel(item) : item.label;
-    chip.innerHTML = `<span class="reference-chip-type${typeClass}">${typeText}</span><strong>${item.name}</strong>`;
+    chip.innerHTML = `<span class="reference-chip-type${typeClass}">${typeText}</span><strong>${escapeHtml(item.name)}</strong>`;
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "×";
@@ -2360,29 +2208,16 @@ function resolveReferencedBoard(question, references) {
   return boards.find((item) => question.includes(item.name)) || (boards.length === 1 ? boards[0] : null);
 }
 
-function getNextReportVersion(report) {
-  const current = Math.max(reportVersionCounters.get(report.key) || 1,
-    Number((report.meta.match(/V(\d+)/) || [])[1]) || 1,
-    window.ReportReference?.getSnapshot(report)?.version || 1);
-  const next = current + 1;
-  reportVersionCounters.set(report.key, next);
-  report.meta = report.meta.replace(/V\d+/, `V${next}`);
-  const catalogItem = getReferenceItem(report.key);
-  if (catalogItem) catalogItem.meta = report.meta;
-  return `V${next}`;
-}
-
-function getNextBoardVersion(board) {
-  const current = boardVersionCounters.get(board.key)
-    || Number((board.meta.match(/V(\d+)/) || [])[1])
-    || 1;
-  const next = current + 1;
-  boardVersionCounters.set(board.key, next);
-  if (/V\d+/.test(board.meta)) board.meta = board.meta.replace(/V\d+/, `V${next}`);
-  else board.meta = `${board.meta} / 最新版本 V${next}`;
-  const catalogItem = getReferenceItem(board.key);
-  if (catalogItem) catalogItem.meta = board.meta;
-  return `V${next}`;
+function activeDraft(states, key) {
+  const draft = states.get(key);
+  if (!draft) return null;
+  const latest = AssetVersions.current(key);
+  if (!latest || latest.version !== (draft.baseVersion || draft.sourceVersion) ||
+      latest.revision !== (draft.baseRevision ?? draft.revision ?? "")) {
+    states.delete(key);
+    return null;
+  }
+  return draft;
 }
 
 function buildReferenceRun(question, references) {
@@ -2418,7 +2253,7 @@ function buildReferenceRun(question, references) {
         };
         answerTitle = `${targetAsset.name}修改方式说明`;
       } else {
-        const priorDraft = boardDraftStates.get(targetAsset.key) || null;
+        const priorDraft = activeDraft(boardDraftStates, targetAsset.key);
         const boardDraft = createBoardDraft(targetAsset, question, priorDraft);
         boardDraft.boardEngine = "ai-html";
         boardDraft.viewType = "query-html";
@@ -2442,7 +2277,8 @@ function buildReferenceRun(question, references) {
         ? "引用看板整体经营趋势向好，但目标达成、区域差异和客户集中度仍是当前需要重点关注的问题。"
         : "引用报告显示经营规模和质量同步改善，同时仍需关注目标缺口、库存周转和重点客户风险。",
       details: boardRefs.length
-        ? ["核心指标整体保持增长，当前目标完成率仍存在提升空间。", "华东区域贡献领先，低完成率区域需要继续拆解原因。", "建议结合客户贡献和库存变化进一步追问。", "本次仅进行引用分析，没有修改看板内容，也不会产生新版本。"]
+        ? ["核心指标整体保持增长，当前目标完成率仍存在提升空间。", "华东区域贡献领先，低完成率区域需要继续拆解原因。", "建议结合客户贡献和库存变化进一步追问。",
+          boardRefs.some(item => item.boardEngine === "component") ? "本次仅进行引用分析，未修改看板配置。" : "本次仅进行引用分析，没有修改看板内容，也不会产生新版本。"]
         : ["报告核心结论与数据口径保持一致，主要增长来源清晰。", "区域达成、库存周转和客户集中度是主要风险。", "本次仅进行引用分析，没有修改报告内容，也不会产生新版本。"]
     };
   }
@@ -2457,20 +2293,21 @@ function buildReferenceRun(question, references) {
   };
 }
 
-function buildReportModificationResult(reference, question, append) {
-  const draft = window.ReportReference.buildDraft(reference, question, reportDraftStates.get(reference.key), append);
+function buildReportModificationResult(reference, question, append, prior) {
+  const draft = window.ReportReference.buildDraft(reference, question, prior || activeDraft(reportDraftStates, reference.key), append);
   if (!draft) return {
     badge: "引用修改报告",
     title: "未找到指定幻灯片",
     summary: "请核对页码，或按幻灯片标题描述需要修改的页面。",
     details: []
   };
-  reportDraftStates.set(reference.key, draft);
+  if (!prior) reportDraftStates.set(reference.key, draft);
   return {
     badge: append ? "对话添加报告" : "引用修改报告",
     title: `报告修改草稿 · 第 ${draft.round} 轮`,
-    summary: `已根据本次要求调整《${reference.name}》，累计修改范围：${draft.scope}。确认后保存为新版本。`,
-    details: ["下方展示本次修改后的内容，可继续输入要求调整。", "当前草稿保留前几轮的调整，尚未写入正式报告。"],
+    summary: `已调整《${reference.name}》的${draft.scope}。`,
+    details: [draft.round > 1 ? "前几轮的调整已合并到这份草稿中。" : "可以继续提出修改要求。",
+      `保存时默认更新 V${draft.baseVersion}。如需保留修改前的内容，可保存为新版本或另存为新报告。`],
     reportDraft: draft,
     feedback: { title: "报告修改结果待保存", desc: "当前内容尚未写入正式报告版本",
       meta: [["目标报告", reference.name], ["修改范围", draft.scope], ["基于版本", `V${draft.baseVersion}`], ["当前状态", "待保存"]] },
@@ -2483,20 +2320,26 @@ function renderReportModificationPreview(scenario) {
   const link = document.getElementById("referenceReportLink");
   const draft = scenario.result?.reportDraft;
   preview?.classList.toggle("hidden", !draft);
-  link?.classList.toggle("hidden", !draft);
+  const target = getReferenceItem(scenario.result.savedKey || draft?.key) || (draft && getReferenceItem(draft.key));
+  link?.classList.toggle("hidden", !target || Boolean(scenario.result.superseded));
+  if (link && target) link.dataset.reportId = target.key.replace(/^report:/, "");
   if (!draft || !preview) return;
   const esc = window.ReportReference.escapeHTML;
-  preview.innerHTML = `<h4>${esc(draft.name)} · 修改内容</h4><p class="report-draft-meta">基于 V${draft.baseVersion} · 累计 ${draft.round} 轮调整 · ${scenario.result.pendingSave ? "未保存" : "已保存"}</p>`;
+  const status = scenario.result.superseded ? "已合并到后续草稿" : scenario.result.pendingSave ? "未保存" : "已保存";
+  preview.innerHTML = `<h4>${esc(draft.name)} · 修改内容</h4><p class="report-draft-meta">基于 V${draft.baseVersion} · 累计 ${draft.round} 轮调整 · ${status}</p>`;
   if (draft.fileType === "excel" && draft.workbook) {
     const sheet = draft.workbook.sheets[0];
     preview.innerHTML += `<div class="report-draft-table"><table class="data-table"><thead><tr>${sheet.columns.map((value) => `<th>${esc(value)}</th>`).join("")}</tr></thead><tbody>${sheet.rows.map((row) => `<tr>${row.map((value) => `<td>${esc(value)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   } else draft.changes.forEach((change) => { preview.innerHTML += `<h5>${esc(change.heading)}</h5>${change.html}`; });
-  if (link) link.dataset.reportId = (scenario.reference?.key || draft.key).replace(/^report:/, "");
 }
 
 function openReferencedReport(button) {
   const reportId = button.closest("[data-report-id]")?.dataset.reportId;
-  if (reportId) goTo(`report.html?report=${encodeURIComponent(reportId)}`);
+  if (!reportId) return;
+  // 先让新标签页继承本轮报告数据，再断开对问数页的引用。
+  const tab = window.open(`report.html?report=${encodeURIComponent(reportId)}`, "_blank");
+  if (tab) tab.opener = null;
+  else showToast("未能打开报告，请允许本站打开新标签页后重试");
 }
 
 function runQuestion(edit = null, options = {}) {
@@ -2664,7 +2507,7 @@ function appendQuestionReference(reference) {
   const icon = reference.kind === "board"
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7v6H4z"></path><path d="M13 5h7v4h-7z"></path><path d="M4 13h7v6H4z"></path><path d="M13 11h7v8h-7z"></path></svg>'
     : `<span class="history-reference-file-icon is-${getReferenceFileType(reference)}"><b>${getReferenceFileTypeLabel(reference)}</b></span>`;
-  card.innerHTML = `${icon}<div><span>${reference.label || "引用"}</span><strong>${reference.name}</strong><em>${reference.meta || "已引用"}</em></div>`;
+  card.innerHTML = `${icon}<div><span>${reference.label || "引用"}</span><strong>${escapeHtml(reference.name)}</strong><em>${escapeHtml(reference.meta || "已引用")}</em></div>`;
   userQuestionBubble.appendChild(card);
 }
 
@@ -2819,9 +2662,9 @@ function prepareCompletedHistoryTurn(scenario) {
   if (resultTitle) resultTitle.textContent = currentAnswerTitle;
   if (resultTitle?.nextElementSibling) {
     if (scenario.mode === "reference") {
-      const operation = scenario.result?.boardDraft
-        ? "基于引用看板重新生成"
-        : (scenario.result?.feedback ? "已执行对话指令" : "基于引用内容分析");
+      const operation = scenario.result?.savedKey ? "已保存"
+        : scenario.result?.superseded ? "已合并到后续草稿"
+        : scenario.result?.boardDraft || scenario.result?.pendingSave ? "编辑草稿" : "引用分析";
       resultTitle.nextElementSibling.textContent = `${operation} · ${scenario.reference?.label || "引用"}：${scenario.reference?.name || "-"} · 历史对话`;
     } else {
       const historyModeLabels = {
@@ -3106,7 +2949,7 @@ function renderBoardDraftResult(scenario) {
   referenceSaveActions?.classList.add("hidden");
   boardDraftResult.classList.remove("hidden");
   boardDraftTitle.textContent = draft.title;
-  boardDraftMeta.textContent = `基于${draft.title} V${draft.sourceVersion} · 当前为未保存草稿`;
+  updateBoardDraftStatus(boardDraftResult, scenario);
   boardDraftChangeCount.textContent = `已累计调整 ${draft.changeLabels.length} 项`;
   const regionWidget = boardDraftResult.querySelector('[data-board-draft-widget="region"]');
   if (regionWidget) regionWidget.classList.toggle("wide", draft.layout === "region-after-trend");
@@ -3138,12 +2981,17 @@ function renderCompletedReferenceHistory(scenario) {
     item.textContent = detail;
     referenceResultDetails.appendChild(item);
   });
-  referenceExecutionFeedback.classList.toggle("hidden", !result.feedback);
+  const base = result.saveBase || result.pendingSave?.draft;
+  const stale = base && !isCurrentDraft(base.key, base.version, base.revision);
+  referenceExecutionFeedback.classList.toggle("hidden", !result.feedback || Boolean(result.superseded || stale));
   referenceExecutionFeedback.classList.toggle("is-pending", Boolean(result.pendingSave));
-  referenceSaveActions?.classList.toggle("hidden", !result.pendingSave);
-  if (referenceSaveButton && result.pendingSave) {
-    const label = referenceSaveButton.querySelector("span");
-    if (label) label.textContent = "保存报告";
+  referenceSaveActions?.classList.toggle("hidden", !base || Boolean(result.superseded));
+  if (referenceSaveButton && base) {
+    referenceSaveButton.disabled = Boolean(stale);
+    referenceSaveButton.querySelector("span").textContent = stale ? "草稿已过期" : "保存报告";
+    referenceSaveActions.querySelector(":scope > span").textContent = stale
+      ? "报告已变化，请重新引用后调整。" : result.savedKey
+        ? `可继续保存至原报告 V${base.version}，也可另存为新报告` : "确认后可选择保存方式";
   }
   referenceFeedbackMeta.replaceChildren();
   if (!result.feedback) return;
@@ -3160,62 +3008,65 @@ function renderCompletedReferenceHistory(scenario) {
   });
 }
 
-function recordReferenceVersionEvent(pendingSave, version) {
-  const storageKey = "smart-query-report-version-events";
-  let events = [];
-  try {
-    events = JSON.parse(localStorage.getItem(storageKey) || "[]");
-  } catch (error) {
-    events = [];
+function isCurrentDraft(key, version, revision) {
+  const current = AssetVersions.current(key);
+  return current && current.version === version && current.revision === (revision || "");
+}
+
+function applySaveReceipt(result, receipt) {
+  const { key, name, version, method } = receipt;
+  if (result.saveBase && receipt.sourceVersion != null) {
+    result.saveBase = { ...result.saveBase, version: receipt.sourceVersion, revision: receipt.sourceRevision };
   }
-  events.unshift({
-    key: pendingSave.target.key,
-    reportId: pendingSave.target.key.replace(/^report:/, ""),
-    name: pendingSave.target.name,
-    version: Number(String(version).replace("V", "")) || 1,
-    time: new Date().toLocaleString("zh-CN", { hour12: false }),
-    source: pendingSave.source,
-    summary: `${pendingSave.scope}已通过智能问数完成调整并保存。`,
-    changes: pendingSave.draft?.pptData ? [] : (pendingSave.draft?.changes || []),
-    sections: pendingSave.draft?.sections,
-    pptData: pendingSave.draft?.pptData,
-    workbook: pendingSave.draft?.workbook || null
-  });
-  localStorage.setItem(storageKey, JSON.stringify(events.slice(0, 40)));
+  const action = { current: "更新当前版本", version: "保存为新版本", new: "另存为新" + (result.reportDraft ? "报告" : "看板") }[method];
+  result.savedKey = key;
+  result.savedMessage = method === "new" ? `已另存为《${name}》V1` : `《${name}》已${action} V${version}`;
+  if (result.reportDraft) {
+    const draft = result.reportDraft;
+    const change = method === "current" ? "V" + version + "（不变）"
+      : method === "new" ? "副本 V1" : "V" + (version - 1) + " → V" + version;
+    result.feedback = { title: "修改已保存", desc: result.savedMessage,
+      meta: [["目标报告", name], ["修改范围", draft.scope], ["保存方式", action], ["版本变化", change]] };
+    result.title = "报告修改已保存";
+    result.summary = result.savedMessage + "。";
+    result.details = [method === "new" ? "原报告及其版本记录保持不变。" : "本次调整已写入报告。"];
+    result.pendingSave = null;
+  }
+}
+
+function finishAssetSave(item, originalKey, options, result) {
+  syncAssetReferences();
+  const saved = getReferenceItem(item.key);
+  const target = result.saveBase ? getReferenceItem(originalKey) : saved;
+  selectedReferences = selectedReferences.map(ref => ref.key === originalKey ? target : ref);
+  boardDraftStates.delete(originalKey);
+  reportDraftStates.delete(originalKey);
+  renderReferencePreview();
+  conversationChanged = true;
+  const receipt = result.historyKey ? AssetVersions.historyReceipt(result.historyKey, originalKey)
+    : { key: item.key, name: item.name, version: saved.version, method: options.method };
+  applySaveReceipt(result, receipt);
+  if (result === activeReferenceRun?.result && resultTitle?.nextElementSibling) {
+    resultTitle.nextElementSibling.textContent = saved.label + " · " + result.savedMessage;
+  }
+  showToast(result.savedMessage);
 }
 
 function saveReferenceChanges() {
-  const result = activeReferenceRun?.result;
-  const pendingSave = result?.pendingSave;
-  if (!pendingSave) return;
-  if (pendingSave.draft?.pptData && window.ReportReference.getSnapshot(pendingSave.target)?.version !== pendingSave.draft.baseVersion) {
-    reportDraftStates.delete(pendingSave.target.key);
-    showToast("报告已有新版本，请重新发送修改要求");
-    return;
-  }
-  const version = getNextReportVersion(pendingSave.target);
-  const assetLabel = "报告";
-  result.feedback = {
-    title: `${assetLabel}修改已保存`,
-    desc: `修改内容已生成新的${assetLabel}版本`,
-    meta: [[`目标${assetLabel}`, pendingSave.target.name], ["修改范围", pendingSave.scope], ["最新版本", version], ["版本来源", pendingSave.source]]
-  };
-  recordReferenceVersionEvent(pendingSave, version);
-  if (result.reportDraft) {
-    result.title = "报告修改已保存";
-    result.summary = `《${pendingSave.target.name}》已保存为 ${version}，修改范围：${pendingSave.scope}。可点击“查看报告”检查最新内容。`;
-    const contentUnit = result.reportDraft.pptData ? "幻灯片" : "章节";
-    result.details = [`本轮修改已写入报告，未涉及${contentUnit}保留原有内容。`, "可继续描述调整要求，下一轮将基于已保存版本生成草稿。"];
-    result.reportDraft.version = Number(version.slice(1));
-    result.reportDraft.baseVersion = result.reportDraft.version;
-    reportDraftStates.set(pendingSave.target.key, { ...result.reportDraft, changes: [], round: 0 });
-    selectedReferences = selectedReferences.map((item) => item.key === pendingSave.target.key ? { ...item, meta: pendingSave.target.meta } : item);
-    renderReferencePreview();
-  }
-  result.pendingSave = null;
-  conversationChanged = true;
-  renderCompletedReferenceHistory(activeReferenceRun);
-  showToast(`${pendingSave.target.name}已保存为${version}`);
+  const run = activeReferenceRun;
+  const result = run?.result;
+  const draft = result?.reportDraft;
+  const base = result?.saveBase || result?.pendingSave?.draft;
+  if (!draft || !base || result.superseded) return;
+  const scope = draft.scope;
+  const source = result.pendingSave?.source || "智能问数修改";
+  AssetSave.open(base, scope, options => {
+    const content = ReportReference.content(draft);
+    if (content.pdfData) content.pdfData = ReportReference.applySnapshot(content, { changes: draft.changes }).pdfData;
+    const item = AssetVersions.save(base, content, { ...options, source, historyKey: result.historyKey, summary: scope + "已通过智能问数调整。" });
+    finishAssetSave(item, draft.key, options, result);
+    renderCompletedReferenceHistory(run);
+  });
 }
 
 function hasPendingQueryConfirmation() {
@@ -3478,6 +3329,15 @@ function loadHistoryScenario(key, item) {
   setActiveConversationItem(item);
   const themes = snapshot?.at(-1)?.context?.themes || scenario?.context?.themes;
   if (isRevenueThemeExample || (themes && hasAllThemes(themes))) handleThemeChange(ALL_THEMES);
+  if (scenario?.revisionHistory || scenario?.turns) {
+    const turns = snapshot || (scenario.revisionHistory ? revisionHistory(key) : scenario.turns);
+    const last = turns.at(-1);
+    const target = getReferenceItem(last.result?.saveBase?.key || last.result?.savedKey || last.reference?.key);
+    selectedReferences = target ? [target] : [];
+    renderReferencePreview();
+    renderHistoryTurnSequence(turns);
+    return;
+  }
   if (snapshot) {
     renderHistoryTurnSequence(snapshot);
     return;
@@ -3492,19 +3352,6 @@ function loadHistoryScenario(key, item) {
     const turns = window.IndicatorChat.history(scenario.indicatorHistory);
     conversationSnapshots.set(item, turns);
     renderHistoryTurnSequence(turns, 0, historySequenceToken);
-    return;
-  }
-  if (key === "reportRevision") {
-    const reference = { ...(getReferenceItem("report:r1") || { key: "report:r1", kind: "report", fileType: "word", label: "报告", name: "二季度销售复盘报告", meta: "Word · 销售经营 / 最新版本 V13" }) };
-    const first = buildReferenceRun(`请重新整理《${reference.name}》第四章“问题与风险”，并补充库存风险说明。`, [reference]);
-    const second = buildReferenceRun("再补充对应的库存风险改进建议，写到第五章“经营建议”。", [reference]);
-    selectedReferences = [reference];
-    renderReferencePreview();
-    renderHistoryTurnSequence([first, second], 0, historySequenceToken);
-    return;
-  }
-  if (Array.isArray(scenario.turns) && scenario.turns.length) {
-    renderHistoryTurnSequence(scenario.turns, 0, historySequenceToken);
     return;
   }
   if (scenario.followup) {
@@ -3573,6 +3420,7 @@ function rememberReferenceDrafts(turn) {
   if (turn.stopped || !turn.reference) return;
   const { boardDraft, reportDraft, pendingSave } = turn.result || {};
   const key = turn.reference.key;
+  if (turn.result?.savedKey) { boardDraftStates.delete(key); reportDraftStates.delete(key); return; }
   if (boardDraft) boardDraftStates.set(key, boardDraft);
   if (reportDraft) {
     reportDraftStates.set(key, pendingSave ? reportDraft : { ...reportDraft, changes: [], round: 0 });
@@ -5796,12 +5644,13 @@ function archiveCurrentMessageIfNeeded() {
   archived.classList.remove("current-chat-message");
   archived.classList.add("archived-message");
   questionTurns.set(archived, turn);
-  if (activeReferenceRun?.result?.reportDraft && activeReferenceRun.result.pendingSave) {
+  if (turn.result?.reportDraft && (turn.result.pendingSave || turn.result.saveBase)) {
     const save = archived.querySelector('[onclick^="saveReferenceChanges"]');
     if (save) { save.disabled = true; save.removeAttribute("onclick"); save.querySelector("span").textContent = "请保存最新草稿"; }
   }
   archived.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
-  const keepInteractive = ".action-dropdown-btn, .answer-action-btn, .chart-point, .table-export-btn, .dashboard-asset-btn, .file-result-action";
+  archived.querySelectorAll(".scheduled-chat-actions button").forEach(button => { button.disabled = true; });
+  const keepInteractive = ".action-dropdown-btn, .answer-action-btn, .chart-point";
   archived.querySelectorAll("[onclick]").forEach((el) => {
     if (el.matches(keepInteractive)) return;
     el.removeAttribute("onclick");
@@ -6720,55 +6569,48 @@ function saveArchivedQueryResult(token, button) {
   });
 }
 
-function persistQueryBoard(name, directory, boardData, source = "问数结果保存") {
-  let boards = [];
-  try {
-    boards = JSON.parse(sessionStorage.getItem("smart-query-saved-boards") || "[]");
-  } catch (error) {
-    boards = [];
-  }
-  const id = `b-query-${Date.now()}`;
-  const savedAt = new Date().toLocaleString("zh-CN", { hour12: false });
+function persistQueryBoard(name, directory, boardData) {
   const payload = cloneBoardDraft(boardData || getCurrentQueryBoardData(name));
   payload.title = name;
   payload.boardEngine = "ai-html";
-  payload.meta = `来源：${source} · 当前版本 V1 · 保存时间：${savedAt}`;
-  boards.unshift({
-    id,
-    name,
-    directory,
-    version: 1,
-    boardEngine: "ai-html",
-    savedAt,
-    source,
-    summary: `将“${currentQuestionText}”的完整交互结果保存为看板初始版本。`,
-    question: currentQuestionText,
-    mode: currentAnswerMode,
-    boardData: payload
-  });
-  sessionStorage.setItem("smart-query-saved-boards", JSON.stringify(boards.slice(0, 20)));
-  syncSavedQueryBoardsToReferences();
-  return { id, version: 1, boardData: payload };
+  payload.meta = "来源：问数结果保存 · 当前版本 V1 · 保存时间：" + new Date().toLocaleString("zh-CN", { hour12: false });
+  AssetVersions.createBoard("b-query-" + Date.now(), name, directory, payload, "问数结果保存", "保存完整问数结果。");
+  syncAssetReferences();
+}
+
+function updateBoardDraftStatus(section, run) {
+  const result = run.result;
+  const draft = result.boardDraft;
+  const message = result.savedMessage;
+  const base = result.saveBase;
+  const stale = base ? !isCurrentDraft(base.key, base.version, base.revision)
+    : !message && !isCurrentDraft(run.reference?.key, draft.sourceVersion, draft.baseRevision);
+  const locked = Boolean(message && !base);
+  section.classList.toggle("is-saved", Boolean(message));
+  section.querySelector(".board-draft-head p").textContent = message || "基于《" + draft.title + "》V" + draft.sourceVersion + " · " +
+    (result.superseded ? "已合并到后续草稿" : stale ? "草稿已过期" : "未保存草稿");
+  section.querySelector(".board-draft-status span:last-child").textContent =
+    result.superseded ? "本轮调整未单独保存，请查看后续草稿。" : stale ? "看板已变化，请重新引用后调整。" :
+    message && base ? `可继续保存至原看板 V${base.version}，也可另存为新看板` :
+    message || "默认更新 V" + draft.sourceVersion + "，也可保存为新版本或另存为新看板。";
+  const button = section.querySelector(".board-draft-foot button");
+  button.classList.toggle("hidden", Boolean(result.superseded));
+  button.classList.toggle("is-saved", locked);
+  button.disabled = Boolean(locked || stale || result.superseded);
+  button.querySelector("span").textContent = locked ? "已保存" : stale ? "草稿已过期" : "保存看板";
 }
 
 function openBoardDraftSave(run, button) {
   const draft = run?.result?.boardDraft;
-  const reference = run?.reference;
-  if (!draft || !reference) return;
-  const knownVersion = boardVersionCounters.get(reference.key) || draft.sourceVersion || 1;
-  openSave("board", {
-    boardTitle: draft.title,
-    boardData: draft,
-    triggerButton: button || null,
-    boardContext: {
-      key: reference.key,
-      name: reference.name,
-      directory: draft.directory,
-      sourceVersion: draft.sourceVersion,
-      currentVersion: knownVersion,
-      changeLabels: draft.changeLabels,
-      target: reference
-    }
+  if (!draft || !run.reference || run.result.superseded || (run.result.savedKey && !run.result.saveBase)) return;
+  const base = run.result.saveBase || { key: run.reference.key, name: draft.title, category: draft.directory, kind: "board",
+    version: draft.sourceVersion, revision: draft.baseRevision };
+  const summary = draft.changeLabels.join("、") || "调整看板展示配置";
+  AssetSave.open(base, summary, options => {
+    const { baseRevision, sourceVersion, changeLabels, ...snapshot } = draft;
+    const item = AssetVersions.save(base, snapshot, { ...options, historyKey: run.result.historyKey, source: "智能问数修改", summary });
+    finishAssetSave(item, base.key, options, run.result);
+    updateBoardDraftStatus(button.closest(".board-draft-section"), run);
   });
 }
 
@@ -6780,34 +6622,6 @@ function saveArchivedBoardDraft(token, button) {
   openBoardDraftSave(archivedBoardDraftRuns.get(token), button);
 }
 
-function setBoardSaveMethod(method) {
-  currentBoardSaveMethod = ["current", "version", "new"].includes(method) ? method : "version";
-  document.querySelectorAll('#boardSaveMethods input[name="boardSaveMethod"]').forEach((input) => {
-    input.checked = input.value === currentBoardSaveMethod;
-    input.closest(".board-save-method")?.classList.toggle("selected", input.checked);
-  });
-  document.getElementById("boardSaveFields")?.classList.toggle("hidden", currentBoardSaveMethod !== "new");
-  document.getElementById("boardSaveOverwriteWarning")?.classList.toggle("hidden", currentBoardSaveMethod !== "current");
-}
-
-function recordBoardDraftVersionEvent(context, version, method, boardData) {
-  const events = readPrototypeStorageList("smart-query-board-version-events");
-  const payload = cloneBoardDraft(boardData);
-  payload.title = context.name;
-  payload.meta = `来源：智能问数修改 · 当前版本 V${version} · 版本生成：刚刚`;
-  events.unshift({
-    name: context.name,
-    key: context.key,
-    version,
-    action: method,
-    time: new Date().toLocaleString("zh-CN", { hour12: false }),
-    source: method === "current" ? "智能问数覆盖保存" : "智能问数修改",
-    summary: `${context.changeLabels.join("、") || "看板展示配置"}已通过智能问数完成调整。`,
-    boardData: payload
-  });
-  sessionStorage.setItem("smart-query-board-version-events", JSON.stringify(events.slice(0, 40)));
-}
-
 function openSave(type, options = {}) {
   closeDrawer();
   closeModal();
@@ -6815,7 +6629,6 @@ function openSave(type, options = {}) {
   currentDashboardAssetType = options.assetType === "table" ? "table" : "chart";
   activeDashboardAssetButton = type === "dashboard" ? (options.triggerButton || null) : null;
   activeBoardSaveButton = type === "board" ? (options.triggerButton || null) : null;
-  currentBoardSaveContext = type === "board" ? (options.boardContext || null) : null;
   currentBoardSaveData = type === "board" ? (options.boardData || null) : null;
   modalMask.classList.remove("hidden");
   saveModal.classList.remove("hidden");
@@ -6841,29 +6654,6 @@ function openSave(type, options = {}) {
     document.getElementById("saveDirText").textContent = isBoardSave ? "销售经营" : (DashboardAssets.flatten().find((node) => node.id === "n1-1")?.path || DashboardAssets.flatten()[0]?.path || "");
     document.getElementById("saveDirText").dataset.directoryId = isBoardSave ? "" : (DashboardAssets.flatten().find((node) => node.id === "n1-1")?.id || DashboardAssets.flatten()[0]?.id || "");
     if (saveConfirmButton) saveConfirmButton.textContent = isBoardSave ? "确认保存" : "确认添加";
-    const boardSaveContext = document.getElementById("boardSaveContext");
-    const boardSaveMethods = document.getElementById("boardSaveMethods");
-    if (isBoardSave && currentBoardSaveContext) {
-      boardSaveContext?.classList.remove("hidden");
-      boardSaveMethods?.classList.remove("hidden");
-      document.getElementById("boardSaveSourceName").textContent = currentBoardSaveContext.name;
-      document.getElementById("boardSaveSourceVersion").textContent = `V${currentBoardSaveContext.sourceVersion}`;
-      document.getElementById("boardSaveChangeSummary").textContent = currentBoardSaveContext.changeLabels.join("、") || "看板展示配置";
-      document.getElementById("boardSaveCurrentMethod").textContent = `更新当前版本 V${currentBoardSaveContext.currentVersion}`;
-      document.getElementById("boardSaveCurrentDesc").textContent = `覆盖 V${currentBoardSaveContext.currentVersion} 的内容，版本号保持不变`;
-      document.getElementById("boardSaveVersionMethod").innerHTML = `保存为新版本 V${currentBoardSaveContext.currentVersion + 1} <b>推荐</b>`;
-      document.getElementById("boardSaveVersionDesc").textContent = `保留历史版本，并将 V${currentBoardSaveContext.currentVersion + 1} 设为当前版本`;
-      document.getElementById("saveInputName").value = `${currentBoardSaveContext.name}（副本）`;
-      document.getElementById("saveDirText").textContent = currentBoardSaveContext.directory || "销售经营";
-      setBoardSaveMethod("version");
-      sub.textContent = "选择本次看板草稿的保存方式";
-    } else {
-      boardSaveContext?.classList.add("hidden");
-      boardSaveMethods?.classList.add("hidden");
-      document.getElementById("boardSaveOverwriteWarning")?.classList.add("hidden");
-      document.getElementById("boardSaveFields")?.classList.remove("hidden");
-      currentBoardSaveMethod = "new";
-    }
     renderDirTree();
     return;
   }
@@ -6910,29 +6700,11 @@ function closeModal() {
   if (typeof closeReportPickers === "function") closeReportPickers();
   activeDashboardAssetButton = null;
   activeBoardSaveButton = null;
-  currentBoardSaveContext = null;
   currentBoardSaveData = null;
 }
 
 function saveSuccess() {
   if (currentSaveType === "board") {
-    if (currentBoardSaveContext && currentBoardSaveMethod !== "new") {
-      const context = currentBoardSaveContext;
-      const method = currentBoardSaveMethod;
-      const version = method === "current"
-        ? context.currentVersion
-        : getNextBoardVersion(context.target);
-      recordBoardDraftVersionEvent(context, version, method, currentBoardSaveData);
-      if (activeBoardSaveButton) {
-        const label = activeBoardSaveButton.querySelector("span");
-        if (label) label.textContent = "再次保存";
-      }
-      closeModal();
-      showToast(method === "current"
-        ? `“${context.name}”当前版本 V${version} 已更新`
-        : `“${context.name}”已保存为新版本 V${version}`);
-      return;
-    }
     const name = (document.getElementById("saveInputName").value || "").trim();
     const directory = (document.getElementById("saveDirText").textContent || "").trim();
     if (!name) {
@@ -6943,8 +6715,7 @@ function saveSuccess() {
       showToast("请选择我的看板目录");
       return;
     }
-    const source = currentBoardSaveContext ? "智能问数另存看板" : "问数结果保存";
-    persistQueryBoard(name, directory, currentBoardSaveData, source);
+    if (AssetSave.run(() => persistQueryBoard(name, directory, currentBoardSaveData)) === false) return;
     if (activeBoardSaveButton) {
       const label = activeBoardSaveButton.querySelector("span");
       if (label) label.textContent = "再次保存";
@@ -8357,8 +8128,8 @@ function completeScheduledTrialRecord(payload, parameterError, turn) {
     if (payload) sessionStorage.removeItem("smart-query-board-handoff");
   } catch (error) {}
   if (!payload || !questionInput) return;
-  const reference = getReferenceItem(payload.key) || payload;
-  reference.boardEngine = "ai-html";
+  const reference = getReferenceItem(payload.key);
+  if (reference?.boardEngine !== "ai-html") return;
   selectedReferences = [reference];
   renderReferencePreview();
   setQuestionEditorContent(`请修改《${reference.name}》，`, { withHints: false });
@@ -8378,8 +8149,9 @@ function completeScheduledTrialRecord(payload, parameterError, turn) {
   } catch (error) {}
   if (!payload?.key || payload.kind !== "report" || !questionInput) return;
   resetChat();
-  syncReportReferencesFromCatalog();
-  const reference = { ...(getReferenceItem(payload.key) || payload), ...payload };
+  syncAssetReferences();
+  const reference = getReferenceItem(payload.key);
+  if (!reference) return;
   selectedReferences = [reference];
   currentReferenceTab = "report";
   renderReferencePreview();

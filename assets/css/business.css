@@ -3568,8 +3568,7 @@ th {
 }
 
 .query-confirmation-head svg,
-.query-confirmation-footer svg,
-.query-confirmation-reopen svg {
+.query-confirmation-reply svg {
   flex: 0 0 16px;
   width: 16px;
   height: 16px;
@@ -3681,21 +3680,8 @@ th {
   font-size: 13px;
 }
 
-.query-confirmation-footer button:disabled {
-  opacity: .45;
-  box-shadow: none;
-  cursor: default;
-}
-
 .query-confirmation-reopen {
-  height: 32px;
   margin-bottom: 8px;
-  padding-inline: 10px;
-  border-radius: 999px;
-}
-
-.query-confirmation-reopen:hover {
-  background: var(--primary-hover-bg);
 }
 
 .input-card.is-waiting-confirmation {
@@ -7639,51 +7625,30 @@ textarea {
   border-bottom: 0;
 }
 
-.table-export-btn,
-.dashboard-asset-btn,
-.file-result-action {
-  height: 30px;
-  padding: 0 10px;
-  display: inline-flex;
-  align-items: center;
+/* 对话中各类结果复用公共操作按钮，状态仅作用于问数消息。 */
+:is(.chat-message, .query-confirmation-footer) .action-dropdown-btn {
   justify-content: center;
-  gap: 6px;
-  color: var(--heading);
-  background: #fff;
-  border: 1px solid #dbe3ef;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
-.table-export-btn:hover,
-.dashboard-asset-btn:hover,
-.file-result-action:hover {
-  color: var(--primary);
-  background: var(--primary-hover-bg);
-  border-color: var(--primary-border-soft);
+:is(.chat-message, .query-confirmation-footer) .action-dropdown-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
-.table-export-btn svg,
-.dashboard-asset-btn svg,
-.file-result-action svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+:is(.chat-message, .query-confirmation-footer) .action-dropdown-btn:disabled {
+  color: var(--weak);
+  background: #f8fafc;
+  border-color: var(--line);
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
-.dashboard-asset-btn.is-added,
-.dashboard-asset-btn.is-added:hover {
+.chat-message .action-dropdown-btn:is(.is-added, .is-saved):disabled {
   color: #15803d;
   background: #f0fdf4;
   border-color: #bbf7d0;
-  box-shadow: none;
   cursor: default;
 }
 
@@ -7840,18 +7805,6 @@ textarea {
   gap: 8px;
 }
 
-.file-result-action.primary {
-  color: #fff;
-  background: var(--primary);
-  border-color: var(--primary);
-  box-shadow: 0 5px 12px rgba(var(--primary-rgb), 0.16);
-}
-
-.file-result-action.primary:hover {
-  color: #fff;
-  background: #1668e6;
-  border-color: #1668e6;
-}
 
 .file-result-feedback {
   margin-top: 14px;
@@ -8525,23 +8478,24 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
   border-top: 1px solid var(--line);
 }
 
-.reference-save-actions > span {
-  color: var(--muted);
-  font-size: 12px;
+.reference-save-actions:not(:has(> :not(.hidden))) {
+  display: none;
 }
 
-.reference-save-actions .action-dropdown-btn svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.reference-save-group {
+  display: contents;
+}
+
+.reference-save-group > span {
+  order: -1;
+  margin-right: auto;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .board-draft-section {

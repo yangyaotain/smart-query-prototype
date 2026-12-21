@@ -6,6 +6,7 @@
   <title>编辑报告 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/business.css" />
+  <link rel="stylesheet" href="../../assets/css/asset-save.css?v=20261218" />
   <style>
     /* ============================================================
      * 编辑报告页面 —— 富文本编辑器 + 浮动 AI 编辑助手
@@ -1816,7 +1817,7 @@
       <button class="menu-item" onclick="goTo('scheduled-tasks.html')">定时任务</button>
     </nav>
     <div class="top-actions">
-      <button class="primary-btn" type="button" id="btnSaveReport"><span aria-hidden="true">✓</span><span>保存报告</span></button>
+      <button class="primary-btn" type="button" id="btnSaveReport"><span aria-hidden="true">✓</span><span>保存</span></button>
       <button class="ghost-btn" type="button" onclick="returnToReport()"><span aria-hidden="true">←</span><span>返回报告</span></button>
     </div>
   </header>
@@ -2004,7 +2005,7 @@
       <!-- 顶部一行小提示 -->
       <div class="editor-tip">
         <svg viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>
-        <span><strong id="wordEditVersion">人工编辑</strong> · 可使用顶部工具栏调整内容与格式，保存后生成新版本。</span>
+        <span><strong id="wordEditVersion">人工编辑</strong> · 可使用顶部工具栏调整内容与格式，保存将更新当前版本，可通过下拉菜单保留原版本。</span>
       </div>
 
       <!-- 富文本编辑画布 -->
@@ -2258,8 +2259,12 @@
 
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
+  <script src="../../assets/js/report-excel-data.js?v=20261218"></script>
+  <script src="../../assets/js/report-defaults.js?v=20261218"></script>
+  <script src="../../assets/js/asset-save.js?v=20261218"></script>
   <script src="../../assets/js/report-chart.js"></script>
-  <script src="../../assets/js/report-reference.js?v=20261104-excel-init"></script>
+  <script src="../../assets/js/report-reference.js?v=20261218"></script>
   <script>
     /* eslint-disable */
     (function () {
@@ -3874,29 +3879,30 @@
       // ====================================================================
       // 8. 顶部"保存报告"
       // ====================================================================
-      document.getElementById('btnSaveReport').addEventListener('click', function () {
+      function collectWordContent() {
         rebuildSectionList();
         const copy = article.cloneNode(true);
         copy.querySelectorAll('.report-page-number').forEach((footer) => footer.remove());
         copy.querySelectorAll('.find-hit').forEach((mark) => mark.replaceWith(...mark.childNodes));
         copy.querySelectorAll('.asset-preview[data-chart] .chart-canvas').forEach((chart) => {
           chart.removeAttribute('_echarts_instance_');
+          chart.removeAttribute('style');
           chart.replaceChildren();
         });
         Array.from(copy.children).forEach((page) => {
           if (page.matches('.report-doc-page')) page.replaceWith(...page.childNodes);
         });
         const sections = Array.from(copy.querySelectorAll('h2'), (heading) => ({ id: heading.id, name: heading.textContent }));
-        try {
-          const version = window.ReportReference.saveManualVersion(snapshot, { body: copy.innerHTML, sections, wordDocument: true });
-          if (!version) {
-            showToast('报告已有新版本，请返回报告后重新打开编辑器');
-            return;
-          }
-          goTo(reportUrl + '&savedVersion=' + version);
-        } catch (error) {
-          showToast('保存失败，请重试');
+        return { body: copy.innerHTML, sections, wordDocument: true };
+      }
+      const initialWordBody = collectWordContent().body;
+      AssetSave.bind(document.getElementById('btnSaveReport'), snapshot, '在 Word 编辑器中修改文档内容或格式。', method => {
+        const content = collectWordContent();
+        if (method !== 'new' && content.body === initialWordBody) {
+          showToast('内容未变化，无需重复保存');
+          return null;
         }
+        return { snapshot: { ...ReportReference.content(snapshot), ...content } };
       });
 
       // ====================================================================

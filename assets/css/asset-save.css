@@ -1,0 +1,74 @@
+.asset-split {
+  display: inline-flex;
+  align-items: stretch;
+  flex: none;
+}
+.asset-split > button, .asset-save-dialog .modal-foot button,
+.report-version-modal .modal-foot button, .board-version-modal .modal-foot button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.asset-split > button:hover:not(:disabled), .asset-toggle[aria-expanded="true"] {
+  background: var(--primary-dark);
+}
+.asset-split > .primary-btn:first-child { border-radius: 9px 0 0 9px; }
+.asset-split > .primary-btn.asset-toggle {
+  width: 32px;
+  min-width: 0;
+  padding: 0;
+  border-left: 1px solid rgba(255,255,255,.35);
+  border-radius: 0 9px 9px 0;
+}
+.asset-split:has(:disabled) .asset-toggle { opacity: .55; cursor: not-allowed; }
+svg.asset-action-icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.asset-save-menu, .asset-directories {
+  padding: 5px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(15,23,42,.12);
+  font-size: 13px;
+}
+.asset-save-menu { position: fixed; z-index: 1100; min-width: 172px; }
+.asset-save-menu button, .asset-directories button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  width: 100%;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--heading);
+  font: inherit;
+  cursor: pointer;
+}
+.asset-save-menu button:hover, .asset-directories button:hover {
+  color: var(--primary);
+  background: var(--primary-panel-bg);
+}
+.asset-directories { margin-top: 4px; max-height: 152px; overflow: auto; color: var(--muted); }
+.modal-mask.asset-save-mask { z-index: 1110; }
+.modal.asset-save-dialog { width: min(560px, 94vw); z-index: 1111; }
+.asset-save-dialog .board-save-context strong { white-space: normal; overflow-wrap: anywhere; }
+.asset-save-dialog .board-save-method em, .asset-save-dialog .board-save-context span { font-size: 12px; }
+.asset-save-dialog .board-save-warning { margin-bottom: 0; }
+.asset-save-dialog .modal-head, .asset-save-dialog .modal-foot { flex: none; }
+body:has(.asset-save-mask) .toast { z-index: 1120; }
+.version-preview-meta dd { overflow-wrap: anywhere; }
+.board-draft-section.is-saved .board-draft-status-dot {
+  background: #059669;
+  box-shadow: 0 0 0 4px #ecfdf5;
+}

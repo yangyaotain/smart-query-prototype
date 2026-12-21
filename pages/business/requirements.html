@@ -1719,7 +1719,7 @@
                           </div>
                           <div class="fc-branch">
                             <span class="fc-branch-label">是</span>
-                            <div class="fc-node fc-result">形成新报告版本并重新导出</div>
+                            <div class="fc-node fc-result">按所选方式保存，可重新导出</div>
                           </div>
                         </div>
                       </div>
@@ -1784,7 +1784,7 @@
                         <span class="fc-branch-label">是</span>
                         <div class="fc-node">生成看板修改草稿</div>
                         <div class="fc-arrow" aria-hidden="true"></div>
-                        <div class="fc-node fc-result">确认后形成新看板版本</div>
+                        <div class="fc-node fc-result">默认更新当前版本，可另存</div>
                       </div>
                     </div>
                   </div>
@@ -1796,7 +1796,7 @@
                     <div class="fc-arrow" aria-hidden="true"></div>
                     <div class="fc-node">手动编排组件看板</div>
                     <div class="fc-arrow" aria-hidden="true"></div>
-                    <div class="fc-node fc-result">进入看板编辑页维护组件与布局</div>
+                    <div class="fc-node fc-result">编辑组件与布局，直接保存配置</div>
                   </div>
                 </div>
               </div>
@@ -1823,7 +1823,7 @@
             </div>
             <div class="scenario-intro-item">
               <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 15l4-4 4 2 5-7m-5 0h5v5"></path></svg>业务价值</dt>
-              <dd><strong>延续上下文，明确版本边界</strong><p>仅分析保留原成果，确认修改后形成新版本</p></dd>
+              <dd><strong>延续上下文，明确版本边界</strong><p>仅分析保留原成果，组件搭建看板在编辑页保存</p></dd>
             </div>
           </dl>
           <div class="diagram-panel">
@@ -1837,7 +1837,7 @@
               <div class="scene-flow" id="scene-reference-diagram" aria-label="引用看板或报告流程图">
                 <div class="fc-node fc-startend">引用“我的看板”或“我的报告”</div>
                 <div class="fc-arrow" aria-hidden="true"></div>
-                <div class="fc-node">AI读取引用内容和当前版本</div>
+                <div class="fc-node">AI读取所引用的看板或报告</div>
                 <div class="fc-arrow" aria-hidden="true"></div>
                 <div class="fc-decision-wrap"><div class="fc-decision"><span>本次是分析还是修改？</span></div></div>
                 <div class="fc-split" aria-hidden="true"></div>
@@ -1854,7 +1854,7 @@
                     <span class="fc-branch-label">修改或写入</span>
                     <div class="fc-node">明确修改目标与影响范围</div>
                     <div class="fc-arrow" aria-hidden="true"></div>
-                    <div class="fc-node">按目标类型处理<small>报告：修改或追加候选；AI看板：生成草稿；人工组件看板：进入看板编辑页</small></div>
+                    <div class="fc-node">按目标类型处理<small>报告可修改或追加内容，AI 生成看板可生成草稿。组件搭建看板需进入编辑页调整</small></div>
                     <div class="fc-arrow" aria-hidden="true"></div>
                     <div class="fc-decision-wrap"><div class="fc-decision"><span>是否确认保存？</span></div></div>
                     <div class="fc-split" aria-hidden="true"></div>
@@ -1865,7 +1865,7 @@
                       </div>
                       <div class="fc-branch">
                         <span class="fc-branch-label">是</span>
-                        <div class="fc-node fc-result">形成新的看板或报告版本</div>
+                        <div class="fc-node fc-result">组件搭建看板直接保存配置<small>报告和 AI 生成看板可更新当前版本、保存为新版本或另存副本</small></div>
                       </div>
                     </div>
                   </div>
@@ -1993,7 +1993,7 @@
                     <div class="fc-arrow" aria-hidden="true"></div>
                     <div class="fc-node">后续引用报告进行AI修改</div>
                     <div class="fc-arrow" aria-hidden="true"></div>
-                    <div class="fc-node fc-result">确认后形成新报告版本</div>
+                    <div class="fc-node fc-result">默认更新当前版本，可另存</div>
                   </div>
                 </div>
               </div>
@@ -2232,7 +2232,7 @@
                     <div class="branch-step"><strong>生成文件成果</strong>按照内容要求或模板生成Word、PDF或Excel，并展示生成状态。</div>
                     <div class="branch-step"><strong>预览、下载或保存报告</strong>未保存的文件可以直接下载；需要持续管理的成果保存到“我的报告”。</div>
                     <div class="branch-step"><strong>AI对话修改报告</strong>再次引用报告，要求改写、补充或向指定章节写入当前分析内容。</div>
-                    <div class="branch-step"><strong>确认后形成新版本</strong>AI先生成修改候选，用户确认保存后形成新的报告版本，并可重新导出。</div>
+                    <div class="branch-step"><strong>选择保存方式</strong>AI 编辑和人工编辑默认更新当前版本。需要保留原内容时，可保存为新版本或另存为新报告。</div>
                   </div>
                   <div class="branch-actions"><span class="branch-action">Word / PDF / Excel</span><span class="branch-action">保存我的报告</span><span class="branch-action">AI修改或追加</span><span class="branch-action">版本与再次导出</span></div>
                 </section>
@@ -2262,24 +2262,24 @@
                   </div>
                   <div class="reference-path">
                     <strong>引用后要求修改或写入</strong>
-                    <p>AI生成看板草稿、报告修改候选或追加内容，用户确认保存后写入目标成果。</p>
-                    <div class="reference-result">确认保存后形成新的看板或报告版本</div>
+                    <p>对 AI 生成看板或报告提出修改要求，确认保存后写入目标成果。</p>
+                    <div class="reference-result">默认更新当前版本，可保存为新版本或另存副本</div>
                   </div>
                 </div>
-                <div class="boundary-note">修改边界：AI生成的HTML看板可以通过对话继续调整；人工组件编排的看板可以引用分析，但组件增删和布局调整仍进入看板编辑页完成。PDF等交付文件通过修改报告内容源后重新生成。</div>
+                <div class="boundary-note">组件搭建看板仅支持引用分析。增删组件或调整布局时，进入【编辑看板】并点击【保存】，只保留当前配置，不生成历史版本。PDF 等交付文件通过修改报告内容源后重新生成。</div>
               </section>
 
               <div class="flow-down" aria-hidden="true"></div>
 
               <div class="loop-block">
                 <strong>继续对话并重新进入任务判断</strong>
-                <span>任何分析结果、看板或报告都可以再次作为上下文，继续追问、调整输出方式或生成新的成果版本。</span>
+                <span>任何分析结果、看板或报告都可以再次作为上下文，继续追问或调整输出方式。</span>
               </div>
             </div>
           </div>
         </div>
 
-        <p class="flow-caption">完整业务闭环：多类业务入口 → AI任务编排 → 文档或HTML输出 → 看板与报告沉淀 → 引用分析或修改 → 新版本与继续追问</p>
+        <p class="flow-caption">完整业务闭环：多类业务入口 → AI任务编排 → 文档或HTML输出 → 看板与报告沉淀 → 引用分析或修改 → 选择保存方式与继续追问</p>
       </section>
 
       <section class="technical-section" id="technical-architecture">

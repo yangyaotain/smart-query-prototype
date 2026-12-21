@@ -727,31 +727,22 @@
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261118"></script>
   <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
+  <script src="../../assets/js/board-defaults.js?v=20261218-component-save"></script>
+  <script src="../../assets/js/asset-save.js?v=20261218"></script>
   <script>
     /* eslint-disable */
     (function () {
       const editParams = new URLSearchParams(window.location.search);
-      const requestedBoardId = editParams.get('boardId') || '';
-      let requestedSavedBoard = null;
-      let componentEditHandoff = null;
-      try {
-        const savedBoards = JSON.parse(sessionStorage.getItem('smart-query-saved-boards') || '[]');
-        requestedSavedBoard = Array.isArray(savedBoards) ? savedBoards.find((item) => item.id === requestedBoardId) : null;
-      } catch (error) {}
-      try {
-        const handoff = JSON.parse(sessionStorage.getItem('smart-query-component-board-edit-handoff') || 'null');
-        if (handoff?.id === requestedBoardId) componentEditHandoff = handoff;
-      } catch (error) {}
-      if (!componentEditHandoff) {
-        try {
-          const saved = JSON.parse(sessionStorage.getItem('smart-query-component-board-overrides') || '[]').find((item) => item.id === requestedBoardId);
-          if (saved) componentEditHandoff = saved;
-        } catch (error) {}
+      const requestedBoardId = editParams.get('boardId') || 'b1';
+      const base = AssetVersions.current('board:' + requestedBoardId);
+      if (!base) {
+        goTo('board.html');
+        return;
       }
-      const isKnownAiBoard = requestedBoardId === 'ai1' || requestedSavedBoard?.boardEngine === 'ai-html' || requestedSavedBoard?.boardData?.boardEngine === 'ai-html';
-      const requestedEngine = isKnownAiBoard ? 'ai-html' : (editParams.get('engine') || 'component');
+      const requestedEngine = base.snapshot.boardEngine;
       if (requestedEngine === 'ai-html') {
-        const boardName = requestedSavedBoard?.name || (requestedBoardId === 'ai1' ? '华东区销售趋势分析' : 'AI 生成看板');
+        const boardName = base.name;
         document.body.classList.add('is-ai-board');
         document.getElementById('boardEditAccessBlock')?.classList.remove('hidden');
         const title = document.getElementById('boardEditAccessTitle');
@@ -760,7 +751,7 @@
           sessionStorage.setItem('smart-query-board-handoff', JSON.stringify({
             key: 'board:' + (requestedBoardId || 'ai1'),
             kind: 'board', label: '看板', boardEngine: 'ai-html', name: boardName,
-            meta: requestedSavedBoard?.boardData?.meta || 'AI生成看板'
+            meta: base.snapshot.meta || 'AI生成看板'
           }));
           goTo('smart-query.html?fromBoard=1');
         });
@@ -980,45 +971,14 @@
       const canvas = document.getElementById('canvas');
       const editorCanvas = document.getElementById('editorCanvas');
 
-      // 默认看板数据（取自 board.html 中 BOARD_DATA.b1）
-      const BOARD_B1 = {
-        title: '销售经营总览',
-        kpis: [
-          { label: '销售额（万元）', value: '3,248',  delta: '+4.1%',                  deltaCls: 'up',   primary: true },
-          { label: '订单量（单）',   value: '17,260', delta: '+2.3%',                  deltaCls: 'up' },
-          { label: '客单价（元）',   value: '1,882',  delta: '+1.8%',                  deltaCls: 'up' },
-          { label: '目标完成率',     value: '86%',    delta: '需关注 · 距离目标 14%', deltaCls: 'warn' }
-        ],
-        trend: { months: ['1月','2月','3月','4月','5月','6月'], values: [2180, 2360, 2510, 2890, 3120, 3248], forecast: [3380, 3520, 3680] },
-        region: { names: ['华东','华南','华北','西南','华中','东北'], values: [4820, 3560, 2180, 1920, 1640, 1210] },
-        channel: [
-          { name: '线上电商', value: 38 },
-          { name: '门店零售', value: 26 },
-          { name: '大客户直销', value: 18 },
-          { name: '经销商分销', value: 12 },
-          { name: '其他', value: 6 }
-        ],
-        gauge: 86,
-        customers: { names: ['上海伟业','北京华信','深圳鼎盛','广州益丰','杭州凯越','成都领航','南京晨光','苏州博远','武汉博通','西安兴达'], values: [320, 285, 264, 232, 218, 196, 184, 172, 158, 144] },
-        productMix: {
-          months: ['1月','2月','3月','4月','5月','6月'],
-          series: [
-            { name: '高端系列', values: [820, 880, 940, 1080, 1180, 1240] },
-            { name: '主推新品', values: [560, 620, 680, 760, 820, 868] },
-            { name: '老品维稳', values: [800, 860, 890, 1050, 1120, 1140] }
-          ]
-        },
-        insight: '本月销售额达 3,248 万元，环比提升 4.1%，整体走势持续上扬。华东、华南区合计贡献 49.7%，是本月增量主力；线上电商渠道占比 38%，仍是核心阵地。TOP10 客户合计贡献约 67%，集中度较高。当前季度目标完成率 86%，距离阈值 14%，建议聚焦未达成客户与产品线冲刺。',
-        tags: ['趋势上行','线上渠道领跑','TOP10集中度67%','目标差距14%']
-      };
-
-      const ACTIVE_BOARD = componentEditHandoff?.boardData || BOARD_B1;
-      const activeBoardName = componentEditHandoff?.name || ACTIVE_BOARD.title || '销售经营总览';
+      // 编辑当前配置的独立副本，取消时无需回写。
+      const ACTIVE_BOARD = base.snapshot;
+      const activeBoardName = base.name;
       document.getElementById('boardNameInput').value = activeBoardName;
 
       // 默认画布组件清单：与 board.html 中 8 个组件一一对应
-      let canvasItems = componentEditHandoff?.componentItems
-        ? JSON.parse(JSON.stringify(componentEditHandoff.componentItems))
+      let canvasItems = ACTIVE_BOARD.componentItems
+        ? JSON.parse(JSON.stringify(ACTIVE_BOARD.componentItems))
         : [
           { uid: 'w-kpi',     kind: 'kpi',     span: 'wide',   title: '经营总览',         kpis: ACTIVE_BOARD.kpis },
           { uid: 'w-trend',   kind: 'chart',   span: 'wide',   title: '销售额月度趋势',   chartType: 'trend',      tall: true, data: ACTIVE_BOARD.trend },
@@ -1028,7 +988,7 @@
           { uid: 'w-top',     kind: 'chart',   span: 'normal', title: 'TOP10 客户贡献',   chartType: 'topcus',     data: ACTIVE_BOARD.customers },
           { uid: 'w-product', kind: 'chart',   span: 'wide',   title: '产品线销售构成',   chartType: 'productMix', data: ACTIVE_BOARD.productMix },
         ];
-      if (componentEditHandoff && !componentEditHandoff.componentItems && !componentEditHandoff.boardData?.kpis) canvasItems = [];
+      const initialCanvas = JSON.stringify(canvasItems);
       let selectedUid = null;
 
       function renderCanvas() {
@@ -1426,7 +1386,7 @@
           if (commit) {
             const v = input.value.trim();
             if (v && v !== item.title) {
-              snapshot();
+              markDirty();
               item.title = v;
               showToast('已更新组件标题');
             }
@@ -1454,7 +1414,7 @@
           subtitle: '删除后可通过左侧重新加入。',
           message: '确定要从画布移除「<span style="color:#17375e;font-weight:700;">' + (it.title || '组件') + '</span>」吗？',
           onConfirm: function () {
-            snapshot();
+            markDirty();
             // 销毁对应 ECharts 实例
             if (typeof echarts !== 'undefined') {
               const dom = document.getElementById('chart-' + uid);
@@ -1502,7 +1462,7 @@
         const fromIdx = canvasItems.findIndex((x) => x.uid === internalDrag);
         const toIdx = canvasItems.findIndex((x) => x.uid === target.dataset.uid);
         if (fromIdx < 0 || toIdx < 0) return;
-        snapshot();
+        markDirty();
         const [item] = canvasItems.splice(fromIdx, 1);
         canvasItems.splice(toIdx, 0, item);
         renderCanvas();
@@ -1603,7 +1563,7 @@
         }
 
         const changed = (item.span !== resizeCtx.origSpan) || (item.height !== resizeCtx.origHeight);
-        if (changed) snapshot();
+        if (changed) markDirty();
 
         widgetEl.classList.remove('resizing');
         widgetEl.setAttribute('draggable', 'true');
@@ -1679,7 +1639,7 @@
           showToast('该图表已在画布中');
           return;
         }
-        snapshot();
+        markDirty();
         // 保留资产 ID 与展示备份；查看页优先读取同一份共享资产。
         const typeMap = { line: 'line', bars: 'bars', pie: 'pie', table: 'table' };
         const item = {
@@ -1700,52 +1660,26 @@
 
       // ====================================================================
       // 9. 顶部工具：保存按钮 + 看板名状态反馈
-      //    （内部仍保留 snapshot 栈，供其他变更调用，不暴露 UI）
       // ====================================================================
-      const undoStack = [];
       let isDirty = false;
       function markDirty() {
         isDirty = true;
       }
-      function snapshot() {
-        undoStack.push(JSON.stringify({ items: canvasItems, sel: selectedUid }));
-        if (undoStack.length > 50) undoStack.shift();
-        markDirty();
-      }
 
       const saveBtn = document.getElementById('btnSave');
       const cancelBtn = document.getElementById('btnCancel');
-      saveBtn.addEventListener('click', function () {
-        const name = document.getElementById('boardNameInput').value.trim() || '未命名看板';
-        const t = new Date();
-        const savedAt = t.toLocaleString('zh-CN', { hour12: false });
-        const boardId = requestedBoardId || ('b-component-' + Date.now());
-        let overrides = [];
-        try {
-          overrides = JSON.parse(sessionStorage.getItem('smart-query-component-board-overrides') || '[]');
-          if (!Array.isArray(overrides)) overrides = [];
-        } catch (error) {
-          overrides = [];
+      saveBtn.addEventListener('click', () => {
+        const input = document.getElementById('boardNameInput');
+        const name = input.value.trim();
+        if (!name) { showToast('请填写看板名称'); input.focus(); return; }
+        if (name === activeBoardName && initialCanvas === JSON.stringify(canvasItems)) {
+          showToast('内容未变化，无需重复保存');
+          return;
         }
-        const boardData = JSON.parse(JSON.stringify(ACTIVE_BOARD));
-        boardData.title = name;
-        boardData.boardEngine = 'component';
-        boardData.componentItems = JSON.parse(JSON.stringify(canvasItems));
-        boardData.meta = '来源：人工组件搭建 · 最近保存：' + savedAt;
-        overrides = overrides.filter((item) => item.id !== boardId);
-        overrides.unshift({
-          id: boardId,
-          name,
-          boardEngine: 'component',
-          savedAt,
-          boardData,
-          componentItems: boardData.componentItems
-        });
-        sessionStorage.setItem('smart-query-component-board-overrides', JSON.stringify(overrides.slice(0, 20)));
-        sessionStorage.setItem('smart-query-current-board-id', boardId);
+        const saved = AssetSave.run(() => AssetVersions.saveComponent(base, name, canvasItems));
+        if (!saved) return;
         isDirty = false;
-        showToast('已保存看板：' + name);
-        setTimeout(() => goTo('board.html?boardId=' + encodeURIComponent(boardId)), 600);
+        goTo('board.html?boardId=' + encodeURIComponent(saved.id) + '&componentSaved=1');
       });
 
       cancelBtn.addEventListener('click', function () {
