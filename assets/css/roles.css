@@ -916,14 +916,18 @@
   padding: 10px;
 }
 
+.dimension-row {
+  position: relative;
+}
+
 .dimension-item {
   width: 100%;
   min-height: 58px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 28px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  padding: 9px 8px 9px 10px;
+  padding: 9px 44px 9px 10px;
   color: #374151;
   background: transparent;
   border: 1px solid transparent;
@@ -932,7 +936,7 @@
   text-align: left;
 }
 
-.dimension-item + .dimension-item {
+.dimension-row + .dimension-row {
   margin-top: 6px;
 }
 
@@ -980,6 +984,12 @@
 }
 
 .dimension-delete {
+  position: absolute;
+  right: 10px;
+  top: calc(50% - 13px);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
   width: 26px;
   height: 26px;
   display: inline-flex;

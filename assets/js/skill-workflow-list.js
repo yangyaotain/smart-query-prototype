@@ -42,15 +42,24 @@
         const complete = s.parseStatus === 'completed';
         const progress = s.analysisJob ? '<span class="sw-status is-parsing"><i class="sw-spinner"></i>重新分析中</span><small>完成后更新主题及内容配置</small>' : s.parseStatus === 'parsing' ? '<span class="sw-status is-parsing"><i class="sw-spinner"></i>解析中</span><small>识别模板内容与执行配置</small>' : s.parseStatus === 'failed' ? `<span class="sw-status is-error">解析失败</span><small title="${esc(s.reanalysisError || s.parseError)}">${esc(s.reanalysisError || s.parseError)}</small>` : `<span class="sw-status ${confirmed === total && total ? 'is-confirmed' : 'is-pending'}">${confirmed === total && total ? '已确认' : '待确认'} · ${confirmed}/${total} 项</span><div class="sw-progress"><i style="width:${total ? confirmed / total * 100 : 0}%"></i></div>${s.reanalysisError ? `<small class="sw-error" title="${esc(s.reanalysisError)}">重新分析失败 · 原配置已保留</small>` : ''}`;
         const enabledStatus = `<span class="sw-status ${s.enabled ? 'is-enabled' : 'is-disabled'}">${s.enabled ? '已启用' : '已停用'}</span>`;
-        const actions = s.analysisJob ? '' : s.enabled
-          ? button('close', '停用', `data-action="status" data-id="${esc(s.id)}"`, 'sw-status-action is-disable-action')
-          : complete
-            ? button('edit', '基本信息', `data-action="basic" data-id="${esc(s.id)}"`, 'sw-link') + button('document', '内容配置', `data-action="content" data-id="${esc(s.id)}"`, 'sw-link') + button('reset', '重新分析', `data-action="reanalyze" data-id="${esc(s.id)}"`, 'sw-link') + (Store.isReady(s) ? button('check', '启用', `data-action="status" data-id="${esc(s.id)}"`, 'sw-status-action is-enable-action') : '')
-            : s.parseStatus === 'failed' ? button('reset', '重新分析', `data-action="reanalyze" data-id="${esc(s.id)}"`, 'sw-link') : '';
-        const deleteAction = s.enabled || s.analysisJob ? '' : button('trash', '删除', `data-action="delete" data-id="${esc(s.id)}"`, 'sw-link sw-danger');
+        const action = (name, symbol, label, tone = '') =>
+          `<button type="button" class="sq-row-action" data-sq-icon="${symbol}" data-sq-tone="${tone}" data-action="${name}" data-id="${esc(s.id)}">${label}</button>`;
+        const actions = [];
+        if (!s.analysisJob) {
+          if (s.enabled) {
+            actions.push(action('status', 'power', '停用', 'warning'));
+          } else {
+            if (complete) {
+              actions.push(action('basic', 'infoCard', '基本信息'), action('content', 'fileSettings', '内容配置'));
+            }
+            if (complete || s.parseStatus === 'failed') actions.push(action('reanalyze', 'fileScan', '重新分析'));
+            if (complete && Store.isReady(s)) actions.push(action('status', 'enable', '启用', 'positive'));
+            actions.push(action('delete', 'trash', '删除'));
+          }
+        }
         const codeMatches = pattern?.test(s.code || '');
         const detail = codeMatches ? s.code : (s.reportTemplate?.name || '待导入 Word 模板');
-        return `<tr><td><div class="ks-skill-cell">${wordFileIcon()}<div><strong>${keywordHighlight.html(s.name, pattern)}</strong><span title="${esc(detail)}">${codeMatches ? keywordHighlight.excerptHTML(detail, pattern, 22) : esc(detail)}</span></div></div></td><td>${esc(s.category || '解析后生成')}</td><td><div class="ks-tag-list">${s.themes.slice(0, 2).map((t) => `<span class="ks-tag">${esc(t)}</span>`).join('')}${s.themes.length > 2 ? `<span class="ks-tag" title="${esc(s.themes.join('、'))}">+${s.themes.length - 2}</span>` : ''}</div></td><td class="sw-parse-cell">${progress}</td><td>${enabledStatus}</td><td>${esc(s.updated)}</td><td><div class="sw-row-actions">${actions}${deleteAction}</div></td></tr>`;
+        return `<tr><td><div class="ks-skill-cell">${wordFileIcon()}<div><strong>${keywordHighlight.html(s.name, pattern)}</strong><span title="${esc(detail)}">${codeMatches ? keywordHighlight.excerptHTML(detail, pattern, 22) : esc(detail)}</span></div></div></td><td>${esc(s.category || '解析后生成')}</td><td><div class="ks-tag-list">${s.themes.slice(0, 2).map((t) => `<span class="ks-tag">${esc(t)}</span>`).join('')}${s.themes.length > 2 ? `<span class="ks-tag" title="${esc(s.themes.join('、'))}">+${s.themes.length - 2}</span>` : ''}</div></td><td class="sw-parse-cell">${progress}</td><td>${enabledStatus}</td><td>${esc(s.updated)}</td><td><div class="sq-row-tools">${actions.join('')}</div></td></tr>`;
       }).join('');
       $('ksEmpty').classList.toggle('hidden', rows.length > 0);
       $('ksListCount').textContent = `共 ${rows.length} 项技能`;
@@ -120,9 +129,9 @@
     }).join('');
     const title = reanalyze ? '重新分析' : '新增技能';
     const note = reanalyze ? '重新分析将重新生成内容配置，原有人工调整、测试结果和确认状态将被重置。分析失败时保留原配置。' : '系统将基于所选主题的关联数据模型与指标解析模板。未匹配的内容保留为待配置项；后续可通过重新分析调整主题范围。';
-    const source = reanalyze ? `<div class="sw-note sw-source-file" id="swSourceFile"><div class="sw-source-file-row"><span>${wordFileIcon()}<strong id="swSourceName">${esc(original.reportTemplate?.name || 'Word 模板')}</strong></span>${button('trash', '删除文档', 'id="swRemoveFile"', 'sw-link sw-danger')}</div></div>` : '';
+    const source = reanalyze ? `<div class="sw-note sw-source-file" id="swSourceFile"><div class="sw-source-file-row"><span>${wordFileIcon()}<strong id="swSourceName">${esc(original.reportTemplate?.name || 'Word 模板')}</strong></span>${button('remove', '移除文档', 'id="swRemoveFile"', 'sw-link')}</div></div>` : '';
     const body = `<div class="sw-form sw-import-form"><fieldset><legend>适用分析主题 <em>*</em></legend><input type="search" id="swThemeSearch" placeholder="搜索分析主题" aria-label="搜索分析主题"><div class="sw-options">${themeChoices}</div><p class="sw-help hidden" id="swThemeEmpty">未找到匹配的分析主题</p><p class="sw-help" id="swThemeCount" aria-live="polite"></p></fieldset><div class="sw-note">${note}</div>${source}<label class="sw-upload is-disabled${reanalyze ? ' hidden' : ''}" id="swDrop" aria-disabled="true"><input type="file" id="swFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled><span class="sw-upload-icon">${icon('upload')}</span><strong id="swFileLabel">请先选择适用分析主题</strong><span>支持 .docx，单个文件不超过 50 MB</span></label><p class="sw-help">${reanalyze ? '保留技能编号与已填写的基本信息，缺失内容将在分析后自动补全。' : '技能名称、说明、分类与预置提示词在解析后生成，可在基本信息中修改。'}</p></div><p id="swUploadError" class="sw-error" role="alert"></p>`;
-    const { host, close } = UI.modal(title, reanalyze ? '调整分析主题，重新分析当前 Word 模板。' : '先选择适用分析主题，再导入 Word 模板。', body, button('back', '取消', 'data-close') + button(reanalyze ? 'run' : 'upload', reanalyze ? '开始分析' : '提交', 'id="swUploadSubmit" disabled', 'primary-btn'), { onClose: () => !busy });
+    const { host, close } = UI.modal(title, reanalyze ? '调整分析主题，重新分析当前 Word 模板。' : '先选择适用分析主题，再导入 Word 模板。', body, button('close', '取消', 'data-close') + button(reanalyze ? 'fileScan' : 'upload', reanalyze ? '开始分析' : '提交', 'id="swUploadSubmit" disabled', 'primary-btn'), { onClose: () => !busy });
     const selectedThemes = () => [...host.querySelectorAll('input[name="themes"]:checked:not(:disabled)')].map((input) => input.value);
     function updateState() {
       const count = selectedThemes().length;
@@ -254,7 +263,7 @@
     if (action === 'status' && !skill.enabled && !Store.isReady(skill)) return message('请补全基本信息，并在内容配置中测试、确认所有内容后再启用。');
     if (action !== 'delete' && action !== 'status') return;
     const isDelete = action === 'delete';
-    const { host, close } = UI.modal(isDelete ? '删除技能' : skill.enabled ? '停用技能' : '启用技能', '请确认本次操作。', `<p>确定${isDelete ? '删除' : skill.enabled ? '停用' : '启用'}“${esc(skill.name)}”吗？</p><p class="sw-muted">${isDelete ? '技能配置和本地导入文件将被移除，历史报告不受影响。' : '启用状态将同步影响业务端技能列表。'}</p>`, button('back', '取消', 'data-close') + button(isDelete ? 'trash' : 'check', '确认', 'id="swConfirm"', 'primary-btn'));
+    const { host, close } = UI.modal(isDelete ? '删除技能' : skill.enabled ? '停用技能' : '启用技能', '请确认本次操作。', `<p>确定${isDelete ? '删除' : skill.enabled ? '停用' : '启用'}“${esc(skill.name)}”吗？</p><p class="sw-muted">${isDelete ? '技能配置和本地导入文件将被移除，历史报告不受影响。' : '启用状态将同步影响业务端技能列表。'}</p>`, button('close', '取消', 'data-close') + button(isDelete ? 'trash' : skill.enabled ? 'power' : 'enable', isDelete ? '确认删除' : skill.enabled ? '确认停用' : '确认启用', 'id="swConfirm" data-sq-tone="' + (isDelete ? '' : skill.enabled ? 'warning' : 'positive') + '"', 'primary-btn'));
     host.querySelector('#swConfirm').onclick = async () => {
       try {
         const latest = Store.load().find((s) => s.id === id);

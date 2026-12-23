@@ -424,7 +424,7 @@ function filterKeywordTree(tree, keyword, {
       '<div id="userProfileModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="upmTitle">',
       '<div class="modal-head">',
       '<div><h3 id="upmTitle">用户信息修改</h3><p>更新个人资料后将同步到顶部展示。</p></div>',
-      '<button type="button" class="close" onclick="closeAllUserModals()" aria-label="关闭">×</button>',
+      '<button data-sq-icon="close" data-sq-tip type="button" class="close" onclick="closeAllUserModals()" aria-label="关闭"></button>',
       "</div>",
       '<div class="modal-body">',
       '<div class="form-grid">',
@@ -438,14 +438,14 @@ function filterKeywordTree(tree, keyword, {
       "</div>",
       "</div>",
       '<div class="modal-foot">',
-      '<button type="button" class="ghost-btn" onclick="closeAllUserModals()">取消</button>',
-      '<button type="button" class="primary-btn" onclick="saveUserProfile()">保存</button>',
+      '<button data-sq-icon="close" type="button" class="ghost-btn" onclick="closeAllUserModals()">取消</button>',
+      '<button data-sq-icon="save" type="button" class="primary-btn" onclick="saveUserProfile()">保存</button>',
       "</div>",
       "</div>",
       '<div id="userPasswordModal" class="modal small hidden" role="dialog" aria-modal="true" aria-labelledby="upwTitle">',
       '<div class="modal-head">',
       '<div><h3 id="upwTitle">密码修改</h3><p>为了账户安全，新密码需至少 8 位且包含字母与数字。</p></div>',
-      '<button type="button" class="close" onclick="closeAllUserModals()" aria-label="关闭">×</button>',
+      '<button data-sq-icon="close" data-sq-tip type="button" class="close" onclick="closeAllUserModals()" aria-label="关闭"></button>',
       "</div>",
       '<div class="modal-body">',
       '<div class="form-grid" style="grid-template-columns:1fr;">',
@@ -456,8 +456,8 @@ function filterKeywordTree(tree, keyword, {
       "</div>",
       "</div>",
       '<div class="modal-foot">',
-      '<button type="button" class="ghost-btn" onclick="closeAllUserModals()">取消</button>',
-      '<button type="button" class="primary-btn" onclick="changeUserPassword()">确认修改</button>',
+      '<button data-sq-icon="close" type="button" class="ghost-btn" onclick="closeAllUserModals()">取消</button>',
+      '<button data-sq-icon="check" type="button" class="primary-btn" onclick="changeUserPassword()">确认修改</button>',
       "</div>",
       "</div>"
     ].join("");
@@ -770,3 +770,54 @@ function filterKeywordTree(tree, keyword, {
   };
 })();
 
+// 图标按钮统一复用可访问名称。只在浮层打开期间跟踪当前按钮的状态。
+(function setupButtonTips() {
+  const selector = "[data-sq-tip], button.answer-action-btn";
+  const tip = document.createElement("div");
+  tip.className = "sq-button-tip";
+  tip.setAttribute("aria-hidden", "true");
+  let active = null;
+  const observer = new MutationObserver(position);
+
+  function hide() {
+    observer.disconnect();
+    tip.remove();
+    active = null;
+  }
+
+  function position() {
+    if (!active || !active.getClientRects().length) return hide();
+    const label = active.getAttribute("aria-label") || active.dataset.tip;
+    if (!label) return hide();
+    tip.textContent = label;
+    const rect = active.getBoundingClientRect();
+    const top = rect.top - tip.offsetHeight - 8;
+    const left = rect.left + (rect.width - tip.offsetWidth) / 2;
+    tip.style.left = Math.max(8, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 8)) + "px";
+    tip.style.top = (top >= 8 ? top : rect.bottom + 8) + "px";
+  }
+
+  function show(event) {
+    const button = event.target.closest(selector);
+    if (!button || button === active || (event.type === "focusin" && !button.matches(":focus-visible"))) return;
+    hide();
+    active = button;
+    document.body.appendChild(tip);
+    observer.observe(button, { attributes: true, attributeFilter: ["aria-label", "data-tip", "class", "hidden"] });
+    position();
+  }
+
+  function leave(event) {
+    if (active && active.contains(event.target) && !active.contains(event.relatedTarget)) hide();
+  }
+
+  document.addEventListener("pointerover", show);
+  document.addEventListener("pointerout", leave);
+  document.addEventListener("focusin", show);
+  document.addEventListener("focusout", leave);
+  document.addEventListener("pointerdown", hide, true);
+  document.addEventListener("keydown", event => { if (event.key === "Escape" || event.key === "Enter" || event.key === " ") hide(); }, true);
+  window.addEventListener("scroll", hide, true);
+  window.addEventListener("resize", hide);
+  window.addEventListener("blur", hide);
+})();

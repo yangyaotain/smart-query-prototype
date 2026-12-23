@@ -6,7 +6,8 @@
   <title>角色管理 - 智能问数管理后台</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/admin.css" />
-  <link rel="stylesheet" href="../../assets/css/roles.css" />
+  <link rel="stylesheet" href="../../assets/css/roles.css?v=20261223-buttons" />
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
   <div class="admin-shell">
@@ -32,7 +33,7 @@
             <h1>角色管理</h1>
             <p>维护角色，并配置功能、主题、模型字段和维度权限。</p>
           </div>
-          <button class="primary-btn" type="button" id="roleAddBtn">新增角色</button>
+          <button data-sq-icon="add" class="primary-btn" type="button" id="roleAddBtn">新增角色</button>
         </div>
 
         <div class="role-layout">
@@ -52,7 +53,7 @@
                 <span class="eyebrow">权限配置</span>
                 <h2 id="selectedRoleName">业务分析师</h2>
               </div>
-              <button class="primary-btn" type="button" id="savePermissionBtn">保存权限</button>
+              <button data-sq-icon="save" class="primary-btn" type="button" id="savePermissionBtn">保存权限</button>
             </div>
 
             <div class="permission-tabs" role="tablist" aria-label="权限类型">
@@ -70,23 +71,23 @@
   </div>
 
   <div class="role-ctx hidden" id="roleCtxMenu" role="menu">
-    <button type="button" data-action="add">新增角色</button>
-    <button type="button" data-action="rename">重命名</button>
-    <button type="button" data-action="delete">删除角色</button>
+    <button data-sq-icon="add" type="button" data-action="add">新增角色</button>
+    <button data-sq-icon="edit" type="button" data-action="rename">重命名</button>
+    <button data-sq-icon="trash" type="button" data-action="delete">删除角色</button>
   </div>
 
   <div class="modal small hidden" id="roleDeleteModal" role="dialog" aria-modal="true" aria-labelledby="roleDeleteTitle">
     <div class="modal-content">
       <div class="modal-head">
         <h3 id="roleDeleteTitle">删除角色</h3>
-        <button class="modal-close" type="button" id="roleDeleteClose">×</button>
+        <button data-sq-icon="close" data-sq-tip class="modal-close" type="button" id="roleDeleteClose" aria-label="关闭"></button>
       </div>
       <div class="modal-body">
         <p id="roleDeleteText">确定删除该角色吗？删除后，该角色的权限配置将一并移除。</p>
       </div>
       <div class="modal-foot">
-        <button class="secondary-btn" type="button" id="roleDeleteCancel">取消</button>
-        <button class="danger-btn" type="button" id="roleDeleteConfirm">删除</button>
+        <button data-sq-icon="close" class="secondary-btn" type="button" id="roleDeleteCancel">取消</button>
+        <button data-sq-icon="trash" class="danger-btn" type="button" id="roleDeleteConfirm">删除</button>
       </div>
     </div>
   </div>
@@ -95,15 +96,15 @@
     <div class="modal-content">
       <div class="modal-head">
         <h3 id="roleDimAddTitle">新增维度</h3>
-        <button class="modal-close" type="button" id="roleDimAddClose">×</button>
+        <button data-sq-icon="close" data-sq-tip class="modal-close" type="button" id="roleDimAddClose" aria-label="关闭"></button>
       </div>
       <div class="modal-body">
         <p class="modal-tip">从指标体系中选择类型为“维度”的数据，加入当前角色的维度权限配置。</p>
         <div class="dimension-pick-list" id="roleDimAddList"></div>
       </div>
       <div class="modal-foot">
-        <button class="secondary-btn" type="button" id="roleDimAddCancel">取消</button>
-        <button class="primary-btn" type="button" id="roleDimAddConfirm">确定</button>
+        <button data-sq-icon="close" class="secondary-btn" type="button" id="roleDimAddCancel">取消</button>
+        <button data-sq-icon="check" class="primary-btn" type="button" id="roleDimAddConfirm">确定</button>
       </div>
     </div>
   </div>
@@ -112,19 +113,19 @@
     <div class="modal-content">
       <div class="modal-head">
         <h3 id="roleDimDeleteTitle">删除维度</h3>
-        <button class="modal-close" type="button" id="roleDimDeleteClose">×</button>
+        <button data-sq-icon="close" data-sq-tip class="modal-close" type="button" id="roleDimDeleteClose" aria-label="关闭"></button>
       </div>
       <div class="modal-body">
         <p id="roleDimDeleteText">确定删除该维度吗？</p>
       </div>
       <div class="modal-foot">
-        <button class="secondary-btn" type="button" id="roleDimDeleteCancel">取消</button>
-        <button class="danger-btn" type="button" id="roleDimDeleteConfirm">删除</button>
+        <button data-sq-icon="close" class="secondary-btn" type="button" id="roleDimDeleteCancel">取消</button>
+        <button data-sq-icon="trash" class="danger-btn" type="button" id="roleDimDeleteConfirm">删除</button>
       </div>
     </div>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
-  <script src="../../assets/js/roles.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/roles.js?v=20261223-buttons"></script>
 </body>
 </html>

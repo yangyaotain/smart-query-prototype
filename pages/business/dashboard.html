@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>我的仪表盘 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/business.css" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
   <style>
     .preview-drawer .drawer-head > div:first-child {
       min-width: 0;
@@ -22,9 +22,8 @@
       position: relative;
     }
 
-    #dashboardModule .dash-table .col-actions { width: 166px; white-space: nowrap; }
-    #dashboardModule .row-icon { width: auto; padding: 0 8px; gap: 4px; font-size: 13px; }
   </style>
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
   <header class="topbar">
@@ -38,7 +37,7 @@
     </nav>
     <div class="top-actions">
       <a class="requirements-link icon-btn" href="requirements.html" target="_blank" rel="noopener noreferrer" aria-label="新窗口打开需求说明"><span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg></span><span>需求说明</span></a>
-      <button class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')"><span class="btn-icon">⚙</span>管理后台</button>
+      <button data-sq-icon="settings" class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')">管理后台</button>
       <button class="user-trigger" type="button"><div class="avatar">张</div><strong>张三</strong><span class="dropdown-arrow"></span></button>
     </div>
   </header>
@@ -62,10 +61,10 @@
 
       <!-- 右键菜单 -->
       <div class="context-menu hidden" id="treeContextMenu">
-        <button data-action="add-child"><span class="ctx-icon">＋</span>新增子目录</button>
-        <button data-action="add-sibling"><span class="ctx-icon">↳</span>新增同级目录</button>
-        <button data-action="rename"><span class="ctx-icon">✎</span>重命名</button>
-        <button data-action="delete" class="danger"><span class="ctx-icon">🗑</span>删除</button>
+        <button data-sq-icon="add" data-action="add-child">新增子目录</button>
+        <button data-sq-icon="add" data-action="add-sibling">新增同级目录</button>
+        <button data-sq-icon="edit" data-action="rename">重命名</button>
+        <button data-sq-icon="trash" data-action="delete" class="danger">删除</button>
       </div>
     </aside>
 
@@ -76,12 +75,12 @@
           <p style="margin:6px 0 0;color:#6b7280;font-size:13px;">来源智能问数，沉淀个人常用图表资产，数据实时展示。</p>
         </div>
         <div class="toolbar dash-toolbar">
-          <button class="danger-btn icon-btn hidden" id="btnBatchDelete"><span class="btn-icon">🗑</span>批量删除 <span class="num-badge" id="batchCount">0</span></button>
+          <button class="danger-btn icon-btn hidden" id="btnBatchDelete" data-sq-icon="trash">批量删除 <span class="num-badge" id="batchCount">0</span></button>
           <div class="view-switcher" id="viewSwitcher">
-            <button class="view-btn active" data-view="tile" title="平铺视图">
+            <button class="view-btn active" data-view="tile" data-sq-tip aria-label="平铺视图">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
             </button>
-            <button class="view-btn" data-view="table" title="表格视图">
+            <button class="view-btn" data-view="table" data-sq-tip aria-label="表格视图">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
             </button>
           </div>
@@ -90,8 +89,8 @@
       <div class="dash-query-bar">
         <label for="dashNameQuery">名称</label>
         <input id="dashNameQuery" type="text" placeholder="请输入仪表盘名称" />
-        <button type="button" class="primary-btn" id="btnDashQuery"><span aria-hidden="true">⌕</span>查询</button>
-        <button type="button" class="ghost-btn" id="btnDashReset"><span aria-hidden="true">↺</span>重置</button>
+        <button data-sq-icon="search" type="button" class="primary-btn" id="btnDashQuery">查询</button>
+        <button data-sq-icon="reset" type="button" class="ghost-btn" id="btnDashReset">重置</button>
       </div>
       <div class="module-scroll">
         <!-- 平铺视图 -->
@@ -100,9 +99,9 @@
         <div class="dash-table-foot tile-foot">
           <div class="foot-info">总共 <strong id="tileTotal">12</strong> 条数据</div>
           <div class="foot-pager">
-            <button class="page-btn" disabled>‹</button>
+            <button data-sq-icon="prev" data-sq-tip class="page-btn" disabled aria-label="上一页"></button>
             <button class="page-btn active">1</button>
-            <button class="page-btn" disabled>›</button>
+            <button data-sq-icon="next" data-sq-tip class="page-btn" disabled aria-label="下一页"></button>
             <span class="page-size">12 条/页</span>
           </div>
         </div>
@@ -125,9 +124,9 @@
           <div class="dash-table-foot">
             <div class="foot-info">总共 <strong id="rowTotal">12</strong> 条数据</div>
             <div class="foot-pager">
-              <button class="page-btn" disabled>‹</button>
+              <button data-sq-icon="prev" data-sq-tip class="page-btn" disabled aria-label="上一页"></button>
               <button class="page-btn active">1</button>
-              <button class="page-btn" disabled>›</button>
+              <button data-sq-icon="next" data-sq-tip class="page-btn" disabled aria-label="下一页"></button>
               <span class="page-size">30 条/页</span>
             </div>
           </div>
@@ -146,7 +145,7 @@
       </div>
       <div class="preview-drawer-actions">
 
-        <button class="close" data-act="close">×</button>
+        <button data-sq-icon="close" data-sq-tip class="close" data-act="close" aria-label="关闭"></button>
       </div>
     </div>
 
@@ -173,7 +172,7 @@
     </div>
 
     <div class="drawer-foot">
-      <button class="ghost-btn" data-act="close"><span aria-hidden="true">×</span>关闭</button>
+      <button data-sq-icon="close" class="ghost-btn" data-act="close">关闭</button>
     </div>
   </aside>
 
@@ -185,20 +184,20 @@
         <h3 id="confirmTitle">删除确认</h3>
         <p id="confirmSubtitle">删除后将无法恢复。</p>
       </div>
-      <button class="close" data-act="cancel">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="ai-tip" id="confirmMessage">确定要删除该条数据吗？</div>
     </div>
     <div class="modal-foot">
-      <button class="ghost-btn" data-act="cancel">取消</button>
-      <button class="primary-btn" data-act="ok">确认删除</button>
+      <button data-sq-icon="close" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="trash" class="primary-btn" data-act="ok">确认删除</button>
     </div>
   </section>
 
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261118"></script>
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
   <script>
     (function () {
       const tree = document.getElementById('dirTree');
@@ -357,10 +356,10 @@
             '<td class="cell-name">' + keywordHighlight.html(d.name, DASH_STATE.keyword) + '</td>' +
             '<td>' + DashboardAssets.escapeHTML(d.modifier) + '</td>' +
             '<td>' + DashboardAssets.escapeHTML(d.time) + '</td>' +
-            '<td class="col-actions">' +
-              '<button class="row-icon" title="预览">' + ICON_PREVIEW + '<span>预览</span></button>' +
-              '<button class="row-icon danger" title="删除">' + ICON_DELETE + '<span>删除</span></button>' +
-            '</td>' +
+            '<td class="col-actions"><div class="sq-row-tools">' +
+              '<button type="button" class="sq-row-action" data-sq-icon="view">预览</button>' +
+              '<button type="button" class="sq-row-action danger" data-sq-icon="trash">删除</button>' +
+            '</div></td>' +
           '</tr>'
         )).join('');
         document.getElementById('rowTotal').textContent = body.children.length;
@@ -883,7 +882,7 @@
       });
 
       dashTable.addEventListener('click', function (e) {
-        const btn = e.target.closest('.row-icon');
+        const btn = e.target.closest('.sq-row-action');
         if (!btn) return;
         const tr = btn.closest('tr');
         const name = tr.querySelector('.cell-name').textContent.trim();

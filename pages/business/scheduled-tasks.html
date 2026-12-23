@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>定时任务 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/business.css" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/skill-picker.css?v=20260914-skill-copy" />
-  <link rel="stylesheet" href="../../assets/css/scheduled-tasks.css?v=20261127-task-chat" />
+  <link rel="stylesheet" href="../../assets/css/scheduled-tasks.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body class="schedule-page-body">
   <header class="topbar">
@@ -21,7 +22,7 @@
     </nav>
     <div class="top-actions">
       <a class="requirements-link icon-btn" href="requirements.html" target="_blank" rel="noopener noreferrer" aria-label="新窗口打开需求说明"><span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg></span><span>需求说明</span></a>
-      <button class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')"><span class="btn-icon">⚙</span>管理后台</button>
+      <button data-sq-icon="settings" class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')">管理后台</button>
       <button class="user-trigger" type="button"><div class="avatar">张</div><strong>张三</strong><span class="dropdown-arrow"></span></button>
     </div>
   </header>
@@ -30,7 +31,7 @@
     <section id="taskListView" class="schedule-view">
       <div class="schedule-page-head">
         <div><h1>定时任务</h1><p>管理自动运行的问数任务，并通过独立问数会话进行试运行。</p></div>
-        <button class="primary-btn schedule-main-btn" type="button" onclick="openNewTask()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg><span>新建任务</span></button>
+        <button data-sq-icon="add" class="primary-btn schedule-main-btn" type="button" onclick="openNewTask()"><span>新建任务</span></button>
       </div>
 
       <section class="task-overview" aria-label="任务概览">
@@ -46,11 +47,11 @@
           <select id="taskTypeFilter" aria-label="技能"><option value="all">全部技能</option><option value="general">通用问数</option><option value="skill">使用技能</option></select>
           <select id="taskStatusFilter" aria-label="任务状态"><option value="all">全部任务状态</option><option value="enabled">已启用</option><option value="paused">已暂停</option><option value="ended">已结束</option></select>
           <select id="taskResultFilter" aria-label="最近执行结果"><option value="all">全部执行结果</option><option value="success">成功</option><option value="failed">失败</option><option value="running">执行中</option><option value="none">尚未执行</option></select>
-          <button class="primary-btn filter-query-btn" type="button" id="taskQuery"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><span>查询</span></button>
-          <button class="ghost-btn filter-reset-btn" type="button" onclick="resetTaskFilters()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7"></path><path d="M4 4v5h5"></path></svg><span>重置</span></button>
+          <button data-sq-icon="search" class="primary-btn filter-query-btn" type="button" id="taskQuery"><span>查询</span></button>
+          <button data-sq-icon="reset" class="ghost-btn filter-reset-btn" type="button" onclick="resetTaskFilters()"><span>重置</span></button>
         </div>
         <div class="task-table-wrap">
-          <table class="task-table"><thead><tr><th>任务名称</th><th>分析配置</th><th>执行计划</th><th>任务状态</th><th>下次执行</th><th>最近执行</th><th class="task-operation-head">操作</th></tr></thead><tbody id="taskTableBody"></tbody></table>
+          <table class="task-table"><thead><tr><th>任务名称</th><th>分析配置</th><th>执行计划</th><th>任务状态</th><th>下次执行</th><th>最近执行</th><th class="sq-action-head">操作</th></tr></thead><tbody id="taskTableBody"></tbody></table>
           <div id="taskEmpty" class="task-empty hidden"><span><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"></rect><path d="M9 9h6"></path><path d="M9 13h6"></path></svg></span><strong>没有找到符合条件的任务</strong><p>调整查询条件，或点击“新建任务”创建任务。</p></div>
         </div>
         <div class="task-list-foot"><span id="taskCountText">共 0 条任务</span><span>时间均为北京时间（UTC+8）</span></div>
@@ -59,18 +60,18 @@
 
     <section id="taskWorkspaceView" class="schedule-view hidden">
       <div class="workspace-page-head">
-        <button class="back-link-btn" type="button" onclick="closeTaskWorkspace()"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg><span>返回任务列表</span></button>
+        <button data-sq-icon="back" class="back-link-btn" type="button" onclick="closeTaskWorkspace()"><span>返回任务列表</span></button>
         <div class="workspace-head-row">
           <div class="workspace-title-wrap">
             <span id="workspaceTypeIcon" class="detail-type-icon"></span>
             <div><div class="workspace-title-line"><h1 id="workspaceTitle">新建定时任务</h1><span id="workspaceStatus" class="task-badge enabled hidden">已启用</span></div><p id="workspaceSubtitle">配置任务内容和执行计划，创建后即可自动运行。</p></div>
           </div>
           <div class="workspace-actions">
-            <button id="workspaceDeleteBtn" class="ghost-btn danger-outline hidden" type="button" onclick="deleteCurrentTask()"><svg viewBox="0 0 24 24"><path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M7 7l1 13h8l1-13"></path></svg><span>删除任务</span></button>
-            <button id="workspaceToggleBtn" class="ghost-btn hidden" type="button" onclick="toggleCurrentTaskStatus()"><svg viewBox="0 0 24 24"><path d="M8 5v14"></path><path d="M16 5v14"></path></svg><span>暂停任务</span></button>
-            <button id="workspaceTrialBtn" class="ghost-btn hidden" type="button" onclick="trialCurrentTask()"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg><span>试运行</span></button>
-            <button id="workspaceResetBtn" class="ghost-btn hidden" type="button" onclick="resetWorkspaceChanges()"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7"></path><path d="M4 4v5h5"></path></svg><span>取消修改</span></button>
-            <button id="workspaceSaveBtn" class="primary-btn" type="button" onclick="saveTaskWorkspace()"><svg viewBox="0 0 24 24"><path d="M5 4h12l2 2v14H5z"></path><path d="M8 4v6h8V4"></path></svg><span>创建任务</span></button>
+            <button data-sq-icon="trash" id="workspaceDeleteBtn" class="ghost-btn danger-outline hidden" type="button" onclick="deleteCurrentTask()"><span>删除任务</span></button>
+            <button id="workspaceToggleBtn" class="ghost-btn hidden" type="button" onclick="toggleCurrentTaskStatus()" data-sq-icon="pause" data-sq-tone="warning">暂停任务</button>
+            <button data-sq-icon="trial" id="workspaceTrialBtn" class="ghost-btn hidden" type="button" onclick="trialCurrentTask()"><span>试运行</span></button>
+            <button id="workspaceResetBtn" class="ghost-btn hidden" type="button" onclick="resetWorkspaceChanges()" data-sq-icon="close"><span>取消修改</span></button>
+            <button id="workspaceSaveBtn" class="primary-btn" type="button" onclick="saveTaskWorkspace()" data-sq-icon="save"><span>创建任务</span></button>
           </div>
         </div>
       </div>
@@ -133,7 +134,7 @@
           <label><span>执行状态</span><select id="recordStatusFilter"><option value="all">全部状态</option><option value="success">成功</option><option value="failed">失败</option><option value="running">执行中</option></select></label>
           <label><span>触发方式</span><select id="recordTriggerFilter"><option value="all">全部方式</option><option value="定时执行">定时执行</option><option value="试运行">试运行</option></select></label>
           <label class="record-date-field"><span>执行时间</span><input id="recordStartDate" type="date" aria-label="执行开始日期" /><i>至</i><input id="recordEndDate" type="date" aria-label="执行结束日期" /></label>
-          <button class="ghost-btn record-reset-btn" type="button" onclick="resetRecordFilters()"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7"></path><path d="M4 4v5h5"></path></svg><span>重置</span></button>
+          <button data-sq-icon="reset" class="ghost-btn record-reset-btn" type="button" onclick="resetRecordFilters()"><span>重置</span></button>
         </div>
         <div class="record-table-wrap">
           <table class="record-table"><thead><tr><th>执行时间</th><th>触发方式</th><th>执行状态</th><th>执行耗时</th><th>执行结果</th><th>操作</th></tr></thead><tbody id="recordTableBody"></tbody></table>
@@ -141,23 +142,23 @@
         </div>
         <div class="record-pagination">
           <span id="recordCountText">共 0 条记录</span>
-          <div><label>每页 <select id="recordPageSize" aria-label="每页记录数"><option value="10">10 条</option><option value="20">20 条</option><option value="50">50 条</option></select></label><button id="recordPrevBtn" type="button" onclick="changeRecordPage(-1)" aria-label="上一页"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg></button><div id="recordPageNumbers" class="record-page-numbers"></div><button id="recordNextBtn" type="button" onclick="changeRecordPage(1)" aria-label="下一页"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></svg></button></div>
+          <div><label>每页 <select id="recordPageSize" aria-label="每页记录数"><option value="10">10 条</option><option value="20">20 条</option><option value="50">50 条</option></select></label><button data-sq-tip id="recordPrevBtn" type="button" onclick="changeRecordPage(-1)" aria-label="上一页"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg></button><div id="recordPageNumbers" class="record-page-numbers"></div><button data-sq-tip id="recordNextBtn" type="button" onclick="changeRecordPage(1)" aria-label="下一页"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></svg></button></div>
         </div>
       </section>
     </section>
   </main>
 
   <div id="confirmMask" class="result-modal-mask hidden" onclick="closeTaskConfirm()"></div>
-  <section id="confirmModal" class="task-confirm hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText"><span class="confirm-icon"><svg viewBox="0 0 24 24"><path d="M12 8v5"></path><path d="M12 17h.01"></path><path d="M4 20h16L12 4 4 20z"></path></svg></span><h3 id="confirmTitle">操作确认</h3><p id="confirmText"></p><div><button class="ghost-btn" type="button" onclick="closeTaskConfirm()">取消</button><button id="confirmActionBtn" class="primary-btn" type="button">确认</button></div></section>
+  <section id="confirmModal" class="task-confirm hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText"><span class="confirm-icon"><svg viewBox="0 0 24 24"><path d="M12 8v5"></path><path d="M12 17h.01"></path><path d="M4 20h16L12 4 4 20z"></path></svg></span><h3 id="confirmTitle">操作确认</h3><p id="confirmText"></p><div><button data-sq-icon="close" class="ghost-btn" type="button" onclick="closeTaskConfirm()">取消</button><button data-sq-icon="check" id="confirmActionBtn" class="primary-btn" type="button">确认</button></div></section>
   <div id="toast" class="toast hidden">操作成功</div>
 
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
   <script src="../../assets/js/skill-template-sample.js?v=20260911"></script>
-  <script src="../../assets/js/analysis-theme.js?v=20261119-execution-theme"></script>
+  <script src="../../assets/js/analysis-theme.js?v=20261223-row-actions"></script>
   <script src="../../assets/js/skill-workflow-store.js?v=20261127-unified-analysis"></script>
   <script src="../../assets/js/skill-picker.js?v=20260914-skill-copy"></script>
   <script src="../../assets/js/scheduled-task-store.js?v=20261127-task-chat"></script>
-  <script src="../../assets/js/scheduled-task-form.js?v=20260914-skill-copy"></script>
-  <script src="../../assets/js/scheduled-tasks.js?v=20261127-task-edit"></script>
+  <script src="../../assets/js/scheduled-task-form.js?v=20261223-actions"></script>
+  <script src="../../assets/js/scheduled-tasks.js?v=20261223-row-actions"></script>
 </body>
 </html>

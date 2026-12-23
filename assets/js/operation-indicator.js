@@ -334,10 +334,10 @@
     renderPager(items.length, page, totalPages, size);
   }
   function pendingHeadHTML() {
-    return "<tr><th style='width:22%;'>用户问题</th><th style='width:9%;'>分析主题</th><th style='width:8%;'>提问人数</th>" + sortHeadHTML("askCount", "提问次数", "8%") + sortHeadHTML("likeCount", "喜欢", "7%") + sortHeadHTML("dislikeCount", "不喜欢", "7%") + "<th style='width:28%;'>执行SQL</th><th style='width:11%;'>操作</th></tr>";
+    return "<tr><th style='width:22%;'>用户问题</th><th style='width:9%;'>分析主题</th><th style='width:8%;'>提问人数</th>" + sortHeadHTML("askCount", "提问次数", "8%") + sortHeadHTML("likeCount", "喜欢", "7%") + sortHeadHTML("dislikeCount", "不喜欢", "7%") + "<th>执行SQL</th><th style='width:124px;'>操作</th></tr>";
   }
   function processedHeadHTML() {
-    return "<tr><th style='width:17%;'>用户问题</th><th style='width:8%;'>分析主题</th><th style='width:7%;'>提问人数</th>" + sortHeadHTML("askCount", "提问次数", "7%") + sortHeadHTML("likeCount", "喜欢", "6%") + sortHeadHTML("dislikeCount", "不喜欢", "6%") + "<th style='width:20%;'>执行SQL</th><th style='width:7%;'>处理人</th>" + sortHeadHTML("processedAt", "处理时间", "9%") + "<th style='width:8%;'>沉淀指标</th><th style='width:5%;'>操作</th></tr>";
+    return "<tr><th style='width:17%;'>用户问题</th><th style='width:8%;'>分析主题</th><th style='width:7%;'>提问人数</th>" + sortHeadHTML("askCount", "提问次数", "7%") + sortHeadHTML("likeCount", "喜欢", "6%") + sortHeadHTML("dislikeCount", "不喜欢", "6%") + "<th>执行SQL</th><th style='width:7%;'>处理人</th>" + sortHeadHTML("processedAt", "处理时间", "9%") + "<th style='width:8%;'>沉淀指标</th><th style='width:124px;'>操作</th></tr>";
   }
   function sortHeadHTML(field, label, width) {
     var sort = state.sort[state.activeTab], active = sort.field === field;
@@ -348,13 +348,13 @@
     return "<tr><td><span class='oi-main-text' title='" + attr(it.question) + "'>" + keywordHighlight.excerptHTML(it.question, keyword, 24) + "</span></td>"
       + "<td>" + themeTag(it.theme) + "</td><td><span class='oi-num'>" + it.userCount + "</span></td><td><span class='oi-num'>" + it.askCount + "</span></td><td><span class='oi-num'>" + it.likeCount + "</span></td><td><span class='oi-num'>" + it.dislikeCount + "</span></td>"
       + "<td><span class='oi-sql-pill' title='" + attr(it.sql) + "'>" + escapeHTML(it.sql) + "</span></td>"
-      + "<td><button type='button' class='oi-action-btn' data-act='process' data-id='" + attr(it.id) + "'>处理</button></td></tr>";
+      + "<td><button data-sq-icon='chartAdd' type='button' class='sq-row-action' data-act='process' data-id='" + attr(it.id) + "'>沉淀指标</button></td></tr>";
   }
   function processedRowHTML(it, keyword) {
     return "<tr><td><span class='oi-main-text' title='" + attr(it.question) + "'>" + keywordHighlight.excerptHTML(it.question, keyword, 24) + "</span></td>"
       + "<td>" + themeTag(it.theme) + "</td><td><span class='oi-num'>" + it.userCount + "</span></td><td><span class='oi-num'>" + it.askCount + "</span></td><td><span class='oi-num'>" + it.likeCount + "</span></td><td><span class='oi-num'>" + it.dislikeCount + "</span></td>"
       + "<td><span class='oi-sql-pill' title='" + attr(it.sql) + "'>" + escapeHTML(it.sql) + "</span></td><td>" + escapeHTML(it.processor) + "</td><td><span class='oi-sub-text'>" + escapeHTML(it.processedAt) + "</span></td><td><span class='oi-metric-tag'>" + escapeHTML(it.metricName) + "</span></td>"
-      + "<td><button type='button' class='oi-action-btn' data-act='view' data-id='" + attr(it.id) + "'>查看</button></td></tr>";
+      + "<td><button data-sq-icon='view' type='button' class='sq-row-action' data-act='view' data-id='" + attr(it.id) + "'>查看</button></td></tr>";
   }
   function themeTag(theme) { return "<span class='oi-theme-tag'>" + escapeHTML(theme) + "</span>"; }
   function emptyRowHTML(colspan) { return "<tr><td class='oi-empty' colspan='" + colspan + "'>暂无匹配的问题记录</td></tr>"; }
@@ -366,8 +366,8 @@
     }
     $("oiPager").innerHTML = "<div class='ki-pg-info'>共 " + total + " 条，当前 " + start + "-" + end + " 条</div><div class='ki-pg-buttons'>"
       + "<select class='ki-pg-size' id='oiPageSize'>" + PAGE_SIZE_OPTIONS.map(function (opt) { return "<option value='" + opt + "'" + (opt === size ? " selected" : "") + ">" + opt + " 条/页</option>"; }).join("") + "</select>"
-      + "<button type='button' data-act='pg-prev'" + (page <= 1 ? " disabled" : "") + ">上一页</button>" + pages
-      + "<button type='button' data-act='pg-next'" + (page >= totalPages ? " disabled" : "") + ">下一页</button></div>";
+      + "<button data-sq-icon='prev' type='button' data-act='pg-prev'" + (page <= 1 ? " disabled" : "") + ">上一页</button>" + pages
+      + "<button data-sq-icon='next' type='button' data-act='pg-next'" + (page >= totalPages ? " disabled" : "") + ">下一页</button></div>";
   }
   function turnPage(delta) {
     var totalPages = Math.max(1, Math.ceil(getFilteredItems(state.activeTab).length / state.pageSize[state.activeTab]));
@@ -397,17 +397,17 @@
   function renderDrawer() {
     var item = state.drawer.item, mode = state.drawer.mode, chip = $("oiDrawerChip");
     if (mode === "process") {
-      $("oiDrawerTitle").textContent = "处理指标沉淀";
+      $("oiDrawerTitle").textContent = "沉淀指标";
       $("oiDrawerSubtitle").textContent = "将高频问题沉淀为指标体系中的标准指标";
       chip.textContent = "处理模式"; chip.className = "ki-mode-chip is-edit";
       $("oiDrawerBody").innerHTML = baseInfoHTML(item) + sqlInfoHTML(item) + "<div class='oi-section-title'><h4>沉淀指标</h4></div><div class='oi-form-section full oi-indicator-form'>" + renderIndicatorFormBody(state.drawer.draft) + "</div>";
-      $("oiDrawerFoot").innerHTML = "<button type='button' class='ghost-btn' data-act='cancel'>取消</button><button type='button' class='primary-btn' data-act='confirm-process'>确定</button>";
+      $("oiDrawerFoot").innerHTML = "<button data-sq-icon='close' type='button' class='ghost-btn' data-act='cancel'>取消</button><button data-sq-icon='check' type='button' class='primary-btn' data-act='confirm-process'>确认沉淀</button>";
     } else {
       $("oiDrawerTitle").textContent = "查看沉淀结果";
       $("oiDrawerSubtitle").textContent = item.metricName || "查看已沉淀指标详情";
       chip.textContent = "查看模式"; chip.className = "ki-mode-chip";
       $("oiDrawerBody").innerHTML = baseInfoHTML(item) + sqlInfoHTML(item) + viewMetricHTML(item);
-      $("oiDrawerFoot").innerHTML = "<button type='button' class='ghost-btn' data-act='close-drawer'>关闭</button>";
+      $("oiDrawerFoot").innerHTML = "<button data-sq-icon='close' type='button' class='ghost-btn' data-act='close-drawer'>关闭</button>";
     }
   }
   function baseInfoHTML(item) {
@@ -495,19 +495,19 @@
   function renderDimBlock(d) {
     var html = "<div class='ki-form-row'><label class='ki-checkbox'><input type='checkbox' data-bind='isTimeDim'" + (d.isTimeDim ? " checked" : "") + " /> 是否时间维度<span class='ki-form-tip' title='勾选后将出现时间函数模板配置'>?</span></label></div>";
     if (d.isTimeDim) html += "<div class='ki-form-row'><label class='ki-form-label'>时间函数模板<span class='ki-form-tip' title='选择预设可填充公式模板'>?</span></label><div class='ki-tpl-chips' data-role='tpl-chips'>" + tplChipsHTML(d.timeTplKey) + "</div><input class='ki-input' data-bind='timeFormula' placeholder='时间函数公式' value='" + attr(d.timeFormula || "") + "' /></div>";
-    html += "<div class='ki-form-row'><label class='ki-form-label'>关联表字段<span class='ki-form-tip' title='一个维度可以关联多张表的同一含义字段'>?</span></label><div class='ki-rows' data-role='mapping-rows'>" + mappingRowsHTML(d) + "</div><button type='button' class='ki-add-row' data-act='add-mapping' style='margin-top:8px;'>添加关联</button></div>";
-    html += "<div class='ki-form-row'><label class='ki-form-label'>过滤值映射</label><div class='ki-rows' data-role='filter-rows'>" + filterRowsHTML(d) + "</div><button type='button' class='ki-add-row' data-act='add-filter' style='margin-top:8px;'>添加映射</button></div>";
+    html += "<div class='ki-form-row'><label class='ki-form-label'>关联表字段<span class='ki-form-tip' title='一个维度可以关联多张表的同一含义字段'>?</span></label><div class='ki-rows' data-role='mapping-rows'>" + mappingRowsHTML(d) + "</div><button data-sq-icon='add' type='button' class='ki-add-row' data-act='add-mapping' style='margin-top:8px;'>添加关联</button></div>";
+    html += "<div class='ki-form-row'><label class='ki-form-label'>过滤值映射</label><div class='ki-rows' data-role='filter-rows'>" + filterRowsHTML(d) + "</div><button data-sq-icon='add' type='button' class='ki-add-row' data-act='add-filter' style='margin-top:8px;'>添加映射</button></div>";
     return html;
   }
   function mappingRowsHTML(d) {
     var arr = d.mappings || [];
     if (!arr.length) return "<div class='ki-empty-line'>暂无关联，可新增。</div>";
-    return arr.map(function (m, idx) { return "<div class='ki-row-grid' data-idx='" + idx + "'><select class='ki-select-form' data-row-bind='table'>" + tableOptions(d.srcId, m.table) + "</select><select class='ki-select-form' data-row-bind='field'>" + fieldOptions(m.table, m.field, true) + "</select><button type='button' class='ki-row-del' data-act='del-mapping'>删除</button></div>"; }).join("");
+    return arr.map(function (m, idx) { return "<div class='ki-row-grid' data-idx='" + idx + "'><select class='ki-select-form' data-row-bind='table'>" + tableOptions(d.srcId, m.table) + "</select><select class='ki-select-form' data-row-bind='field'>" + fieldOptions(m.table, m.field, true) + "</select><button data-sq-icon='remove' type='button' class='ki-row-del' data-act='del-mapping'>移除</button></div>"; }).join("");
   }
   function filterRowsHTML(d) {
     var arr = d.filterValues || [];
     if (!arr.length) return "<div class='ki-empty-line'>暂无映射，可新增。</div>";
-    return arr.map(function (m, idx) { return "<div class='ki-row-grid' data-idx='" + idx + "'><input class='ki-input' data-row-bind='alias' value='" + attr(m.alias || "") + "' placeholder='别名' /><span class='ki-arrow'>→</span><input class='ki-input' data-row-bind='value' value='" + attr(m.value || "") + "' placeholder='数据库值' /><button type='button' class='ki-row-del' data-act='del-filter'>删除</button></div>"; }).join("");
+    return arr.map(function (m, idx) { return "<div class='ki-row-grid' data-idx='" + idx + "'><input class='ki-input' data-row-bind='alias' value='" + attr(m.alias || "") + "' placeholder='别名' /><span class='ki-arrow'>→</span><input class='ki-input' data-row-bind='value' value='" + attr(m.value || "") + "' placeholder='数据库值' /><button data-sq-icon='remove' type='button' class='ki-row-del' data-act='del-filter'>移除</button></div>"; }).join("");
   }
 
   function toggleSourcePicker(sourceBtn) {
@@ -567,7 +567,7 @@
 
   function sqlEditor(value, readonly) {
     var formatted = formatSQL(value || ""), lines = Math.max(8, formatted.split("\n").length), nextTheme = state.sqlTheme === "dark" ? "浅色" : "深色";
-    return "<div class='ke-sql-editor is-" + attr(state.sqlTheme) + (readonly ? " is-readonly" : "") + "' data-role='sql-editor'><div class='ke-sql-toolbar'><span class='ke-sql-dot'></span><span class='ke-sql-dot'></span><span class='ke-sql-dot'></span><strong>SQL Editor</strong><button type='button' class='ke-sql-theme' data-act='toggle-sql-theme'>" + nextTheme + "</button><button type='button' class='ke-sql-format' data-act='format-sql'>格式化</button></div><div class='ke-sql-body'><div class='ke-sql-lines' aria-hidden='true'>" + lineNumbers(lines) + "</div><div class='ke-sql-code'><pre class='ke-sql-highlight' aria-hidden='true'>" + highlightSQL(formatted) + "</pre><textarea class='ke-sql-input' spellcheck='false' rows='" + lines + "'" + (readonly ? " readonly" : "") + ">" + escapeHTML(formatted) + "</textarea></div></div></div>";
+    return "<div class='ke-sql-editor is-" + attr(state.sqlTheme) + (readonly ? " is-readonly" : "") + "' data-role='sql-editor'><div class='ke-sql-toolbar'><span class='ke-sql-dot'></span><span class='ke-sql-dot'></span><span class='ke-sql-dot'></span><strong>SQL Editor</strong><button type='button' class='ke-sql-theme' data-sq-icon='scheme' data-act='toggle-sql-theme'>" + nextTheme + "</button><button data-sq-icon='format' type='button' class='ke-sql-format' data-act='format-sql'>格式化</button></div><div class='ke-sql-body'><div class='ke-sql-lines' aria-hidden='true'>" + lineNumbers(lines) + "</div><div class='ke-sql-code'><pre class='ke-sql-highlight' aria-hidden='true'>" + highlightSQL(formatted) + "</pre><textarea class='ke-sql-input' spellcheck='false' rows='" + lines + "'" + (readonly ? " readonly" : "") + ">" + escapeHTML(formatted) + "</textarea></div></div></div>";
   }
   function lineNumbers(count) { var html = ""; for (var i = 1; i <= count; i++) html += "<span>" + i + "</span>"; return html; }
   function toggleSqlTheme() { state.sqlTheme = state.sqlTheme === "dark" ? "light" : "dark"; renderDrawer(); }

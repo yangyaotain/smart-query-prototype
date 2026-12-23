@@ -310,12 +310,12 @@
       '<td><span class="um-role-list">' + roleList(item).map(function (role) {
         return '<span class="um-role-tag">' + escapeHTML(role) + "</span>";
       }).join("") + "</span></td>",
-      '<td><div class="um-row-actions">',
-      '<button type="button" class="um-link-btn" data-act="view" data-id="' + escapeAttr(item.id) + '">查看</button>',
-      '<button type="button" class="um-link-btn" data-act="edit" data-id="' + escapeAttr(item.id) + '">编辑</button>',
-      '<button type="button" class="um-link-btn" data-act="reset-password" data-id="' + escapeAttr(item.id) + '">重置密码</button>',
-      '<button type="button" class="um-link-btn" data-act="' + toggleAct + '" data-id="' + escapeAttr(item.id) + '">' + toggleText + "</button>",
-      '<button type="button" class="um-link-btn is-danger" data-act="delete" data-id="' + escapeAttr(item.id) + '">删除</button>',
+      '<td><div class="sq-row-tools">',
+      '<button type="button" class="sq-row-action" data-sq-icon="view" data-act="view" data-id="' + escapeAttr(item.id) + '">查看</button>',
+      '<button type="button" class="sq-row-action" data-sq-icon="edit" data-act="edit" data-id="' + escapeAttr(item.id) + '">编辑</button>',
+      '<button type="button" class="sq-row-action" data-sq-icon="keyReset" data-act="reset-password" data-id="' + escapeAttr(item.id) + '">重置密码</button>',
+      '<button type="button" class="sq-row-action" data-sq-tone="' + (disabled ? "positive" : "warning") + '" data-sq-icon="' + (disabled ? "userCheck" : "userBan") + '" data-act="' + toggleAct + '" data-id="' + escapeAttr(item.id) + '">' + toggleText + '</button>',
+      '<button type="button" class="sq-row-action" data-sq-icon="trash" data-act="delete" data-id="' + escapeAttr(item.id) + '">删除</button>',
       "</div></td>",
       "</tr>"
     ].join("");
@@ -334,9 +334,9 @@
       '<select id="umPageSize">' + pageSizes.map(function (size) {
         return '<option value="' + size + '"' + (size === state.pageSize ? " selected" : "") + ">" + size + " 条/页</option>";
       }).join("") + "</select>",
-      '<button type="button" data-act="prev-page"' + (state.page <= 1 ? " disabled" : "") + ">上一页</button>",
+      '<button data-sq-icon="prev" type="button" data-act="prev-page"' + (state.page <= 1 ? " disabled" : "") + ">上一页</button>",
       pages.join(""),
-      '<button type="button" data-act="next-page"' + (state.page >= totalPages ? " disabled" : "") + ">下一页</button>",
+      '<button data-sq-icon="next" type="button" data-act="next-page"' + (state.page >= totalPages ? " disabled" : "") + ">下一页</button>",
       "</div>"
     ].join("");
   }
@@ -408,8 +408,8 @@
     subtitle.textContent = subtitleMap[mode] || "查看与维护用户信息。";
     body.innerHTML = isView ? renderUserView(draft) : renderUserForm(draft);
     foot.innerHTML = isView
-      ? '<button type="button" class="ghost-btn" data-act="close-drawer">关闭</button>'
-      : '<button type="button" class="ghost-btn" data-act="cancel">取消</button><button type="button" class="primary-btn" data-act="save-user">' + (mode === "create" ? "确定新增" : "保存修改") + "</button>";
+      ? '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="close-drawer">关闭</button>'
+      : '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button><button type="button" class="primary-btn" data-sq-icon="' + (mode === "create" ? "add" : "save") + '" data-act="save-user">' + (mode === "create" ? "确定新增" : "保存修改") + "</button>";
   }
 
   function renderUserView(item) {
@@ -645,6 +645,9 @@
     state.confirm = { type, id };
     $("umConfirmTitle").textContent = "操作确认";
     $("umConfirmText").textContent = textMap[type];
+    $("umConfirmOk").dataset.sqIcon = ({ "reset-password": "keyReset", disable: "userBan", enable: "userCheck" })[type] || "trash";
+    $("umConfirmOk").textContent = ({ "reset-password": "重置密码", disable: "确认禁用", enable: "确认启用" })[type] || "确认删除";
+    $("umConfirmOk").dataset.sqTone = ({ disable: "warning", enable: "positive" })[type] || "";
     $("umConfirmModal").classList.remove("hidden");
   }
 

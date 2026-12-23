@@ -9,9 +9,6 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
   const icons = {
     clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>',
-    edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>',
-    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>',
-    close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>',
     list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>'
   };
 
@@ -233,7 +230,7 @@
     if (plan.errors?.length) body += '<div class="ic-validation is-error" role="status">' + plan.errors.map(error => '<p>' + esc(error) + '</p>').join('') + '</div>';
     if (plan.status === 'pending') body += '<p class="ic-followup">本轮变更尚未保存，可继续补充调整；核对后点击【确认修改】或回复“确认修改”。</p>';
     if (plan.status === 'saved') body += '<p class="ic-validation" role="status">保存时间：' + esc(plan.savedAt) + ' · 下次执行：' + esc(plan.nextRun || (plan.draft.status === 'paused' ? '任务已暂停' : '任务已结束')) + '</p>';
-    function button(action, label, icon, primary) { return '<button type="button" class="action-dropdown-btn' + (primary ? ' primary' : '') + '" data-scheduled-action="' + action + '">' + icons[icon] + '<span>' + label + '</span></button>'; }
+    function button(action, label, icon, primary) { return '<button type="button" class="action-dropdown-btn' + (primary ? ' primary' : '') + '" data-scheduled-action="' + action + '" data-sq-icon="' + icon + '"><span>' + label + '</span></button>'; }
     let actions = '';
     if (['pending', 'invalid'].includes(plan.status)) actions += button('cancel', '取消修改', 'close');
     if (plan.status === 'pending') actions += button('confirm', '确认修改', 'check', true);

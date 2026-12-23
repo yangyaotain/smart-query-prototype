@@ -163,6 +163,7 @@
       flex: 0 0 auto;
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
   <div class="admin-shell">
@@ -216,8 +217,8 @@
               <div class="instruction-actions">
                 <div class="instruction-hint">支持常用 Markdown 语法、列表自动续行及 Ctrl+B / Ctrl+I / Ctrl+K / Ctrl+S 快捷键。</div>
                 <div class="instruction-buttons">
-                  <button type="button" class="ghost-btn" id="instructionReset">恢复常用要求</button>
-                  <button type="button" class="primary-btn" id="instructionSave">保存</button>
+                  <button data-sq-icon="reset" type="button" class="ghost-btn" id="instructionReset">恢复常用要求</button>
+                  <button data-sq-icon="save" type="button" class="primary-btn" id="instructionSave">保存</button>
                 </div>
               </div>
             </div>
@@ -227,7 +228,7 @@
     </main>
   </div>
 
-  <script src="../../assets/js/common.js?v=20260519-system-config"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
   <script src="../../assets/js/markdown-editor.js?v=20260719-editor-modes"></script>
   <script>
     (function () {

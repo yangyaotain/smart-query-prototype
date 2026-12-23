@@ -6,8 +6,9 @@
   <title>分析主题 - 智能问数管理后台</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/admin.css" />
-  <link rel="stylesheet" href="../../assets/css/data-model.css?v=20260719-unified-fonts" />
-  <link rel="stylesheet" href="../../assets/css/analysis-theme.css" />
+  <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/analysis-theme.css?v=20261223-actions" />
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
   <div class="admin-shell">
@@ -41,7 +42,7 @@
           <aside class="at-sidebar">
             <div class="at-side-head">
               <h3>分析主题</h3>
-              <button type="button" class="at-side-add" id="atBtnNewTheme" title="新建分析主题">
+              <button type="button" class="at-side-add" id="atBtnNewTheme" data-sq-tip aria-label="新建分析主题">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 5v14"/><path d="M5 12h14"/>
                 </svg>
@@ -91,23 +92,18 @@
                     <select id="atModelFilterSrc" class="at-filter-select" title="按数据源筛选">
                       <option value="">全部数据源</option>
                     </select>
-                    <button type="button" class="primary-btn" id="atBtnAddModel">
-                      <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-ico">
-                        <path d="M12 5v14"/><path d="M5 12h14"/>
-                      </svg>
-                      添加
-                    </button>
+                    <button data-sq-icon="link" type="button" class="primary-btn" id="atBtnAddModel">关联模型</button>
                   </div>
                 </div>
                 <div class="at-models-tablewrap">
                   <table class="at-models-table">
                     <thead>
                       <tr>
-                        <th style="width:38%;">模型名称</th>
+                        <th>模型名称</th>
                         <th style="width:22%;">所属数据源</th>
                         <th style="width:14%;">字段数</th>
                         <th style="width:18%;">更新时间</th>
-                        <th style="width:8%;">操作</th>
+                        <th style="width:124px;">操作</th>
                       </tr>
                     </thead>
                     <tbody id="atModelsTbody">
@@ -135,12 +131,7 @@
                       <option value="atom">原子指标</option>
                       <option value="derived">衍生指标</option>
                     </select>
-                    <button type="button" class="primary-btn" id="atBtnAddIndicator">
-                      <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-ico">
-                        <path d="M12 5v14"/><path d="M5 12h14"/>
-                      </svg>
-                      添加
-                    </button>
+                    <button data-sq-icon="link" type="button" class="primary-btn" id="atBtnAddIndicator">关联指标</button>
                   </div>
                 </div>
                 <div class="at-models-tablewrap">
@@ -152,7 +143,7 @@
                         <th style="width:18%;">所属数据源</th>
                         <th>口径 / 公式</th>
                         <th style="width:14%;">更新时间</th>
-                        <th style="width:8%;">操作</th>
+                        <th style="width:124px;">操作</th>
                       </tr>
                     </thead>
                     <tbody id="atIndicatorsTbody">
@@ -174,26 +165,17 @@
               <h3 id="atModelDrawerTitle">模型详情</h3>
               <p id="atModelDrawerSubtitle">选择左侧模型后查看 / 编辑详情</p>
             </div>
-            <button type="button" class="close" id="atModelDrawerClose" aria-label="关闭">×</button>
+            <button data-sq-icon="close" data-sq-tip type="button" class="close" id="atModelDrawerClose" aria-label="关闭"></button>
           </div>
           <div class="dm-drawer-body" id="atModelDrawerBody"></div>
         </aside>
 
         <!-- 右键菜单 -->
         <div class="at-ctxmenu hidden" id="atCtxMenu" role="menu">
-          <button type="button" class="at-ctx-item" data-act="new">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-            新建主题
-          </button>
-          <button type="button" class="at-ctx-item" data-act="edit">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
-            编辑主题
-          </button>
+          <button data-sq-icon="add" type="button" class="at-ctx-item" data-act="new">新建主题</button>
+          <button data-sq-icon="edit" type="button" class="at-ctx-item" data-act="edit">编辑主题</button>
           <div class="at-ctx-sep"></div>
-          <button type="button" class="at-ctx-item is-danger" data-act="delete">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
-            删除主题
-          </button>
+          <button data-sq-icon="trash" type="button" class="at-ctx-item is-danger" data-act="delete">删除主题</button>
         </div>
       </section>
     </main>
@@ -207,7 +189,7 @@
         <h3 id="atThemeFormTitle">新建分析主题</h3>
         <p>分析主题用于把相关的数据模型组织起来，对外提供问数与配置入口。</p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="at-form-row">
@@ -229,8 +211,8 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel">取消</button>
-      <button type="button" class="primary-btn" data-act="ok">保存</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="save" type="button" class="primary-btn" data-act="ok">保存</button>
     </div>
   </div>
 
@@ -240,9 +222,9 @@
     <div class="modal-head">
       <div>
         <h3 id="atPickerTitle">选择数据模型</h3>
-        <p id="atPickerSubtitle">首次添加模型时绑定执行库，可多选同一个库下的模型。</p>
+        <p id="atPickerSubtitle">首次关联模型时绑定执行库，可多选同一个库下的模型。</p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="atp-layout">
@@ -270,7 +252,7 @@
             </div>
             <div class="atp-models-meta">
               已选 <strong id="atpSelectedCount">0</strong> 项
-              <button type="button" class="atp-clear" id="atpClearAll">清空</button>
+              <button data-sq-icon="clear" type="button" class="atp-clear" id="atpClearAll">清空</button>
             </div>
           </div>
           <div class="atp-models-list" id="atpModelsList">
@@ -280,8 +262,8 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel">取消</button>
-      <button type="button" class="primary-btn" data-act="ok">保存</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="link" type="button" class="primary-btn" data-act="ok">确认关联</button>
     </div>
   </div>
 
@@ -291,9 +273,9 @@
     <div class="modal-head">
       <div>
         <h3 id="atIndicatorPickerTitle">选择指标</h3>
-        <p>从指标体系维护中选择指标，可多选；已加入主题的指标显示"已添加"。</p>
+        <p>可从指标体系中选择多个指标，已关联的指标无需重复选择。</p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="atp-layout">
@@ -319,7 +301,7 @@
             </div>
             <div class="atp-models-meta">
               已选 <strong id="atiSelectedCount">0</strong> 项
-              <button type="button" class="atp-clear" id="atiClearAll">清空</button>
+              <button data-sq-icon="clear" type="button" class="atp-clear" id="atiClearAll">清空</button>
             </div>
           </div>
           <div class="atp-models-list" id="atiIndicatorsList">
@@ -329,8 +311,8 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel">取消</button>
-      <button type="button" class="primary-btn" data-act="ok">保存</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="link" type="button" class="primary-btn" data-act="ok">确认关联</button>
     </div>
   </div>
 
@@ -339,21 +321,21 @@
   <div class="modal small hidden" id="atConfirmModal" role="dialog" aria-modal="true" aria-labelledby="atConfirmTitle">
     <div class="modal-head">
       <div>
-        <h3 id="atConfirmTitle">删除确认</h3>
-        <p id="atConfirmSubtitle">操作不可恢复（仅原型示例数据）。</p>
+        <h3 id="atConfirmTitle">操作确认</h3>
+        <p id="atConfirmSubtitle"></p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
-      <p id="atConfirmMessage" style="margin:0;font-size:14px;color:#374151;line-height:1.7;">确定要删除该项吗？</p>
+      <p id="atConfirmMessage" style="margin:0;font-size:14px;color:#374151;line-height:1.7;">确定执行此操作吗？</p>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel">取消</button>
-      <button type="button" class="primary-btn" data-act="ok" id="atConfirmOk" style="background:#ef4444;box-shadow:0 8px 20px rgba(239,68,68,.22);">确认删除</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="check" type="button" class="primary-btn" data-act="ok" id="atConfirmOk">确认</button>
     </div>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
-  <script src="../../assets/js/analysis-theme.js?v=20261119-execution-theme"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/analysis-theme.js?v=20261223-row-actions"></script>
 </body>
 </html>

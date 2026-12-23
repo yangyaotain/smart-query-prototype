@@ -50,7 +50,6 @@
 .dsa-field-name { padding-left: 28px; }
 .dsa-field-name .btn-ico { color: var(--muted); }
 .dsa-field-name .dsa-name { font-weight: 400; }
-.dsa-table .ghost-btn { max-width: 100%; padding: 6px 8px; white-space: normal; }
 .dsa-alias-input {
   width: 100%; min-width: 0; height: 32px; box-sizing: border-box;
   padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;

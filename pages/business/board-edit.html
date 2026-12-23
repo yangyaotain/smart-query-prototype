@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>编辑看板 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/business.css" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
   <style>
     /* ============================================================
      * 编辑看板页面（高保真重构版）
@@ -642,6 +642,7 @@
     .board-edit-access-card p { margin: 0; color: #667085; font-size: 14px; line-height: 1.8; }
     .board-edit-access-actions { display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
   </style>
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body class="board-edit-page board-page">
   <header class="topbar">
@@ -662,8 +663,8 @@
       <h2 id="boardEditAccessTitle">AI 生成看板不支持组件编辑</h2>
       <p>该看板由智能问数生成完整 HTML，不能进入组件拖拽编辑器。请引用看板并通过多轮对话重新生成，确认后再保存版本。</p>
       <div class="board-edit-access-actions">
-        <button class="ghost-btn" type="button" onclick="goTo('board.html')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg><span>返回看板</span></button>
-        <button class="primary-btn" type="button" id="goAiBoardModify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H7l-3 3z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg><span>前往智能问数修改</span></button>
+        <button data-sq-icon="back" class="ghost-btn" type="button" onclick="goTo('board.html')"><span>返回看板</span></button>
+        <button data-sq-icon="spark" class="primary-btn" type="button" id="goAiBoardModify"><span>前往智能问数修改</span></button>
       </div>
     </div>
   </section>
@@ -694,8 +695,8 @@
           <input id="boardNameInput" class="board-name-input" type="text" value="销售经营总览" maxlength="40" />
         </div>
         <div class="editor-head-actions">
-          <button class="ghost-btn" type="button" id="btnCancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg><span>取消</span></button>
-          <button class="primary-btn" type="button" id="btnSave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5z"></path><path d="M8 4v6h8V4"></path><path d="M8 20v-6h8v6"></path></svg><span>保存</span></button>
+          <button data-sq-icon="close" class="ghost-btn" type="button" id="btnCancel"><span>取消</span></button>
+          <button data-sq-icon="save" class="primary-btn" type="button" id="btnSave"><span>保存</span></button>
         </div>
       </div>
       <div class="editor-canvas" id="editorCanvas">
@@ -713,23 +714,23 @@
         <h3 id="confirmTitle">删除组件</h3>
         <p id="confirmSubtitle">删除后可通过左侧再次添加。</p>
       </div>
-      <button class="close" data-act="cancel">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="ai-tip" id="confirmMessage">确定要删除该组件吗？</div>
     </div>
     <div class="modal-foot">
-      <button class="ghost-btn" data-act="cancel">取消</button>
-      <button class="primary-btn" data-act="ok">确认删除</button>
+      <button data-sq-icon="close" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="trash" class="primary-btn" data-act="ok">确认删除</button>
     </div>
   </section>
 
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261118"></script>
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
   <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
   <script src="../../assets/js/board-defaults.js?v=20261218-component-save"></script>
-  <script src="../../assets/js/asset-save.js?v=20261218"></script>
+  <script src="../../assets/js/asset-save.js?v=20261223-actions"></script>
   <script>
     /* eslint-disable */
     (function () {
@@ -860,7 +861,7 @@
               '<span class="tree-toggle empty"></span>' +
               '<span class="chart-thumb ' + chart.thumb + '">' + thumbInner(chart.thumb) + '</span>' +
               '<span class="tree-label">' + escapeHTML(chart.name) + '</span>' +
-              '<button class="chart-add" type="button" title="加入看板" aria-label="加入看板">' +
+              '<button class="chart-add" type="button" data-sq-tip aria-label="加入看板">' +
                 '<svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>' +
               '</button>' +
             '</div>' +
@@ -1065,7 +1066,7 @@
             head +
             body +
             '<div class="widget-actions">' +
-              '<button type="button" data-act="delete" class="danger" title="删除">' +
+              '<button type="button" data-act="delete" class="danger" data-sq-tip aria-label="删除">' +
                 '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>' +
               '</button>' +
             '</div>' +
@@ -1725,6 +1726,8 @@
         const okBtn = confirmModal.querySelector('.modal-foot [data-act="ok"]');
         const cancelBtn = confirmModal.querySelector('.modal-foot [data-act="cancel"]');
         const closeBtn = confirmModal.querySelector('.modal-head [data-act="cancel"]');
+        okBtn.dataset.sqIcon = o.okText === '放弃修改' ? 'close' : 'trash';
+        cancelBtn.dataset.sqIcon = o.cancelText === '继续编辑' ? 'edit' : 'close';
         okBtn.textContent = o.okText;
         cancelBtn.textContent = o.cancelText;
 

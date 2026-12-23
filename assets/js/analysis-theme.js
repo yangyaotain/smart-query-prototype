@@ -1,7 +1,7 @@
 /* ======================================================================
  * 分析主题（admin/theme.html）
  *  - 左侧：分析主题列表（拖排序 / 右键菜单 / 新建图标）
- *  - 右侧：当前主题信息 + 关联数据模型表（搜索、按数据源筛选、添加、移除）
+ *  - 右侧：当前主题信息 + 关联数据模型表（搜索、按数据源筛选、关联、解除关联）
  *  - 弹窗 1：新建/编辑主题
  *  - 弹窗 2：选择数据模型（左数据源 / 右模型多选）
  *  - 弹窗 3：通用确认（删除）
@@ -788,7 +788,7 @@
     indicatorKeyword: '',
     indicatorTypeFilter: '',
     ctxThemeId: null,
-    pickerSelected: {},     // 弹窗内选中的 modelId 集合（不含已添加）
+    pickerSelected: {},     // 弹窗内选中的 modelId 集合（不含已关联）
     pickerActiveSrc: '',    // 当前选中的数据源 id
     pickerSourceKw: '',
     pickerModelKw: '',
@@ -874,7 +874,7 @@
       +     '</button>'
       +   '</h2>'
       +   '<p>' + escapeHTML(t.desc || '') + '</p>'
-      +   '<p>执行库：' + escapeHTML(database ? database.name + ' · ' + database.type : '未绑定 · 添加首个数据模型后自动绑定') + '</p>'
+      +   '<p>执行库：' + escapeHTML(database ? database.name + ' · ' + database.type : '未绑定 · 关联首个数据模型后自动绑定') + '</p>'
       + '</div>'
       + '<div class="at-detail-stats">'
       +   '<div class="at-stat"><strong>' + mids.length + '</strong><span>数据模型</span></div>'
@@ -941,7 +941,7 @@
         + '<tr><td colspan="5">'
         +   '<div class="at-empty">'
         +     '<div class="at-empty-ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5V12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5.5"/><path d="M5 12v6.5c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V12"/></svg></div>'
-        +     (modelsAll.length === 0 ? '该主题尚未关联任何数据模型，点击右上角"添加"开始绑定' : '没有匹配的数据模型')
+        +     (modelsAll.length === 0 ? '该主题尚未关联任何数据模型，点击右上角【关联模型】进行选择' : '没有匹配的数据模型')
         +   '</div>'
         + '</td></tr>';
       return;
@@ -967,11 +967,7 @@
         +   '<td>' + (m.fieldCount || 0) + '</td>'
         +   '<td style="color:#64748b;">' + escapeHTML(m.updatedAt || '') + '</td>'
         +   '<td>'
-        +     '<div class="at-row-act">'
-        +       '<button type="button" class="at-icon-btn" title="移除关联" data-act="remove-model" data-mid="' + escapeHTML(m.id) + '">'
-        +         '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>'
-        +       '</button>'
-        +     '</div>'
+        +     '<button type="button" class="sq-row-action" data-sq-icon="unlink" data-act="remove-model" data-mid="' + escapeHTML(m.id) + '">解除关联</button>'
         +   '</td>'
         + '</tr>';
     }).join('');
@@ -1003,7 +999,7 @@
         + '<tr><td colspan="6">'
         +   '<div class="at-empty">'
         +     '<div class="at-empty-ico"><svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M7 16V8"/><path d="M12 16V5"/><path d="M17 16v-6"/></svg></div>'
-        +     (indicatorsAll.length === 0 ? '该主题尚未关联任何指标，点击右上角"添加"开始绑定' : '没有匹配的指标')
+        +     (indicatorsAll.length === 0 ? '该主题尚未关联任何指标，点击右上角【关联指标】进行选择' : '没有匹配的指标')
         +   '</div>'
         + '</td></tr>';
       return;
@@ -1031,11 +1027,7 @@
         +   '<td><div class="at-formula-cell" title="' + escapeHTML(formula) + '">' + escapeHTML(formula) + '</div></td>'
         +   '<td style="color:#64748b;">' + escapeHTML(it.updatedAt || '') + '</td>'
         +   '<td>'
-        +     '<div class="at-row-act">'
-        +       '<button type="button" class="at-icon-btn" title="移除关联" data-act="remove-indicator" data-iid="' + escapeHTML(it.id) + '">'
-        +         '<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>'
-        +       '</button>'
-        +     '</div>'
+        +     '<button type="button" class="sq-row-action" data-sq-icon="unlink" data-act="remove-indicator" data-iid="' + escapeHTML(it.id) + '">解除关联</button>'
         +   '</td>'
         + '</tr>';
     }).join('');
@@ -1490,17 +1482,13 @@
   function showConfirm(opts) {
     opts = opts || {};
     $('#atConfirmTitle').textContent = opts.title || '操作确认';
-    $('#atConfirmSubtitle').textContent = opts.subtitle || '操作不可恢复（仅原型示例数据）。';
+    $('#atConfirmSubtitle').textContent = opts.subtitle || '';
     $('#atConfirmMessage').textContent = opts.message || '确定执行该操作吗？';
     var ok = $('#atConfirmOk');
     if (ok) {
       ok.textContent = opts.okText || '确认';
-      if (opts.danger === false) {
-        ok.style.background = ''; ok.style.boxShadow = '';
-      } else {
-        ok.style.background = '#ef4444';
-        ok.style.boxShadow = '0 8px 20px rgba(239,68,68,.22)';
-      }
+      ok.dataset.sqIcon = opts.icon || 'check';
+      ok.dataset.sqTone = opts.tone || '';
     }
     $('#atConfirmMask').classList.remove('hidden');
     $('#atConfirmModal').classList.remove('hidden');
@@ -1538,9 +1526,9 @@
     if (!t) return;
     showConfirm({
       title: '删除分析主题',
-      subtitle: '主题删除后，其关联模型不会被删除，但本主题将不可恢复。',
+      subtitle: '删除后将解除主题与模型、指标的关联，保留原有模型和指标。',
       message: '确定要删除主题"' + t.name + '"吗？',
-      okText: '确认删除',
+      okText: '确认删除', icon: 'trash',
       onOk: function () { deleteTheme(id); }
     });
   }
@@ -1555,7 +1543,7 @@
         title: '禁用分析主题',
         subtitle: '禁用后此主题将不会出现在前台问数与可见列表中，可随时再次启用。',
         message: '确定要禁用主题"' + t.name + '"吗？',
-        okText: '确认禁用',
+        okText: '确认禁用', icon: 'ban', tone: 'warning',
         onOk: function () {
           t.status = 'disabled';
           saveThemes();
@@ -1595,17 +1583,19 @@
     var m = findModelById(mid);
     if (!t || !m) return;
     showConfirm({
-      title: '移除关联数据模型',
-      subtitle: t.modelIds.length === 1 ? '移除最后一个模型后，当前主题将解除执行库绑定。' : '仅从当前主题移除此模型，模型本身不会被删除。',
-      message: '确定要从"' + t.name + '"移除模型"' + m.name + '"吗？',
-      okText: '确认移除',
+      title: '解除模型关联',
+      subtitle: t.modelIds.length === 1
+        ? '这是当前主题的最后一个模型。解除关联后，主题将同时解除执行库绑定，模型本身保留。'
+        : '仅解除当前主题与该模型的关联，模型本身及其他主题的关联不受影响。',
+      message: '确定解除主题“' + t.name + '”与模型“' + m.name + '”的关联吗？',
+      okText: '解除关联', icon: 'unlink', tone: 'warning',
       onOk: function () {
         t.modelIds = (t.modelIds || []).filter(function (x) { return x !== mid; });
         saveThemes();
         renderThemeList();
         renderDetail();
         renderModels();
-        if (typeof showToast === 'function') showToast('已移除：' + m.name);
+        if (typeof showToast === 'function') showToast('已解除与“' + m.name + '”的关联');
       }
     });
   }
@@ -1615,17 +1605,17 @@
     var it = findIndicatorById(iid);
     if (!t || !it) return;
     showConfirm({
-      title: '移除关联指标',
-      subtitle: '仅从当前主题移除此指标，指标体系中的指标不会被删除。',
-      message: '确定要从"' + t.name + '"移除指标"' + it.name + '"吗？',
-      okText: '确认移除',
+      title: '解除指标关联',
+      subtitle: '解除后，该指标将从当前主题的关联列表中移除，指标本身及其他主题的关联不受影响。',
+      message: '确定解除主题“' + t.name + '”与指标“' + it.name + '”的关联吗？',
+      okText: '解除关联', icon: 'unlink', tone: 'warning',
       onOk: function () {
         t.indicatorIds = (t.indicatorIds || []).filter(function (x) { return x !== iid; });
         saveThemes();
         renderThemeList();
         renderDetail();
         renderIndicators();
-        if (typeof showToast === 'function') showToast('已移除：' + it.name);
+        if (typeof showToast === 'function') showToast('已解除与“' + it.name + '”的关联');
       }
     });
   }
@@ -1740,7 +1730,7 @@
         +   '<div class="atp-model-meta">'
         +     '<span>' + escapeHTML(srcName) + '</span>'
         +     '<span>' + (m.fieldCount || 0) + ' 字段</span>'
-        +     (added ? '<span class="atp-model-tag is-added">已添加</span>' : '')
+        +     (added ? '<span class="atp-model-tag is-added">已关联</span>' : '')
         +   '</div>'
         + '</div>';
     }).join('');
@@ -1751,9 +1741,9 @@
     var el = $('#atpSelectedCount'); if (el) el.textContent = String(n);
     var bound = themeDatabase(findThemeById(state.activeThemeId));
     var selected = pickerDatabase();
-    $('#atPickerSubtitle').textContent = bound ? '当前执行库为「' + bound.name + '」，可添加该库下的多个模型。'
+    $('#atPickerSubtitle').textContent = bound ? '当前执行库为「' + bound.name + '」，可关联该库下的多个模型。'
       : selected ? '已选择「' + selected.name + '」下的模型。清空已选后可改选其他库。'
-      : '首次添加模型时绑定执行库，可多选同一个库下的模型。';
+      : '首次关联模型时绑定执行库，可多选同一个库下的模型。';
   }
 
   function bindPicker() {
@@ -1830,7 +1820,7 @@
     if (!t) { closePicker(); return; }
     var ids = Object.keys(state.pickerSelected);
     if (!ids.length) {
-      if (typeof showToast === 'function') showToast('请先勾选要添加的数据模型');
+      if (typeof showToast === 'function') showToast('请先勾选要关联的数据模型');
       return;
     }
     reloadThemes();
@@ -1838,7 +1828,7 @@
     var modelIds = [...new Set([...(t?.modelIds || []), ...ids])];
     var sourceIds = new Set(modelIds.map(function (id) { return findModelById(id)?.srcId; }));
     if (!t || sourceIds.size !== 1 || sourceIds.has(undefined)) {
-      if (typeof showToast === 'function') showToast('当前主题只能添加同一个执行库下的模型，请重新选择。');
+      if (typeof showToast === 'function') showToast('当前主题只能关联同一个执行库下的模型，请重新选择。');
       return;
     }
     var added = modelIds.length - t.modelIds.length;
@@ -1848,7 +1838,7 @@
     renderThemeList();
     renderDetail();
     renderModels();
-    if (typeof showToast === 'function') showToast('已添加 ' + added + ' 个数据模型');
+    if (typeof showToast === 'function') showToast('已关联 ' + added + ' 个数据模型');
   }
 
   // ---------- 12.5) 指标选择弹窗 ----------
@@ -1990,7 +1980,7 @@
         +     '<span>' + escapeHTML(srcName) + '</span>'
         +     '<span>' + escapeHTML(indicatorFormulaText(it)) + '</span>'
         +     (kw && (it.synonyms || '').toLowerCase().includes(kw) ? '<span>' + keywordHighlight.html(it.synonyms, kw) + '</span>' : '')
-        +     (added ? '<span class="atp-model-tag is-added">已添加</span>' : '')
+        +     (added ? '<span class="atp-model-tag is-added">已关联</span>' : '')
         +   '</div>'
         + '</div>';
     }).join('');
@@ -2058,7 +2048,7 @@
     if (!t) { closeIndicatorPicker(); return; }
     var ids = Object.keys(state.indicatorPickerSelected);
     if (!ids.length) {
-      if (typeof showToast === 'function') showToast('请先勾选要添加的指标');
+      if (typeof showToast === 'function') showToast('请先勾选要关联的指标');
       return;
     }
     t.indicatorIds = (t.indicatorIds || []).slice();
@@ -2071,7 +2061,7 @@
     renderThemeList();
     renderDetail();
     renderIndicators();
-    if (typeof showToast === 'function') showToast('已添加 ' + added + ' 个指标');
+    if (typeof showToast === 'function') showToast('已关联 ' + added + ' 个指标');
   }
 
   // ---------- 13) 顶部 / 列表 等其它绑定 ----------
@@ -2115,7 +2105,7 @@
       toggleThemeStatus(state.activeThemeId);
     });
 
-    // 模型表 - 搜索 / 数据源筛选 / 添加 / 移除
+    // 模型表 - 搜索 / 数据源筛选 / 关联 / 解除关联
     var ms = $('#atModelSearch');
     if (ms) ms.addEventListener('input', function () {
       state.modelKeyword = ms.value || '';

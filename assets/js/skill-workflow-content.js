@@ -25,8 +25,7 @@
   const aiReplies = new WeakMap();
   const questionClock = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const executionRuns = new Map();
-  const runIcon = 'M8 4v16l12-8L8 4', stopIcon = 'M7 7h10v10H7z';
-  const sendIcon = 'M4.5 19.2L20.2 4.8M20.2 4.8L14.8 20.4L11.4 13.1L4.5 9.8L20.2 4.8Z';
+  const stopIcon = 'M7 7h10v10H7z';
   let searchTerm = '';
   let failurePanel = null, failureSearchTerm = '';
   let drawingMode = false, drag = null;
@@ -256,7 +255,7 @@
   }
   function outlineNodes(nodes) {
     return `<ul class="sw-outline-list">${nodes.map((node) => {
-      const children = node.children.length ? `<button type="button" class="sw-outline-toggle" data-outline-toggle aria-expanded="true" aria-label="收起${esc(node.text)}的下级标题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg></button>` : '<span class="sw-outline-toggle-placeholder"></span>';
+      const children = node.children.length ? `<button type="button" class="sw-outline-toggle" data-sq-tip data-outline-toggle aria-expanded="true" aria-label="收起${esc(node.text)}的下级标题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5 5 5-5"/></svg></button>` : '<span class="sw-outline-toggle-placeholder"></span>';
       const label = /^(?:\d+(?:\.\d+)*[.、]?|第[一二三四五六七八九十百]+章)\s*/.test(node.text) ? node.text : `${node.number}. ${node.text}`;
       return `<li class="sw-outline-node" data-outline-node="${esc(node.id)}" data-level="${node.level}"><div class="sw-outline-node-row">${children}<button type="button" class="sw-outline-item" data-outline-id="${esc(node.id)}" title="${esc(label)}"><span>${esc(label)}</span></button></div>${node.children.length ? outlineNodes(node.children) : ''}</li>`;
     }).join('')}</ul>`;
@@ -534,7 +533,7 @@
     if (!button || !buttonText) return;
     const stopping = !!singleTest;
     button.classList.toggle('is-stop-action', stopping);
-    button.querySelector('path')?.setAttribute('d', stopping ? stopIcon : runIcon);
+    button.dataset.sqIcon = stopping ? 'stop' : 'play';
     buttonText.textContent = stopping ? singleTest.stopRequested ? '正在停止…' : '停止测试' : globalTest ? '全局测试中' : '测试';
     button.disabled = stopping ? singleTest.stopRequested : busy || !!globalTest || !draft;
     const missing = missingTestParams();
@@ -545,14 +544,14 @@
     if (!button || !buttonText || !statusText) return;
     if (globalTest) {
       button.classList.add('is-stop-action');
-      button.querySelector('path')?.setAttribute('d', stopIcon);
+      button.dataset.sqIcon = 'stop';
       buttonText.textContent = globalTest.stopRequested ? '正在停止…' : '停止全局测试';
       statusText.textContent = `已完成 ${globalTest.done}/${globalTest.total} · 成功 ${globalTest.passed} · 失败 ${globalTest.failed}`;
       button.disabled = globalTest.stopRequested;
       button.title = globalTest.stopRequested ? '正在停止全局测试' : '停止本次全局测试';
     } else {
       button.classList.remove('is-stop-action');
-      button.querySelector('path')?.setAttribute('d', runIcon);
+      button.dataset.sqIcon = 'play';
       buttonText.textContent = '全局测试';
       statusText.textContent = lastGlobalTestStatus || storedGlobalTestStatus();
       button.disabled = busy || !skill.parts.length;
@@ -820,7 +819,7 @@
   function analysisSqlMarkup() {
     const queries = Store.analysisQueries(draft), active = activeSqlQuery();
     return `<div class="sw-sql-heading"><span>SQL 配置（选填）<small>共 ${queries.length} 项</small></span>${button('plus', '新增 SQL', 'data-sql-query-action="add"', 'secondary-btn')}</div>` +
-      (active ? `<div class="sw-sql-tabs" role="tablist" aria-label="指标 SQL">${queries.map((query) => `<div class="sw-sql-tab-item" role="presentation"><button type="button" class="sw-sql-tab sw-button ${query.id === activeSqlId ? 'is-active' : ''}" id="swSqlTab-${esc(query.id)}" role="tab" aria-controls="swSqlQueryPanel" aria-selected="${query.id === activeSqlId}" tabindex="${query.id === activeSqlId ? 0 : -1}" data-sql-query-id="${esc(query.id)}" title="${esc(query.name || '未命名 SQL')}（双击修改名称）">${UI.icon('document')}<span>${esc(query.name || '未命名 SQL')}</span></button><button type="button" class="sw-sql-tab-delete" data-delete-sql-id="${esc(query.id)}" aria-label="删除 ${esc(query.name || '未命名 SQL')}" title="删除 SQL">${UI.icon('close')}</button></div>`).join('')}</div>
+      (active ? `<div class="sw-sql-tabs" role="tablist" aria-label="指标 SQL">${queries.map((query) => `<div class="sw-sql-tab-item" role="presentation"><button type="button" class="sw-sql-tab sw-button ${query.id === activeSqlId ? 'is-active' : ''}" id="swSqlTab-${esc(query.id)}" role="tab" aria-controls="swSqlQueryPanel" aria-selected="${query.id === activeSqlId}" tabindex="${query.id === activeSqlId ? 0 : -1}" data-sql-query-id="${esc(query.id)}" title="${esc(query.name || '未命名 SQL')}（双击修改名称）">${UI.icon('document')}<span>${esc(query.name || '未命名 SQL')}</span></button><button type="button" class="sw-sql-tab-delete" data-delete-sql-id="${esc(query.id)}" aria-label="删除 ${esc(query.name || '未命名 SQL')}" data-sq-tip>${UI.icon('close')}</button></div>`).join('')}</div>
         <div class="sw-sql-query-panel" id="swSqlQueryPanel" role="tabpanel" aria-labelledby="swSqlTab-${esc(active.id)}">${sqlQueryEditor(active)}</div>` : '<div class="sw-sql-empty">暂未配置 SQL，将按提示词生成内容。点击“新增 SQL”添加指标查询。</div>') +
       '<p class="sw-help">每个 Tab 独立查询，下方提示词统一分析全部指标。示例使用报告月份和组织范围；成交项目数沿用一行一项目的示例口径。</p>';
   }
@@ -896,7 +895,7 @@
     const query = draft.sqlQueries.find((item) => item.id === queryId);
     if (!query) return;
     const partId = draft.id;
-    const { host, close } = UI.modal('删除 SQL', '删除后，分析将使用其余 SQL 的查询结果。', `<p>确认删除指标查询“${esc(query.name || '未命名 SQL')}”？</p><p class="sw-help">删除全部 SQL 后将恢复仅通过提示词生成内容。</p>`, button('back', '取消', 'data-close') + button('trash', '确认删除', 'id="swDeleteSqlConfirm"', 'primary-btn'));
+    const { host, close } = UI.modal('删除 SQL', '删除后，分析将使用其余 SQL 的查询结果。', `<p>确认删除指标查询“${esc(query.name || '未命名 SQL')}”？</p><p class="sw-help">删除全部 SQL 后将恢复仅通过提示词生成内容。</p>`, button('close', '取消', 'data-close') + button('trash', '确认删除', 'id="swDeleteSqlConfirm"', 'primary-btn sq-danger-confirm'));
     host.querySelector('#swDeleteSqlConfirm').onclick = () => {
       if (busy || draft?.id !== partId) { close(); return; }
       const index = draft.sqlQueries.findIndex((item) => item.id === queryId);
@@ -1000,13 +999,13 @@
     return executionTraceMarkup({ state, title: '思考过程', meta, open: state === 'running' && runningOpen, icon: stateIcons[state], steps });
   }
   function chatCopyButton(action, title) {
-    return `<button type="button" class="sw-chat-action sw-button" data-sw-chat-action="${action}" title="${title}" aria-label="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>`;
+    return `<button type="button" class="sw-chat-action sw-button" data-sw-chat-action="${action}" data-sq-tip aria-label="${title}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>`;
   }
   function chatQuestionMarkup(question, isFirst) {
     const sentAt = question.sentAt ? new Date(question.sentAt) : null;
     const time = sentAt && Number.isFinite(sentAt.getTime()) ? `<time datetime="${sentAt.toISOString()}" title="${esc(sentAt.toLocaleString('zh-CN', { hour12: false }))}">${questionClock.format(sentAt)}</time>` : '';
     const copy = isFirst && question.text ? chatCopyButton('copy', '复制问题') : '';
-    const edit = isFirst ? button('edit', '', `data-sw-chat-action="edit" title="编辑问题" aria-label="编辑问题"${busy ? ' disabled' : ''}`, 'sw-chat-action') : '';
+    const edit = isFirst ? button('edit', '', `data-sw-chat-action="edit" data-sq-tip aria-label="编辑问题"${busy ? ' disabled' : ''}`, 'sw-chat-action') : '';
     return `<div class="sw-chat-question">
       ${question.attachments?.length ? '<div class="sw-chat-attachments"></div>' : ''}
       <div class="sw-chat-question-display">${question.text ? `<div class="sw-chat-bubble">${question.appended ? '<span class="sw-chat-guide">追加要求</span>' : ''}${esc(question.text)}</div>` : ''}${time || copy || edit ? `<div class="sw-chat-question-actions">${time}${copy}${edit}</div>` : ''}</div>
@@ -1014,10 +1013,10 @@
   }
   function chatReplyMarkup(answer, open, replyOnly = false) {
     const thinking = chatThinkingMarkup(answer, open, replyOnly);
-    if (replyOnly) return `${thinking}<div class="sw-chat-reply-actions"><button type="button" class="sw-chat-action sw-button" data-sw-chat-action="stop-reply" title="停止生成" aria-label="停止生成"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${stopIcon}"/></svg></button></div>`;
+    if (replyOnly) return `${thinking}<div class="sw-chat-reply-actions"><button type="button" class="sw-chat-action sw-button" data-sw-chat-action="stop-reply" data-sq-tip aria-label="停止生成"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${stopIcon}"/></svg></button></div>`;
     if (!answer) return thinking;
     return `${thinking}<div class="sw-chat-reply"><div class="sw-chat-answer${answer.thinking?.state === 'error' ? ' is-error' : ''}">${esc(answer.text)}</div>
-      <div class="sw-chat-reply-actions">${chatCopyButton('copy-reply', '复制回复')}${button('reset', '', `data-sw-chat-action="regenerate" title="重新生成" aria-label="重新生成"${busy ? ' disabled' : ''}`, 'sw-chat-action')}</div></div>`;
+      <div class="sw-chat-reply-actions">${chatCopyButton('copy-reply', '复制回复')}${button('reset', '', `data-sw-chat-action="regenerate" data-sq-tip aria-label="重新生成"${busy ? ' disabled' : ''}`, 'sw-chat-action')}</div></div>`;
   }
   function renderChat() {
     const chat = $('swChat');
@@ -1146,7 +1145,7 @@
     $('attachmentPreviewList').inert = busy;
     send.disabled = !stopping && (input.disabled || (!aiRun && !hasText && !Attachments.getPending().length));
     send.classList.toggle('is-stop-action', stopping);
-    send.querySelector('path').setAttribute('d', stopping ? stopIcon : sendIcon);
+    send.dataset.sqIcon = stopping ? 'stop' : 'send';
     send.querySelector('span').textContent = label;
     $('swAIHint').textContent = replyOnly ? '正在重新生成回复' : aiRun ? 'Enter 追加 · Shift + Enter 换行' : 'Enter 发送 · Shift + Enter 换行';
     $('swChat').querySelectorAll('[data-sw-chat-action="edit"], [data-sw-chat-action="regenerate"], .sw-chat-edit [type="submit"]').forEach((control) => { control.disabled = busy; });
@@ -1475,7 +1474,7 @@
     if (confirmationDisabledReason(summary) !== '确认全部配置项的最新测试结果') return message(confirmationDisabledReason(summary));
     const typeCounts = Object.keys(names).map((type) => `<span><strong>${skill.parts.filter((part) => part.type === type).length}</strong>${esc(names[type])}</span>`).join('');
     const body = `<div class="sw-confirm-all-summary" data-content-modal><p>本次将确认 <strong>${summary.remaining}</strong> 项，已确认的 ${summary.confirmed} 项保持不变。</p><div class="sw-confirm-all-counts">${typeCounts}</div><div class="sw-confirm-all-note">后续修改任一配置，相关配置项将重新变为未确认状态；全部确认后仍需返回技能管理手动启用技能。</div></div>`;
-    const { host, close } = UI.modal('确认全部配置项', `当前 ${summary.total} 个配置项均已通过最新测试。`, body, button('back', '取消', 'data-close') + button('check', '确认全部', 'id="swConfirmAllSubmit"', 'primary-btn'));
+    const { host, close } = UI.modal('确认全部配置项', `当前 ${summary.total} 个配置项均已通过最新测试。`, body, button('close', '取消', 'data-close') + button('check', '确认全部', 'id="swConfirmAllSubmit"', 'primary-btn'));
     const submit = host.querySelector('#swConfirmAllSubmit');
     submit.onclick = () => {
       if (submit.disabled) return;
@@ -1520,7 +1519,7 @@
     if (busy || !draft) return;
     const captured = Store.clone(draft), index = skill.parts.findIndex((p) => p.id === captured.id);
     const body = `<div data-content-modal><p>确定删除“${esc(captured.name)}”的标注和配置？原 Word 中的文字、图表及格式保留。</p>${dirty ? '<p class="sw-help">当前项尚未保存的修改也将删除。</p>' : ''}</div>`;
-    const { host, close } = UI.modal('删除此项', '删除后，该位置不再自动替换内容。', body, button('back', '取消', 'data-close') + button('trash', '确认删除', 'id="swDeleteConfirm"', 'ghost-btn sw-danger'));
+    const { host, close } = UI.modal('删除此项', '删除后，该位置不再自动替换内容。', body, button('close', '取消', 'data-close') + button('trash', '确认删除', 'id="swDeleteConfirm"', 'primary-btn sq-danger-confirm'));
     host.querySelector('#swDeleteConfirm').onclick = () => {
       try {
         skill = updateSkill((s) => {
@@ -1651,7 +1650,7 @@
   function configureRegion(anchor, box) {
     let saving = false;
     const form = `<form id="swRegionForm" class="sw-form"><label>内容类型<select id="swRegionType"><option value="metric">指标</option><option value="chart">图表</option><option value="analysis">自定义</option></select></label><label>标注名称<input id="swRegionName" required maxlength="100" placeholder="例如：本月节资金额"></label><p class="sw-help">已框选第 ${anchor.page} 页区域。添加后在右侧配置 SQL 或提示词，并测试确认。</p></form>`;
-    const { host, close } = UI.modal('新增标注项', '补充模板中遗漏的指标、图表或自定义内容。', form, button('back', '取消', 'data-close') + button('plus', '添加并配置', 'id="swRegionAdd"', 'primary-btn'), { onClose: () => { if (saving) return false; box.remove(); return true; } });
+    const { host, close } = UI.modal('新增标注项', '补充模板中遗漏的指标、图表或自定义内容。', form, button('close', '取消', 'data-close') + button('plus', '添加并配置', 'id="swRegionAdd"', 'primary-btn'), { onClose: () => { if (saving) return false; box.remove(); return true; } });
     host.querySelector('#swRegionName').focus();
     host.querySelector('form').onsubmit = (event) => { event.preventDefault(); host.querySelector('#swRegionAdd').click(); };
     host.querySelector('#swRegionAdd').onclick = () => {

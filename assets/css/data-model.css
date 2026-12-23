@@ -655,7 +655,7 @@
 .dm-analysis-table th:nth-child(2) { width: 16%; }
 .dm-analysis-table th:nth-child(3) { width: 92px; }
 .dm-analysis-table th:nth-child(4) { width: 84px; }
-.dm-analysis-table th:nth-child(6) { width: 114px; }
+.dm-analysis-table th:nth-child(6) { width: 124px; }
 .dm-analysis-table td:nth-child(4),
 .dm-analysis-table td:nth-child(6) { white-space: nowrap; }
 
@@ -684,7 +684,6 @@
   vertical-align: -2px;
 }
 
-.dm-analysis-table .ghost-btn,
 .dm-analysis-pagination .ghost-btn { padding: 6px 9px; white-space: nowrap; }
 .dm-analysis-drawer button:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
 
@@ -703,7 +702,6 @@
 
 #dmConfirmMask { z-index: 65; }
 #dmConfirmModal { z-index: 70; }
-#dmConfirmModal .dm-confirm-danger { background: #ef4444; box-shadow: 0 8px 20px rgba(239, 68, 68, .22); }
 
 @media (prefers-reduced-motion: reduce) {
   .dm-drawer.dm-analysis-drawer { animation: none; }
@@ -1866,22 +1864,10 @@
 
 .dmd-row-del {
   width: 26px; height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #ef4444;
   background: transparent;
   border: 0;
   border-radius: 6px;
   cursor: pointer;
-}
-
-.dmd-row-del:hover { background: #fef2f2; }
-
-.dmd-row-del svg {
-  width: 14px; height: 14px;
-  fill: none; stroke: currentColor;
-  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
 
 .dmd-add-row {
@@ -1920,33 +1906,6 @@
   margin-top: 18px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
-}
-
-.dmd-danger-btn {
-  height: 34px;
-  padding: 0 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #ef4444;
-  background: #fff;
-  border: 1px solid #fecaca;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background .15s, border-color .15s;
-}
-
-.dmd-danger-btn:hover {
-  background: #fef2f2;
-  border-color: #ef4444;
-}
-
-.dmd-danger-btn svg {
-  width: 14px; height: 14px;
-  fill: none; stroke: currentColor;
-  stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
 
 .dmd-foot-bar .right-group {
@@ -2157,10 +2116,6 @@
   transition: background .14s, color .14s;
 }
 
-.dmi-file-clear:hover {
-  color: #ef4444;
-  background: #fef2f2;
-}
 
 /* 进度条 */
 .dmi-progress {

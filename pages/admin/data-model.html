@@ -6,7 +6,8 @@
   <title>数据模型管理 - 智能问数管理后台</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/admin.css" />
-  <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261110-keyword-highlight" />
+  <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
   <div class="admin-shell">
@@ -59,43 +60,11 @@
               </div>
               <div class="dm-detail-actions">
                 <input id="dmTableSearch" class="dm-table-search" placeholder="搜索表名 / 别名" />
-                <button class="primary-btn" type="button" id="dmBtnAuto" aria-haspopup="dialog" aria-controls="dmAnalysisDrawer" aria-expanded="false">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-ico">
-                    <path d="M12 2v4"/><path d="M12 18v4"/>
-                    <path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/>
-                    <path d="M2 12h4"/><path d="M18 12h4"/>
-                    <path d="M4.93 19.07l2.83-2.83"/><path d="M16.24 7.76l2.83-2.83"/>
-                  </svg>
-                  <span id="dmAutoLabel">自动关联分析</span>
-                </button>
-                <button class="ghost-btn" type="button" id="dmBtnReset" title="自动布局">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-ico">
-                    <path d="M21 12a9 9 0 1 1-3.1-6.8"/><path d="M21 4v5h-5"/>
-                  </svg>
-                  自动布局
-                </button>
-                <button class="ghost-btn" type="button" id="dmBtnAddRel">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-ico">
-                    <path d="M12 5v14"/><path d="M5 12h14"/>
-                  </svg>
-                  新增关系
-                </button>
-                <button class="ghost-btn" type="button" id="dmBtnImport" title="从 Excel 导入关联关系">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-ico">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <path d="M7 10l5 5 5-5"/>
-                    <path d="M12 15V3"/>
-                  </svg>
-                  导入
-                </button>
-                <button class="ghost-btn" type="button" id="dmBtnExport" title="导出当前关联关系为 Excel">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-ico">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <path d="M17 8l-5-5-5 5"/>
-                    <path d="M12 3v12"/>
-                  </svg>
-                  导出
-                </button>
+                <button data-sq-icon="spark" class="primary-btn" type="button" id="dmBtnAuto" aria-haspopup="dialog" aria-controls="dmAnalysisDrawer" aria-expanded="false"><span id="dmAutoLabel">自动关联分析</span></button>
+                <button data-sq-icon="layout" class="ghost-btn" type="button" id="dmBtnReset" title="自动布局">自动布局</button>
+                <button data-sq-icon="add" class="ghost-btn" type="button" id="dmBtnAddRel">新增关系</button>
+                <button data-sq-icon="upload" class="ghost-btn" type="button" id="dmBtnImport" title="从 Excel 导入关联关系">导入</button>
+                <button data-sq-icon="download" class="ghost-btn" type="button" id="dmBtnExport" title="导出当前关联关系为 Excel">导出</button>
               </div>
             </div>
 
@@ -111,23 +80,18 @@
                 <div class="dm-canvas-tip" id="dmCanvasTip">提示：拖动表节点可调整位置；点击表 / 连线可在右侧编辑属性</div>
               </div>
               <div class="dm-canvas-wrap" id="dmCanvasWrap">
-                <button type="button" id="dmFocusBack" class="dm-focus-back hidden">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M15 18l-6-6 6-6"/>
-                  </svg>
-                  <span>返回整体视图</span>
-                </button>
+                <button data-sq-icon="back" type="button" id="dmFocusBack" class="dm-focus-back hidden"><span>返回整体视图</span></button>
                 <!-- 右下角：缩放工具栏 + 缩略图（缩放条在左，缩略图在最右） -->
                 <div class="dm-bottom-right">
                   <div class="dm-zoom-toolbar">
-                    <button type="button" id="dmBtnZoomOut" title="缩小（Ctrl + 滚轮）">
+                    <button type="button" id="dmBtnZoomOut" data-sq-tip aria-label="缩小（Ctrl + 滚轮）">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
                     </button>
                     <span class="dm-zoom-pct" id="dmZoomPct">100%</span>
-                    <button type="button" id="dmBtnZoomIn" title="放大（Ctrl + 滚轮）">
+                    <button type="button" id="dmBtnZoomIn" data-sq-tip aria-label="放大（Ctrl + 滚轮）">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                     </button>
-                    <button type="button" id="dmBtnZoomFit" title="适应画布">
+                    <button type="button" id="dmBtnZoomFit" data-sq-tip aria-label="适应画布">
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6"/><path d="M21 9V3h-6"/><path d="M3 15v6h6"/><path d="M21 15v6h-6"/></svg>
                     </button>
                   </div>
@@ -168,7 +132,7 @@
               <h3 id="dmDrawerTitle">属性</h3>
               <p id="dmDrawerSubtitle">选择表或连线后查看 / 编辑详情</p>
             </div>
-            <button type="button" class="close" id="dmDrawerClose" aria-label="关闭">×</button>
+            <button data-sq-icon="close" data-sq-tip type="button" class="close" id="dmDrawerClose" aria-label="关闭"></button>
           </div>
           <div class="dm-drawer-body" id="dmDrawerBody"></div>
         </aside>
@@ -185,7 +149,7 @@
         <h3 id="dmAnalysisTitle" tabindex="-1">自动关联分析</h3>
         <p><span id="dmAnalysisSource"></span><span id="dmAnalysisSummary" class="hidden" role="status"></span></p>
       </div>
-      <button class="close" type="button" id="dmAnalysisClose" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" type="button" id="dmAnalysisClose" aria-label="关闭"></button>
     </header>
     <div class="dm-drawer-body dm-analysis-body">
       <section class="dm-analysis-process" id="dmAnalysisProcess" aria-labelledby="dmAnalysisProcessTitle">
@@ -219,19 +183,10 @@
               <option value="modify">推荐修改</option>
             </select>
           </label>
-          <button class="ghost-btn" type="submit">
-            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
-            查询
-          </button>
+          <button data-sq-icon="search" class="ghost-btn" type="submit">查询</button>
           <div class="dm-analysis-actions">
-            <button class="ghost-btn" type="button" id="dmAnalyzeAgain">
-              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3.1-6.8M21 4v5h-5"/></svg>
-              重新分析
-            </button>
-            <button class="primary-btn" type="button" id="dmApplyAll">
-              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 4 4 8-8m-4 8 8-8"/></svg>
-              <span id="dmApplyAllLabel">全部应用</span>
-            </button>
+            <button data-sq-icon="fileScan" class="ghost-btn" type="button" id="dmAnalyzeAgain">重新分析</button>
+            <button data-sq-icon="check" class="primary-btn" type="button" id="dmApplyAll"><span id="dmApplyAllLabel">全部应用</span></button>
           </div>
         </form>
         <div class="dm-analysis-table-wrap" id="dmAnalysisTableWrap" tabindex="0" role="region" aria-label="关联推荐列表">
@@ -253,14 +208,8 @@
     </div>
     <footer class="dm-analysis-pagination hidden" id="dmAnalysisPagination">
       <span id="dmAnalysisPageInfo" role="status"></span>
-      <button class="ghost-btn" type="button" id="dmAnalysisPrev">
-        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
-        上一页
-      </button>
-      <button class="ghost-btn" type="button" id="dmAnalysisNext">
-        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        下一页
-      </button>
+      <button data-sq-icon="prev" class="ghost-btn" type="button" id="dmAnalysisPrev">上一页</button>
+      <button data-sq-icon="next" class="ghost-btn" type="button" id="dmAnalysisNext">下一页</button>
     </footer>
   </aside>
 
@@ -269,17 +218,17 @@
   <div class="modal small hidden" id="dmConfirmModal" role="dialog" aria-modal="true" aria-labelledby="dmConfirmTitle">
     <div class="modal-head">
       <div>
-        <h3 id="dmConfirmTitle">删除确认</h3>
-        <p id="dmConfirmSubtitle">删除后将无法恢复（仅原型示例数据）。</p>
+        <h3 id="dmConfirmTitle">操作确认</h3>
+        <p id="dmConfirmSubtitle"></p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
-      <p id="dmConfirmMessage" style="margin:0;font-size:14px;color:#374151;line-height:1.7;">确定要删除该项吗？</p>
+      <p id="dmConfirmMessage" style="margin:0;font-size:14px;color:#374151;line-height:1.7;">确定执行此操作吗？</p>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel">取消</button>
-      <button type="button" class="primary-btn dm-confirm-danger" data-act="ok">确认删除</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="check" type="button" class="primary-btn" data-act="ok">确认</button>
     </div>
   </div>
 
@@ -291,7 +240,7 @@
         <h3 id="dmImportTitle">导入关联关系</h3>
         <p>将 Excel 中的关联关系批量导入到当前数据源。</p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <!-- 模板下载 -->
@@ -311,14 +260,7 @@
               <div class="dmi-template-desc">包含字段：源表 / 源字段 / 目标表 / 目标字段 / 关联类型</div>
             </div>
           </div>
-          <button type="button" class="ghost-btn dmi-tpl-btn" id="dmiTplBtn">
-            <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-ico">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-              <path d="M7 10l5 5 5-5"/>
-              <path d="M12 15V3"/>
-            </svg>
-            下载模板
-          </button>
+          <button data-sq-icon="download" type="button" class="ghost-btn dmi-tpl-btn" id="dmiTplBtn">下载模板</button>
         </div>
       </div>
 
@@ -351,7 +293,7 @@
               <div class="dmi-file-name" id="dmiFileName">--</div>
               <div class="dmi-file-size" id="dmiFileSize">--</div>
             </div>
-            <button type="button" class="dmi-file-clear" id="dmiFileClear" aria-label="移除">×</button>
+            <button data-sq-icon="remove" data-sq-tip type="button" class="dmi-file-clear" id="dmiFileClear" aria-label="移除文件"></button>
           </div>
         </label>
       </div>
@@ -368,12 +310,12 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel" id="dmiCancelBtn">取消</button>
-      <button type="button" class="primary-btn" data-act="ok" id="dmiOkBtn" disabled>确定</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel" id="dmiCancelBtn">取消</button>
+      <button data-sq-icon="check" type="button" class="primary-btn" data-act="ok" id="dmiOkBtn" disabled>确定</button>
     </div>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
-  <script src="../../assets/js/data-model.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/data-model.js?v=20261223-row-actions"></script>
 </body>
 </html>

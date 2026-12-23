@@ -98,16 +98,6 @@
     }).join('\n');
   }
 
-  function themeIcon(theme) {
-    return theme === 'dark'
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.41M17.66 6.34l1.41-1.41"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
-  }
-
-  function formatIcon() {
-    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/><path d="M18 9l2 2 2-2"/></svg>';
-  }
-
   function render(options) {
     var opts = options || {};
     var value = String(opts.value || '');
@@ -127,8 +117,8 @@
       +     '<span class="sq-sql-dot"></span><span class="sq-sql-dot"></span><span class="sq-sql-dot"></span>'
       +     '<strong>' + title + '</strong>'
       +     '<span class="sq-sql-toolbar-spacer"></span>'
-      +     '<button type="button" class="sq-sql-action" data-sql-action="theme">' + themeIcon(theme) + '<span>' + themeText + '</span></button>'
-      +     (readonly ? '' : '<button type="button" class="sq-sql-action" data-sql-action="format">' + formatIcon() + '<span>格式化</span></button>')
+      +     '<button type="button" class="sq-sql-action" data-sql-action="theme" data-sq-icon="scheme"><span>' + themeText + '</span></button>'
+      +     (readonly ? '' : '<button type="button" class="sq-sql-action" data-sql-action="format" data-sq-icon="format"><span>格式化</span></button>')
       +   '</div>'
       +   '<div class="sq-sql-body">'
       +     '<div class="sq-sql-lines" aria-hidden="true"><div class="sq-sql-lines-inner">' + lineNumbers(lines) + '</div></div>'
@@ -172,7 +162,7 @@
     editor.classList.toggle('is-light', nextTheme === 'light');
     var button = editor.querySelector('[data-sql-action="theme"]');
     if (button) {
-      button.innerHTML = themeIcon(nextTheme) + '<span>' + (nextTheme === 'dark' ? '浅色' : '深色') + '</span>';
+      button.querySelector('span').textContent = nextTheme === 'dark' ? '浅色' : '深色';
     }
   }
 

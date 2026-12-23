@@ -392,7 +392,6 @@
 .ki-analysis-table .status-ok,
 .ki-analysis-table .status-warn,
 .ki-analysis-table .status-blue { white-space: nowrap; }
-.ki-analysis-table .ghost-btn { padding: 5px 7px; white-space: nowrap; }
 .ki-analysis-table .dm-analysis-empty { text-align: center; color: var(--muted); padding: 32px 12px; }
 .ki-analysis-col-name { width: 15%; }
 .ki-analysis-col-type { width: 84px; }
@@ -400,7 +399,7 @@
 .ki-analysis-col-synonyms { width: 8%; }
 .ki-analysis-col-directory { width: 114px; }
 .ki-analysis-col-status { width: 83px; }
-.ki-analysis-col-action { width: 84px; }
+.ki-analysis-col-action { width: 124px; }
 .ki-analysis-drawer .dm-analysis-meta + .dm-analysis-meta { margin-top: 3px; }
 
 #kiConfirmMask { z-index: 65; }
@@ -489,6 +488,8 @@
   min-height: 0;
   overflow: auto;
 }
+
+.ki-tablewrap > .ki-table:not(.ke-table) { min-width: 1020px; }
 
 .ki-table {
   width: 100%;
@@ -609,32 +610,6 @@
   white-space: nowrap;
   display: block;
   max-width: 320px;
-}
-
-.ki-row-act {
-  display: inline-flex;
-  gap: 4px;
-}
-
-.ki-row-act .ki-icon-btn {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #64748b;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background .14s, color .14s;
-}
-.ki-row-act .ki-icon-btn:hover { color: var(--primary); background: var(--primary-hover-bg); }
-.ki-row-act .ki-icon-btn.is-danger:hover { color: #ef4444; background: #fef2f2; }
-.ki-row-act .ki-icon-btn svg {
-  width: 14px; height: 14px;
-  fill: none; stroke: currentColor;
-  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
 }
 
 /* 分页 */
@@ -925,10 +900,6 @@
   transition: background .14s, color .14s;
 }
 
-.kii-file-clear:hover {
-  color: #ef4444;
-  background: #fef2f2;
-}
 
 .kii-progress {
   margin-top: 6px;
@@ -2079,12 +2050,6 @@
   cursor: pointer;
   transition: color .14s, border-color .14s, background .14s;
 }
-.ki-row-del:hover {
-  color: #ef4444;
-  border-color: #fecaca;
-  background: #fef2f2;
-}
-
 .ki-add-row {
   width: 100%;
   height: 36px;

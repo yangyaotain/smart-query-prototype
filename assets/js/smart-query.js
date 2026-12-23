@@ -1039,8 +1039,8 @@ function addAttachmentPreview(upload) {
   chip.className = "attachment-chip";
   const fileSize = formatFileSize(upload.file.size);
   chip.innerHTML = upload.type === "image"
-    ? `<img src="${upload.previewUrl}" alt="图片附件" /><div class="attachment-info"><strong>${upload.file.name}</strong><span>${fileSize}</span></div><button class="attachment-remove" type="button">×</button>`
-    : `<div class="attachment-file-icon">文</div><div class="attachment-info"><strong>${upload.file.name}</strong><span>${fileSize}</span></div><button class="attachment-remove" type="button">×</button>`;
+    ? `<img src="${upload.previewUrl}" alt="图片附件" /><div class="attachment-info"><strong>${upload.file.name}</strong><span>${fileSize}</span></div><button data-sq-icon="close" data-sq-tip class="attachment-remove" type="button" aria-label="移除附件"></button>`
+    : `<div class="attachment-file-icon">文</div><div class="attachment-info"><strong>${upload.file.name}</strong><span>${fileSize}</span></div><button data-sq-icon="close" data-sq-tip class="attachment-remove" type="button" aria-label="移除附件"></button>`;
 
   chip.querySelector(".attachment-remove").addEventListener("click", () => {
     chip.remove();
@@ -1185,7 +1185,8 @@ function renderReferencePreview() {
     chip.innerHTML = `<span class="reference-chip-type${typeClass}">${typeText}</span><strong>${escapeHtml(item.name)}</strong>`;
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.textContent = "×";
+    remove.dataset.sqIcon = "close";
+    remove.dataset.sqTip = "";
     remove.setAttribute("aria-label", `移除引用“${item.name}”`);
     remove.addEventListener("click", () => removeSelectedReference(item.key));
     chip.appendChild(remove);
@@ -1245,7 +1246,8 @@ function createSkillTag(skill) {
   const remove = document.createElement("button");
   remove.type = "button";
   remove.className = "composer-skill-remove";
-  remove.textContent = "×";
+  remove.dataset.sqIcon = "close";
+  remove.dataset.sqTip = "";
   remove.setAttribute("aria-label", `取消技能“${skill.name}”`);
   remove.addEventListener("click", clearSelectedSkill);
   tag.appendChild(remove);
@@ -3551,7 +3553,6 @@ function syncComposerSendButton() {
   sendBtn.disabled = hasPendingQueryConfirmation() || replayingHistory || (!isStopping && !hasContent);
   const label = isStopping ? "停止生成" : "发送";
   sendBtn.setAttribute("aria-label", label);
-  sendBtn.title = label;
 }
 
 function updateSendButton() {
@@ -6639,7 +6640,7 @@ function openSave(type, options = {}) {
   const otherMode = document.getElementById("saveModeOther");
   const reportMode = document.getElementById("saveModeReport");
   const saveConfirmButton = document.getElementById("saveConfirmButton");
-  if (saveConfirmButton) saveConfirmButton.textContent = "确认添加";
+  if (saveConfirmButton) { saveConfirmButton.dataset.sqIcon = "add"; saveConfirmButton.textContent = "确认添加"; }
   if (type === "dashboard" || type === "board") {
     const isBoardSave = type === "board";
     const assetLabel = currentDashboardAssetType === "table" ? "表格" : "图表";
@@ -6653,7 +6654,10 @@ function openSave(type, options = {}) {
     document.querySelector("#saveModeDashboard .field:nth-child(2) > label").textContent = isBoardSave ? "我的看板目录" : "保存目录";
     document.getElementById("saveDirText").textContent = isBoardSave ? "销售经营" : (DashboardAssets.flatten().find((node) => node.id === "n1-1")?.path || DashboardAssets.flatten()[0]?.path || "");
     document.getElementById("saveDirText").dataset.directoryId = isBoardSave ? "" : (DashboardAssets.flatten().find((node) => node.id === "n1-1")?.id || DashboardAssets.flatten()[0]?.id || "");
-    if (saveConfirmButton) saveConfirmButton.textContent = isBoardSave ? "确认保存" : "确认添加";
+    if (saveConfirmButton) {
+      saveConfirmButton.dataset.sqIcon = isBoardSave ? "save" : "add";
+      saveConfirmButton.textContent = isBoardSave ? "确认保存" : "确认添加";
+    }
     renderDirTree();
     return;
   }

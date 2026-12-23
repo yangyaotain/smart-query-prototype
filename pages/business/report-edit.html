@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>编辑报告 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/business.css" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/asset-save.css?v=20261218" />
   <style>
     /* ============================================================
@@ -1805,6 +1805,7 @@
       to { transform: rotate(360deg); }
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body class="report-edit-page">
   <header class="topbar">
@@ -1817,8 +1818,8 @@
       <button class="menu-item" onclick="goTo('scheduled-tasks.html')">定时任务</button>
     </nav>
     <div class="top-actions">
-      <button class="primary-btn" type="button" id="btnSaveReport"><span aria-hidden="true">✓</span><span>保存</span></button>
-      <button class="ghost-btn" type="button" onclick="returnToReport()"><span aria-hidden="true">←</span><span>返回报告</span></button>
+      <button data-sq-icon="save" class="primary-btn" type="button" id="btnSaveReport">保存</button>
+      <button data-sq-icon="back" class="ghost-btn" type="button" onclick="returnToReport()">返回报告</button>
     </div>
   </header>
 
@@ -1878,21 +1879,21 @@
 
         <!-- 加粗 / 斜体 / 下划线 / 删除线 -->
         <div class="tb-group">
-          <button type="button" data-cmd="bold" title="加粗 (Ctrl+B)"><strong>B</strong></button>
-          <button type="button" data-cmd="italic" title="斜体 (Ctrl+I)"><em>I</em></button>
-          <button type="button" data-cmd="underline" title="下划线 (Ctrl+U)"><span style="text-decoration:underline;">U</span></button>
-          <button type="button" data-cmd="strikeThrough" title="删除线"><span style="text-decoration:line-through;">S</span></button>
+          <button type="button" data-cmd="bold" data-sq-tip aria-label="加粗 (Ctrl+B)"><strong>B</strong></button>
+          <button type="button" data-cmd="italic" data-sq-tip aria-label="斜体 (Ctrl+I)"><em>I</em></button>
+          <button type="button" data-cmd="underline" data-sq-tip aria-label="下划线 (Ctrl+U)"><span style="text-decoration:underline;">U</span></button>
+          <button type="button" data-cmd="strikeThrough" data-sq-tip aria-label="删除线"><span style="text-decoration:line-through;">S</span></button>
         </div>
         <span class="tb-divider"></span>
 
         <!-- 字体颜色 / 背景高亮 -->
         <div class="tb-group">
-          <button type="button" class="tb-color-btn" data-popover="fore" title="字体颜色">
+          <button type="button" class="tb-color-btn" data-popover="fore" data-sq-tip aria-label="字体颜色">
             <svg viewBox="0 0 24 24"><path d="M5 19h14"/><path d="M7 16l5-12 5 12"/><path d="M9 12h6"/></svg>
             <i class="tb-color-bar" id="foreColorBar" style="background:#ef4444;"></i>
             <svg class="caret" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>
           </button>
-          <button type="button" class="tb-color-btn" data-popover="back" title="背景色 / 高亮">
+          <button type="button" class="tb-color-btn" data-popover="back" data-sq-tip aria-label="背景色 / 高亮">
             <svg viewBox="0 0 24 24"><path d="M9 11L4 16v4h4l5-5"/><path d="M9 11l4-4 5 5-4 4z"/><path d="M14 6l3-3 4 4-3 3"/></svg>
             <i class="tb-color-bar" id="backColorBar" style="background:#fef3c7;"></i>
             <svg class="caret" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>
@@ -1902,13 +1903,13 @@
 
         <!-- 列表：有序 / 无序 / 待办 -->
         <div class="tb-group">
-          <button type="button" data-cmd="insertUnorderedList" title="无序列表">
+          <button type="button" data-cmd="insertUnorderedList" data-sq-tip aria-label="无序列表">
             <svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="1.4" fill="currentColor"/><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="5" cy="18" r="1.4" fill="currentColor"/><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/></svg>
           </button>
-          <button type="button" data-cmd="insertOrderedList" title="有序列表">
+          <button type="button" data-cmd="insertOrderedList" data-sq-tip aria-label="有序列表">
             <svg viewBox="0 0 24 24"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M3.5 5h2v3"/><path d="M3.5 11.5h2L3.5 14h2"/><path d="M3.5 17.5h2v1.2H4v.6h1.5V21h-2"/></svg>
           </button>
-          <button type="button" data-action="todoList" title="待办列表">
+          <button type="button" data-action="todoList" data-sq-tip aria-label="待办列表">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="6" rx="1.2"/><path d="M5 7l1.5 1.5L8 6.8"/><rect x="3" y="14" width="6" height="6" rx="1.2"/><path d="M12 7h9"/><path d="M12 17h9"/></svg>
           </button>
         </div>
@@ -1916,16 +1917,16 @@
 
         <!-- 对齐：左 / 中 / 右 / 两端 -->
         <div class="tb-group">
-          <button type="button" data-cmd="justifyLeft" title="左对齐">
+          <button type="button" data-cmd="justifyLeft" data-sq-tip aria-label="左对齐">
             <svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h14"/></svg>
           </button>
-          <button type="button" data-cmd="justifyCenter" title="居中对齐">
+          <button type="button" data-cmd="justifyCenter" data-sq-tip aria-label="居中对齐">
             <svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M7 12h10"/><path d="M5 18h14"/></svg>
           </button>
-          <button type="button" data-cmd="justifyRight" title="右对齐">
+          <button type="button" data-cmd="justifyRight" data-sq-tip aria-label="右对齐">
             <svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M10 12h10"/><path d="M6 18h14"/></svg>
           </button>
-          <button type="button" data-cmd="justifyFull" title="两端对齐">
+          <button type="button" data-cmd="justifyFull" data-sq-tip aria-label="两端对齐">
             <svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
           </button>
         </div>
@@ -1933,13 +1934,13 @@
 
         <!-- 缩进 / 行间距 -->
         <div class="tb-group">
-          <button type="button" data-cmd="outdent" title="减少缩进">
+          <button type="button" data-cmd="outdent" data-sq-tip aria-label="减少缩进">
             <svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M11 12H20"/><path d="M4 18h16"/><path d="M8 9l-3 3 3 3"/></svg>
           </button>
-          <button type="button" data-cmd="indent" title="增加缩进">
+          <button type="button" data-cmd="indent" data-sq-tip aria-label="增加缩进">
             <svg viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h9"/><path d="M4 18h16"/><path d="M16 9l3 3-3 3"/></svg>
           </button>
-          <button type="button" class="with-caret" data-popover="lineHeight" title="行间距">
+          <button type="button" class="with-caret" data-popover="lineHeight" data-sq-tip aria-label="行间距">
             <svg viewBox="0 0 24 24"><path d="M3 5l3-3 3 3"/><path d="M6 2v20"/><path d="M3 19l3 3 3-3"/><path d="M12 6h9"/><path d="M12 12h9"/><path d="M12 18h9"/></svg>
             <svg class="caret" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>
           </button>
@@ -1948,13 +1949,13 @@
 
         <!-- 引用 / 代码块 / 分割线 -->
         <div class="tb-group">
-          <button type="button" data-cmd="formatBlock" data-arg="BLOCKQUOTE" title="引用">
+          <button type="button" data-cmd="formatBlock" data-arg="BLOCKQUOTE" data-sq-tip aria-label="引用">
             <svg viewBox="0 0 24 24"><path d="M7 7h4v4H7v3a3 3 0 0 0 3 3"/><path d="M14 7h4v4h-4v3a3 3 0 0 0 3 3"/></svg>
           </button>
-          <button type="button" data-action="codeBlock" title="代码块">
+          <button type="button" data-action="codeBlock" data-sq-tip aria-label="代码块">
             <svg viewBox="0 0 24 24"><path d="M9 8l-4 4 4 4"/><path d="M15 8l4 4-4 4"/></svg>
           </button>
-          <button type="button" data-action="hr" title="分割线">
+          <button type="button" data-action="hr" data-sq-tip aria-label="分割线">
             <svg viewBox="0 0 24 24"><path d="M3 12h18"/><path d="M5 8h14"/><path d="M5 16h14"/></svg>
           </button>
         </div>
@@ -1962,13 +1963,13 @@
 
         <!-- 插入：链接 / 图片 / 表格 -->
         <div class="tb-group">
-          <button type="button" data-action="link" title="超链接">
+          <button type="button" data-action="link" data-sq-tip aria-label="超链接">
             <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
           </button>
-          <button type="button" data-action="image" title="插入图片">
+          <button type="button" data-action="image" data-sq-tip aria-label="插入图片">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M21 17l-5-5-7 7"/></svg>
           </button>
-          <button type="button" class="with-caret" data-popover="table" title="插入表格">
+          <button type="button" class="with-caret" data-popover="table" data-sq-tip aria-label="插入表格">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M3 16h18"/><path d="M9 4v16"/><path d="M15 4v16"/></svg>
             <svg class="caret" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>
           </button>
@@ -1977,16 +1978,16 @@
 
         <!-- 清除格式 / 撤销 / 重做 -->
         <div class="tb-group">
-          <button type="button" data-action="clearFormat" title="清除格式">
+          <button type="button" data-action="clearFormat" data-sq-tip aria-label="清除格式">
             <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 5h6"/><path d="M11 5l-2 14"/><path d="M14 12l6 6"/><path d="M20 12l-6 6"/></svg>
           </button>
-          <button type="button" data-cmd="undo" title="撤销 (Ctrl+Z)">
+          <button type="button" data-cmd="undo" data-sq-tip aria-label="撤销 (Ctrl+Z)">
             <svg viewBox="0 0 24 24"><path d="M3 7h11a6 6 0 0 1 0 12h-3"/><path d="M7 3 3 7l4 4"/></svg>
           </button>
-          <button type="button" data-cmd="redo" title="重做 (Ctrl+Y)">
+          <button type="button" data-cmd="redo" data-sq-tip aria-label="重做 (Ctrl+Y)">
             <svg viewBox="0 0 24 24"><path d="M21 7H10a6 6 0 0 0 0 12h3"/><path d="M17 3l4 4-4 4"/></svg>
           </button>
-          <button type="button" data-action="find" title="查找 (Ctrl+F)">
+          <button type="button" data-action="find" data-sq-tip aria-label="查找 (Ctrl+F)">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>
           </button>
         </div>
@@ -2013,11 +2014,11 @@
         <article class="report-page" id="reportArticle" contenteditable="true" spellcheck="false"></article>
       </div>
       <div class="report-edit-zoom-toolbar" id="editZoomToolbar" aria-label="编辑器缩放工具条">
-        <button type="button" id="editZoomOut" title="缩小" aria-label="缩小">
+        <button type="button" id="editZoomOut" data-sq-tip aria-label="缩小">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg>
         </button>
         <input type="range" id="editZoomRange" min="60" max="160" step="10" value="100" aria-label="缩放比例" />
-        <button type="button" id="editZoomIn" title="放大" aria-label="放大">
+        <button type="button" id="editZoomIn" data-sq-tip aria-label="放大">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
         </button>
         <button class="report-edit-zoom-value" type="button" id="editZoomReset" title="恢复 100%" aria-label="恢复 100%">
@@ -2035,9 +2036,9 @@
   <div class="editor-find-bar hidden" id="editorFindBar">
     <input type="text" id="findInput" placeholder="查找内容…" />
     <span class="count" id="findCount">0/0</span>
-    <button type="button" id="findPrev" title="上一个">↑</button>
-    <button type="button" id="findNext" title="下一个">↓</button>
-    <button type="button" id="findClose" title="关闭">×</button>
+    <button data-sq-icon="up" data-sq-tip type="button" id="findPrev" aria-label="上一个"></button>
+    <button data-sq-icon="down" data-sq-tip type="button" id="findNext" aria-label="下一个"></button>
+    <button data-sq-icon="close" data-sq-tip type="button" id="findClose" aria-label="关闭"></button>
   </div>
 
   <!-- =================== 插入仪表盘 弹窗 =================== -->
@@ -2048,7 +2049,7 @@
         <h3>插入仪表盘</h3>
         <p>从我的仪表盘选择一个或多个图表插入到当前报告位置</p>
       </div>
-      <button class="close" data-act="cancel">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="db-pick-toolbar">
@@ -2067,8 +2068,8 @@
     </div>
     <div class="modal-foot">
       <span class="db-pick-count">已选 <strong id="pickedCount">0</strong> 个</span>
-      <button class="ghost-btn" data-act="cancel">取消</button>
-      <button class="primary-btn" data-act="ok" id="pickConfirmBtn" disabled>确定插入</button>
+      <button data-sq-icon="close" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="check" class="primary-btn" data-act="ok" id="pickConfirmBtn" disabled>确定插入</button>
     </div>
   </section>
 
@@ -2079,31 +2080,31 @@
       <span id="aiWriteMenuTip">已选择 0 字 · 选择文本后可使用</span>
     </div>
     <button type="button" data-act="rewrite">
-      <span class="ico">✎</span>
+      <span class="ico" data-sq-icon="edit" aria-hidden="true"></span>
       <span class="text"><strong>改写</strong><em>保留原意，换种表达</em></span>
     </button>
     <button type="button" data-act="expand">
-      <span class="ico">↔</span>
+      <span class="ico" data-sq-icon="expand" aria-hidden="true"></span>
       <span class="text"><strong>扩写</strong><em>根据原文，拓展内容</em></span>
     </button>
     <button type="button" data-act="imitate">
-      <span class="ico">≈</span>
+      <span class="ico" data-sq-icon="copy" aria-hidden="true"></span>
       <span class="text"><strong>仿写</strong><em>参考借鉴，融入创意</em></span>
     </button>
     <button type="button" data-act="polish">
-      <span class="ico">✨</span>
+      <span class="ico" data-sq-icon="spark" aria-hidden="true"></span>
       <span class="text"><strong>润色</strong><em>优化表达，提升质感</em></span>
     </button>
     <button type="button" data-act="shrink">
-      <span class="ico">⇲</span>
+      <span class="ico" data-sq-icon="shrink" aria-hidden="true"></span>
       <span class="text"><strong>缩写</strong><em>精简内容，提炼精髓</em></span>
     </button>
     <button type="button" data-act="continue">
-      <span class="ico">»</span>
+      <span class="ico" data-sq-icon="next" aria-hidden="true"></span>
       <span class="text"><strong>续写</strong><em>增加文本，延续创作</em></span>
     </button>
     <button type="button" data-act="deep">
-      <span class="ico">⚡</span>
+      <span class="ico" data-sq-icon="spark" aria-hidden="true"></span>
       <span class="text"><strong>深度写作</strong><em>结合素材，整体梳理撰写</em></span>
     </button>
   </div>
@@ -2141,13 +2142,13 @@
         <em id="aiChatSubtitle">为「二季度销售复盘报告」提供 AI 写作能力</em>
       </div>
       <div class="ai-chat-actions">
-        <button type="button" id="aiChatMin" title="最小化" aria-label="最小化">
+        <button type="button" id="aiChatMin" data-sq-tip aria-label="最小化">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18h14"></path></svg>
         </button>
-        <button type="button" id="aiChatMax" title="最大化" aria-label="最大化">
+        <button type="button" id="aiChatMax" data-sq-tip aria-label="最大化">
           <svg id="aiChatMaxIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>
         </button>
-        <button type="button" id="aiChatClose" class="danger" title="关闭" aria-label="关闭">
+        <button type="button" id="aiChatClose" class="danger" data-sq-tip aria-label="关闭">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M6 18L18 6"></path></svg>
         </button>
       </div>
@@ -2207,7 +2208,7 @@
       <div class="tc-head">
         <span class="badge" id="tcBadge">改写</span>
         <span>已选中文本：</span>
-        <button type="button" class="clear" id="tcClear" aria-label="清除">×</button>
+        <button data-sq-icon="close" data-sq-tip type="button" class="clear" id="tcClear" aria-label="清除"></button>
       </div>
       <div class="tc-body" id="tcBody"></div>
     </div>
@@ -2221,17 +2222,11 @@
             <textarea id="aiChatInput" placeholder="向 AI 编辑助手提问，或先在报告中选中文字、右键发起 AI 写作"></textarea>
           </div>
           <div class="input-tools">
-            <button type="button" id="aiUploadImageBtn" title="上传图片">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5C4 5.1 5.1 4 6.5 4h11C18.9 4 20 5.1 20 6.5v11c0 1.4-1.1 2.5-2.5 2.5h-11C5.1 20 4 18.9 4 17.5v-11Z"/><path d="M7 16l3.2-3.3 2.2 2.2 2.5-3.1L18 16H7Z"/><path d="M8.5 8.8h.01"/></svg>
-              图片
-            </button>
-            <button type="button" id="aiUploadFileBtn" title="上传附件">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12.8l5.7-5.7a3 3 0 0 1 4.2 4.2l-7.1 7.1a5 5 0 0 1-7.1-7.1l7.4-7.4"/></svg>
-              附件
-            </button>
+            <button data-sq-icon="image" type="button" id="aiUploadImageBtn" title="上传图片">图片</button>
+            <button data-sq-icon="file" type="button" id="aiUploadFileBtn" title="上传附件">附件</button>
           </div>
         </div>
-        <button id="aiChatSendBtn" class="send-btn" type="button" aria-label="发送">
+        <button data-sq-tip id="aiChatSendBtn" class="send-btn" type="button" aria-label="发送">
           <svg class="send-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4.5 19.2L20.2 4.8M20.2 4.8L14.8 20.4L11.4 13.1L4.5 9.8L20.2 4.8Z" />
           </svg>
@@ -2240,12 +2235,12 @@
       <input id="aiImageUploadInput" type="file" accept="image/*" hidden multiple />
       <input id="aiFileUploadInput" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.md,.json" hidden multiple />
       <div class="ai-chip-row">
-        <button type="button" data-act="rewrite">改写</button>
-        <button type="button" data-act="expand">扩写</button>
-        <button type="button" data-act="polish">润色</button>
-        <button type="button" data-act="shrink">缩写</button>
-        <button type="button" data-act="continue">续写</button>
-        <button type="button" data-act="deep">深度写作</button>
+        <button data-sq-icon="edit" type="button" data-act="rewrite">改写</button>
+        <button data-sq-icon="expand" type="button" data-act="expand">扩写</button>
+        <button data-sq-icon="spark" type="button" data-act="polish">润色</button>
+        <button data-sq-icon="shrink" type="button" data-act="shrink">缩写</button>
+        <button data-sq-icon="next" type="button" data-act="continue">续写</button>
+        <button data-sq-icon="spark" type="button" data-act="deep">深度写作</button>
       </div>
     </div>
   </aside>
@@ -2254,15 +2249,15 @@
     <span class="status-ring"></span>
     <strong id="aiInlineStatusTitle">正在生成...</strong>
     <span id="aiInlineStatusDesc">AI 正在理解选区并组织候选内容</span>
-    <button type="button" id="aiInlineStopBtn">停止 Esc</button>
+    <button data-sq-icon="stop" type="button" id="aiInlineStopBtn">停止 Esc</button>
   </div>
 
   <script src="../../assets/js/echarts.min.js"></script>
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
   <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
   <script src="../../assets/js/report-excel-data.js?v=20261218"></script>
   <script src="../../assets/js/report-defaults.js?v=20261218"></script>
-  <script src="../../assets/js/asset-save.js?v=20261218"></script>
+  <script src="../../assets/js/asset-save.js?v=20261223-actions"></script>
   <script src="../../assets/js/report-chart.js"></script>
   <script src="../../assets/js/report-reference.js?v=20261218"></script>
   <script>
@@ -2716,7 +2711,7 @@
             '</div>' +
             '<div class="color-actions">' +
               '<input type="color" id="popColorPicker" value="' + window.getSmartQueryThemeColors().primary + '" />' +
-              '<button type="button" data-act="apply-pick">应用自定义</button>' +
+              '<button data-sq-icon="check" type="button" data-act="apply-pick">应用自定义</button>' +
             '</div>'
           );
         }
@@ -3135,6 +3130,8 @@
       function closeChat() {
         pane.classList.add('hidden');
         pane.classList.remove('minimized', 'maximized');
+        minBtn.setAttribute('aria-label', '最小化');
+        maxBtn.setAttribute('aria-label', '最大化');
         pane.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('ai-assistant-open');
         pane.style.left = pane.style.top = pane.style.right = pane.style.bottom = '';
@@ -3146,10 +3143,15 @@
       function toggleMinimize() {
         if (pane.classList.contains('maximized')) pane.classList.remove('maximized');
         pane.classList.toggle('minimized');
+        minBtn.setAttribute('aria-label', pane.classList.contains('minimized') ? '还原' : '最小化');
+        maxBtn.setAttribute('aria-label', '最大化');
+        maxIcon.innerHTML = '<rect x="4" y="4" width="16" height="16" rx="2"></rect>';
       }
       function toggleMaximize() {
         if (pane.classList.contains('minimized')) pane.classList.remove('minimized');
         pane.classList.toggle('maximized');
+        minBtn.setAttribute('aria-label', '最小化');
+        maxBtn.setAttribute('aria-label', pane.classList.contains('maximized') ? '还原' : '最大化');
         if (pane.classList.contains('maximized')) {
           maxIcon.innerHTML = '<rect x="6" y="6" width="9" height="9" rx="1.5"></rect><path d="M9 6V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2"></path>';
         } else {
@@ -3373,7 +3375,7 @@
             '<button class="answer-action-btn" type="button" data-tip="不喜欢" data-vote="dislike" aria-label="不喜欢">' +
               '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"/></svg>' +
             '</button>' +
-            '<button class="answer-action-btn" type="button" data-act="apply" aria-label="替换到正文" title="替换到正文">' +
+            '<button class="answer-action-btn" type="button" data-act="apply" aria-label="替换到正文" data-sq-tip>' +
               '<svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>' +
             '</button>' +
           '</div>';
@@ -3526,9 +3528,9 @@
           '</div>' +
           '<div class="ai-candidate-body"></div>' +
           '<div class="ai-candidate-actions">' +
-            '<button type="button" data-ai-candidate-action="regenerate"><span class="btn-ico">↻</span>重新生成</button>' +
-            '<button type="button" class="danger" data-ai-candidate-action="discard"><span class="btn-ico">×</span>弃用</button>' +
-            '<button type="button" class="primary" data-ai-candidate-action="accept"><span class="btn-ico">✓</span>采纳</button>' +
+            '<button data-sq-icon="refresh" type="button" data-ai-candidate-action="regenerate">重新生成</button>' +
+            '<button data-sq-icon="close" type="button" class="danger" data-ai-candidate-action="discard">弃用</button>' +
+            '<button data-sq-icon="check" type="button" class="primary" data-ai-candidate-action="accept">采纳</button>' +
           '</div>';
         card.querySelector('.ai-candidate-body').textContent = generated;
 
@@ -3793,13 +3795,13 @@
             chip.innerHTML =
               '<img src="' + a.previewUrl + '" alt="图片附件" />' +
               '<div class="attachment-info"><strong title="' + escapeAttrJS(a.file.name) + '">' + escapeHTMLJS(a.file.name) + '</strong><span>' + sizeText + '</span></div>' +
-              '<button class="attachment-remove" type="button" aria-label="移除">×</button>';
+              '<button data-sq-icon="close" data-sq-tip class="attachment-remove" type="button" aria-label="移除"></button>';
           } else {
             const ext = (a.file.name.split('.').pop() || '').toUpperCase().slice(0, 3) || '文';
             chip.innerHTML =
               '<div class="attachment-file-icon">' + escapeHTMLJS(ext) + '</div>' +
               '<div class="attachment-info"><strong title="' + escapeAttrJS(a.file.name) + '">' + escapeHTMLJS(a.file.name) + '</strong><span>' + sizeText + '</span></div>' +
-              '<button class="attachment-remove" type="button" aria-label="移除">×</button>';
+              '<button data-sq-icon="close" data-sq-tip class="attachment-remove" type="button" aria-label="移除"></button>';
           }
           chip.querySelector('.attachment-remove').addEventListener('click', () => removeAIAttachment(a.id));
           aiAttachmentPreview.appendChild(chip);
@@ -4100,14 +4102,14 @@
         const show = new Set([1, totalPages, cur - 1, cur, cur + 1]);
         const validPages = Array.from(show).filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
         let html = '';
-        html += '<button type="button" class="page-btn" data-page="' + (cur - 1) + '"' + (cur === 1 ? ' disabled' : '') + '>‹</button>';
+        html += '<button data-sq-icon="prev" data-sq-tip type="button" class="page-btn" data-page="' + (cur - 1) + '"' + (cur === 1 ? ' disabled' : '') + ' aria-label="上一页"></button>';
         let prev = 0;
         validPages.forEach((p) => {
           if (p - prev > 1) html += '<span class="page-ellipsis">…</span>';
           html += '<button type="button" class="page-btn' + (p === cur ? ' active' : '') + '" data-page="' + p + '">' + p + '</button>';
           prev = p;
         });
-        html += '<button type="button" class="page-btn" data-page="' + (cur + 1) + '"' + (cur === totalPages ? ' disabled' : '') + '>›</button>';
+        html += '<button data-sq-icon="next" data-sq-tip type="button" class="page-btn" data-page="' + (cur + 1) + '"' + (cur === totalPages ? ' disabled' : '') + ' aria-label="下一页"></button>';
         html += '<span class="page-info">共 ' + total + ' 条 · ' + cur + '/' + totalPages + ' 页</span>';
         dbPagination.innerHTML = html;
       }

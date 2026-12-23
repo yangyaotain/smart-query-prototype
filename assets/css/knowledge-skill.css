@@ -142,24 +142,24 @@
 
 .ks-table-wrap {
   min-height: 330px;
-  overflow-x: hidden;
+  overflow-x: auto;
 }
 
 .ks-table {
   width: 100%;
-  min-width: 0;
+  min-width: 1320px;
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 12.5px;
 }
 
-.ks-col-skill { width: 18%; }
-.ks-col-category { width: 7%; }
-.ks-col-theme { width: 13%; }
+.ks-col-skill { width: auto; }
+.ks-col-category { width: 96px; }
+.ks-col-theme { width: 14%; }
 .ks-col-progress { width: 15%; }
-.ks-col-status { width: 10%; }
-.ks-col-updated { width: 9%; }
-.ks-col-actions { width: 28%; }
+.ks-col-status { width: 96px; }
+.ks-col-updated { width: 120px; }
+.ks-col-actions { width: 420px; }
 
 .ks-table th,
 .ks-table td {

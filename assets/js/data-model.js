@@ -1607,6 +1607,8 @@
   }
 
   function openImportModal() {
+    var okBtn = document.getElementById('dmiOkBtn');
+    if (okBtn) { okBtn.dataset.sqIcon = 'check'; okBtn.textContent = '确定'; }
     importState.file = null;
     importState.importing = false;
     var input = document.getElementById('dmiFileInput');
@@ -1641,7 +1643,7 @@
       prog.classList.remove('hidden', 'is-success', 'is-error');
     }
     if (label) label.textContent = '正在解析文件…';
-    if (okBtn) { okBtn.disabled = true; okBtn.textContent = '导入中…'; }
+    if (okBtn) { okBtn.disabled = true; okBtn.dataset.sqIcon = 'loading'; okBtn.textContent = '导入中…'; }
     if (cancelBtn) cancelBtn.disabled = true;
 
     var current = 0;
@@ -1701,6 +1703,7 @@
     importState.importing = false;
     if (okBtn) {
       okBtn.disabled = false;
+      okBtn.dataset.sqIcon = success ? 'check' : 'refresh';
       okBtn.textContent = success ? '完成' : '重试';
     }
     if (cancelBtn) cancelBtn.disabled = false;
@@ -1803,14 +1806,16 @@
   window.__DM.bindImportModal = bindImportModal;
 
   // ===================================================================
-  // 5d) 通用确认弹窗 + Delete 键删除（表 / 连线）
+  // 5d) 通用确认弹窗 + Delete 键移除表或解除表关联
   // ===================================================================
   function showDmConfirm(opts) {
     var o = Object.assign({
-      title: '删除确认',
-      subtitle: '删除后将无法恢复（仅原型示例数据）。',
-      message: '确定要删除该项吗？',
-      okText: '确认删除',
+      title: '操作确认',
+      subtitle: '',
+      message: '确定执行此操作吗？',
+      okText: '确认',
+      icon: 'check',
+      tone: '',
       cancelText: '取消'
     }, opts || {});
     var mask = document.getElementById('dmConfirmMask');
@@ -1828,9 +1833,9 @@
     var cancelBtn = modal.querySelector('.modal-foot [data-act="cancel"]');
     var closeBtn = modal.querySelector('.modal-head [data-act="cancel"]');
     if (okBtn) {
-      okBtn.classList.toggle('dm-confirm-danger', o.danger !== false);
       okBtn.textContent = o.okText;
-      if (o.danger === false) okBtn.insertAdjacentHTML('afterbegin', analysisIcons.check);
+      okBtn.dataset.sqIcon = o.icon;
+      okBtn.dataset.sqTone = o.tone;
     }
     if (cancelBtn) cancelBtn.textContent = o.cancelText;
 
@@ -1838,7 +1843,6 @@
     modal.classList.remove('hidden');
     var previousFocus = document.activeElement;
     if (o.danger === false && cancelBtn) {
-      cancelBtn.insertAdjacentHTML('afterbegin', analysisIcons.cancel);
       cancelBtn.focus();
     }
 
@@ -1865,7 +1869,7 @@
   }
   window.__DM.showDmConfirm = showDmConfirm;
 
-  function deleteSelectedTable() {
+  function removeSelectedTable() {
     var DM = window.__DM;
     var found = DM.findSource(DM.activeSourceId);
     if (!found || !DM.selection || DM.selection.type !== 'table') return;
@@ -1882,6 +1886,7 @@
 
     showDmConfirm({
       title: '从画布移除表',
+      okText: '从画布移除', icon: 'moveOut', tone: 'warning', danger: false,
       subtitle: subtitle,
       message: '确定要把表「<strong style="color:var(--heading);">' + DM.escapeHTML(table.alias || table.name) + '</strong>」从画布上移除吗？',
       onConfirm: function () {
@@ -1899,7 +1904,7 @@
     });
   }
 
-  function deleteSelectedEdge() {
+  function unlinkSelectedTables() {
     var DM = window.__DM;
     var found = DM.findSource(DM.activeSourceId);
     if (!found || !DM.selection || DM.selection.type !== 'edge') return;
@@ -1908,15 +1913,16 @@
     if (!rel) return;
 
     showDmConfirm({
-      title: '删除关联关系',
-      subtitle: '删除后该连线消失，两端表仍保留在画布上。',
-      message: '确定删除「<strong style="color:var(--heading);">' + DM.escapeHTML(rel.from) + '</strong>」与「<strong style="color:var(--heading);">' + DM.escapeHTML(rel.to) + '</strong>」之间的关联关系吗？',
+      title: '解除表关联',
+      okText: '解除关联', icon: 'unlink', tone: 'warning', danger: false,
+      subtitle: '解除后将移除该连线及其字段映射和连接配置，两张表仍保留在画布上。',
+      message: '确定解除「<strong style="color:var(--heading);">' + DM.escapeHTML(rel.from) + '</strong>」与「<strong style="color:var(--heading);">' + DM.escapeHTML(rel.to) + '</strong>」之间的关联吗？',
       onConfirm: function () {
         found.source.relations = (found.source.relations || []).filter(function (r) { return r.id !== edgeId; });
         DM.selection = null;
         if (DM.closeDrawer) DM.closeDrawer();
         renderTopology();
-        if (typeof showToast === 'function') showToast('已删除关联关系');
+        if (typeof showToast === 'function') showToast('已解除表关联');
       }
     });
   }
@@ -1924,7 +1930,7 @@
   window.__DM.bindDeleteKey = function () {
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
-      if (!analysisDrawer.classList.contains('hidden')) return;
+      if (!analysisDrawer.classList.contains('hidden') || !document.getElementById('dmConfirmModal').classList.contains('hidden')) return;
       var tag = (e.target && e.target.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.target && e.target.isContentEditable) return;
@@ -1932,8 +1938,8 @@
       var DM = window.__DM;
       if (!DM.selection) return;
       e.preventDefault();
-      if (DM.selection.type === 'table') deleteSelectedTable();
-      else if (DM.selection.type === 'edge') deleteSelectedEdge();
+      if (DM.selection.type === 'table') removeSelectedTable();
+      else if (DM.selection.type === 'edge') unlinkSelectedTables();
     });
   };
 
@@ -2059,12 +2065,6 @@
     new: { text: '新增', style: 'status-blue' },
     modify: { text: '推荐修改', style: 'status-warn' }
   };
-  var analysisIcons = {
-    check: '<svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> ',
-    cancel: '<svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg> ',
-    add: '<svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> ',
-    edit: '<svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4M4 20l4-1L20 7l-4-4L4 15z"/></svg> '
-  };
 
   function analysisElement(id) {
     return document.getElementById(id);
@@ -2181,8 +2181,8 @@
     var action = '—';
     if (row.status !== 'existing') {
       var modify = row.status === 'modify';
-      action = '<button type="button" class="ghost-btn" data-analysis-row="' + index + '">'
-        + (modify ? analysisIcons.edit + '应用修改' : analysisIcons.add + '应用') + '</button>';
+      action = '<button type="button" class="sq-row-action" data-sq-icon="check" data-analysis-row="' + index + '">'
+        + (modify ? '应用修改' : '应用') + '</button>';
     }
     return '<tr><td>' + label(candidate.fromTable, tablePattern) + '<span class="dm-analysis-direction" aria-hidden="true">↓</span>'
       + label(candidate.toTable, tablePattern) + '</td><td>' + label(candidate.fromField, fieldPattern)
@@ -2984,8 +2984,7 @@
         +     '</select>'
         +   '</td>'
         +   '<td class="col-act">'
-        +     '<button type="button" class="dmd-row-del" data-role="del-mapping" data-row-idx="' + idx + '" title="删除该字段映射">'
-        +       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>'
+        +     '<button type="button" class="dmd-row-del" data-role="del-mapping" data-row-idx="' + idx + '" data-sq-icon="remove" data-sq-tip aria-label="移除字段映射">'
         +     '</button>'
         +   '</td>'
         + '</tr>';
@@ -2998,17 +2997,15 @@
       +     '<thead><tr><th>左表字段（' + DM.escapeHTML(rel.from) + '）</th><th></th><th>右表字段（' + DM.escapeHTML(rel.to) + '）</th><th></th></tr></thead>'
       +     '<tbody data-role="map-body">' + mapRowsHtml + '</tbody>'
       +   '</table>'
-      +   '<button type="button" class="dmd-add-row" data-role="add-mapping">'
-      +     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'
+      +   '<button type="button" class="dmd-add-row" data-role="add-mapping" data-sq-icon="add">'
       +     '新增字段映射'
       +   '</button>'
       + '</div>';
 
     var footHtml = ''
       + '<div class="dmd-foot-bar">'
-      +   '<button type="button" class="dmd-danger-btn" data-role="del-rel">'
-      +     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
-      +     '删除关联关系'
+      +   '<button type="button" class="ghost-btn" data-role="del-rel" data-sq-icon="unlink">'
+      +     '解除关联'
       +   '</button>'
       + '</div>';
 
@@ -3018,7 +3015,7 @@
     bodyEl.setAttribute('data-edge-id', rel.id);
   }
 
-  // ---- 抽屉内（连线属性）的事件 —— 字段映射编辑、JOIN 切换、删除关联关系 ----
+  // ---- 抽屉内（连线属性）的事件 —— 字段映射编辑、JOIN 切换、解除关联 ----
   function bindEdgeDrawerEvents() {
     var bodyEl = document.getElementById('dmDrawerBody');
     if (!bodyEl) return;
@@ -3060,7 +3057,7 @@
         return;
       }
 
-      // 3) 删除字段映射
+      // 3) 移除字段映射
       var delMapBtn = e.target.closest && e.target.closest('[data-role="del-mapping"]');
       if (delMapBtn) {
         var idx = parseInt(delMapBtn.getAttribute('data-row-idx'), 10);
@@ -3079,18 +3076,9 @@
         return;
       }
 
-      // 4) 删除整条关联关系
+      // 4) 解除表关联
       var delRelBtn = e.target.closest && e.target.closest('[data-role="del-rel"]');
-      if (delRelBtn) {
-        var src = found.source;
-        src.relations = (src.relations || []).filter(function (r) { return r.id !== rel.id; });
-        DM.selection = null;
-        closeDrawer();
-        renderTopology();
-        if (typeof showToast === 'function') showToast('已删除关联关系');
-        return;
-      }
-
+      if (delRelBtn) unlinkSelectedTables();
     });
 
     bodyEl.addEventListener('change', function (e) {
@@ -3328,7 +3316,7 @@
     // ESC 关闭
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !e.defaultPrevented
-        && analysisDrawer.classList.contains('hidden')) closeDrawer();
+        && analysisDrawer.classList.contains('hidden') && document.getElementById('dmConfirmModal').classList.contains('hidden')) closeDrawer();
     });
   };
 

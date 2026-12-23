@@ -42,7 +42,7 @@
     dialog.innerHTML = `
       <div class="modal-head"><div><h3>${mode ? headings[mode] : "保存" + type}</h3>
         <p>${mode ? descriptions[mode] : "选择本次修改的保存方式"}</p></div>
-        <button type="button" class="close" aria-label="关闭">×</button></div>
+        <button data-sq-icon="close" data-sq-tip type="button" class="close" aria-label="关闭"></button></div>
       <div class="modal-body">
         <div class="board-save-context">
           <div><span>目标${type}</span><strong data-name></strong></div>
@@ -66,8 +66,8 @@
           </div>
         </div>
       </div>
-      <div class="modal-foot"><button type="button" class="ghost-btn">${icon("cancel")}取消</button>
-        <button type="button" class="primary-btn">${icon("save")}确认保存</button></div>`;
+      <div class="modal-foot"><button type="button" class="ghost-btn" data-sq-icon="close">取消</button>
+        <button type="button" class="primary-btn" data-sq-icon="save">确认保存</button></div>`;
     const get = selector => dialog.querySelector(selector);
     get("[data-name]").textContent = base.name;
     get("[data-summary]").textContent = summary;
@@ -156,14 +156,15 @@
     const group = document.createElement("div");
     group.className = "asset-split";
     button.before(group);
-    button.innerHTML = icon("save") + "<span>保存</span>";
+    button.dataset.sqIcon = "save";
+    button.innerHTML = "<span>保存</span>";
     group.append(button);
-    group.insertAdjacentHTML("beforeend", '<button type="button" class="primary-btn asset-toggle" aria-expanded="false" aria-label="更多保存方式">' + icon("down") + '</button>');
+    group.insertAdjacentHTML("beforeend", '<button type="button" class="primary-btn asset-toggle" data-sq-tip aria-expanded="false" aria-label="更多保存方式">' + icon("down") + '</button>');
     const toggle = group.lastElementChild;
     const menu = document.createElement("div");
     menu.className = "asset-save-menu hidden";
-    menu.innerHTML = '<button type="button" data-method="version">' + icon("version") + '保存为新版本</button>' +
-      '<button type="button" data-method="new">' + icon("new") + '另存为新' + label(base) + '</button>';
+    menu.innerHTML = '<button type="button" data-method="version" data-sq-icon="version">保存为新版本</button>' +
+      '<button type="button" data-method="new" data-sq-icon="copy">另存为新' + label(base) + '</button>';
     document.body.append(menu);
     function hide() {
       menu.classList.add("hidden");

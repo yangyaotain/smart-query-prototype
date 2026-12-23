@@ -6,9 +6,10 @@
   <title>指标沉淀 - 智能问数管理后台</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/admin.css" />
-  <link rel="stylesheet" href="../../assets/css/knowledge-indicator.css" />
+  <link rel="stylesheet" href="../../assets/css/knowledge-indicator.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/knowledge-example.css" />
-  <link rel="stylesheet" href="../../assets/css/operation-indicator.css" />
+  <link rel="stylesheet" href="../../assets/css/operation-indicator.css?v=20261223-actions" />
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
   <div class="admin-shell">
@@ -75,8 +76,8 @@
               </select>
             </div>
             <div class="oi-filter-actions">
-              <button type="button" class="ghost-btn" data-act="reset-filter">重置</button>
-              <button type="button" class="primary-btn" data-act="search">查询</button>
+              <button data-sq-icon="reset" type="button" class="ghost-btn" data-act="reset-filter">重置</button>
+              <button data-sq-icon="search" type="button" class="primary-btn" data-act="search">查询</button>
             </div>
           </div>
 
@@ -97,8 +98,8 @@
               </select>
             </div>
             <div class="oi-filter-actions">
-              <button type="button" class="ghost-btn" data-act="reset-filter">重置</button>
-              <button type="button" class="primary-btn" data-act="search">查询</button>
+              <button data-sq-icon="reset" type="button" class="ghost-btn" data-act="reset-filter">重置</button>
+              <button data-sq-icon="search" type="button" class="primary-btn" data-act="search">查询</button>
             </div>
           </div>
 
@@ -124,14 +125,14 @@
       </div>
       <div class="ki-drawer-head-actions">
         <span class="ki-mode-chip" id="oiDrawerChip">处理模式</span>
-        <button type="button" class="ki-drawer-close" data-act="close-drawer" aria-label="关闭">×</button>
+        <button data-sq-icon="close" data-sq-tip type="button" class="ki-drawer-close" data-act="close-drawer" aria-label="关闭"></button>
       </div>
     </header>
     <div class="ki-drawer-body" id="oiDrawerBody"></div>
     <footer class="ki-drawer-foot" id="oiDrawerFoot"></footer>
   </aside>
 
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
-  <script src="../../assets/js/operation-indicator.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/operation-indicator.js?v=20261223-row-actions"></script>
 </body>
 </html>

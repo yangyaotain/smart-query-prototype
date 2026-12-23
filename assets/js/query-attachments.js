@@ -64,8 +64,8 @@ window.QueryAttachments = (() => {
       const remove = document.createElement("button");
       remove.className = "attachment-remove";
       remove.type = "button";
-      remove.title = `移除 ${file.name}`;
-      remove.setAttribute("aria-label", remove.title);
+      remove.dataset.sqTip = "";
+      remove.setAttribute("aria-label", `移除 ${file.name}`);
       remove.innerHTML = closeIcon;
       remove.addEventListener("click", () => {
         pending.delete(file.id);

@@ -70,16 +70,6 @@
   transition: color .16s ease, background .16s ease, border-color .16s ease;
 }
 
-.sq-sql-action svg {
-  width: 13px;
-  height: 13px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .sq-sql-action:hover {
   color: #fff;
   background: rgba(var(--primary-rgb), .3);

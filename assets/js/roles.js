@@ -827,7 +827,7 @@
       '<div class="model-perm-search">',
       '<button type="button">全部</button>',
       '<input type="text" data-model-filter="' + kind + '" value="' + escapeHTML(modelView[kind + "Query"] || "") + '" />',
-      '<button type="button" class="model-search-btn" aria-label="查询">查</button>',
+      '<button data-sq-icon="search" data-sq-tip type="button" class="model-search-btn" aria-label="查询"></button>',
       '</div>',
       '<div class="model-perm-list model-perm-' + kind + '-list">' + content + '</div>',
       '</section>'
@@ -974,7 +974,7 @@
     return [
       '<div class="dimension-layout">',
       '<aside class="dimension-list-panel">',
-      '<div class="dimension-list-head"><div><h3>维度列表</h3><p>来自指标体系中的维度数据</p></div><button type="button" class="primary-btn" data-act="open-dim-add">新增</button></div>',
+      '<div class="dimension-list-head"><div><h3>维度列表</h3><p>来自指标体系中的维度数据</p></div><button data-sq-icon="add" type="button" class="primary-btn" data-act="open-dim-add">新增</button></div>',
       '<div class="dimension-list">',
       dimIds.length ? dimIds.map((id) => renderDimensionListItem(id)).join("") : '<div class="dimension-empty">暂无维度，请新增</div>',
       '</div>',
@@ -990,11 +990,13 @@
     const dim = findDimension(id);
     if (!dim) return "";
     return [
+      '<div class="dimension-row">',
       '<button type="button" class="dimension-item' + (id === activeDimensionId ? " is-active" : "") + '" data-dim-id="' + id + '">',
       '<span class="dimension-item-main"><strong title="' + escapeHTML(dim.name) + '">' + escapeHTML(dim.name) + '</strong><em>' + escapeHTML(dim.source) + '</em></span>',
       '<span class="dimension-type-tag">' + (dim.type === "multi" ? "多维度" : "单维度") + '</span>',
-      '<span class="dimension-delete" data-act="delete-dim" data-dim-id="' + id + '" title="删除">×</span>',
-      '</button>'
+      '</button>',
+      '<button type="button" class="dimension-delete" data-act="delete-dim" data-dim-id="' + id + '" data-sq-icon="trash" data-sq-tip aria-label="删除维度"></button>',
+      '</div>'
     ].join("");
   }
 

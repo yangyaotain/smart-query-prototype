@@ -6,8 +6,8 @@
   <title>数据源管理 - 智能问数管理后台</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/admin.css" />
-  <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/data-source-alias.css" />
+  <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/data-source-alias.css?v=20261223-actions" />
   <style>
     /* ============================================================
      * 数据源管理页面 - 左侧目录树 + 右侧表列表
@@ -279,42 +279,6 @@
       color: #102a48;
     }
 
-    .ds-table-card .data-table td:last-child a {
-      margin-right: 0;
-    }
-
-    .ds-table-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .ds-act-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      color: var(--primary);
-      text-decoration: none;
-      font-size: 13px;
-      line-height: 1;
-      white-space: nowrap;
-    }
-
-    .ds-act-link:hover {
-      color: var(--primary-dark);
-      text-decoration: underline;
-    }
-
-    .ds-act-link svg {
-      width: 14px;
-      height: 14px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex-shrink: 0;
-    }
 
     .ds-table-card .admin-card-head .toolbar input {
       width: 200px;
@@ -386,25 +350,7 @@
       background: var(--line);
     }
 
-    .ds-ctx-menu .ctx-icon {
-      width: 16px;
-      height: 16px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-      color: currentColor;
-    }
 
-    .ds-ctx-menu .ctx-icon svg {
-      width: 14px;
-      height: 14px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
 
     /* 右键聚焦行 */
     .dst-row.context-active {
@@ -755,35 +701,7 @@
       font-weight: 700;
     }
 
-    /* 工具条彩色按钮 */
-    .dsr-btn {
-      height: 34px;
-      padding: 0 14px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      color: #fff;
-      border: 0;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: filter .14s, transform .04s;
-    }
-    .dsr-btn:hover { filter: brightness(1.06); }
-    .dsr-btn:active { transform: translateY(1px); }
-    .dsr-btn:disabled { filter: grayscale(.4) brightness(.96); opacity: .65; cursor: not-allowed; }
-    .dsr-blue  { background: var(--primary-accent-strong); box-shadow: 0 4px 10px rgba(var(--primary-rgb), .22); }
-    .dsr-red   { background: #ef4444; box-shadow: 0 4px 10px rgba(239,68,68,.22); }
-    .dsr-green { background: #10b981; box-shadow: 0 4px 10px rgba(16,185,129,.22); }
-    .dsr-gray  {
-      color: #374151;
-      background: #f3f4f6;
-      border: 1px solid var(--border);
-      box-shadow: none;
-    }
-    .dsr-gray:hover { background: #e9eef5; }
+    .dsr-btn:disabled { opacity: .55; cursor: not-allowed; }
 
     /* 注册管理视图工具条与表格 — CSS-2 */
     .dsr-card .admin-card-head {
@@ -1133,6 +1051,7 @@
       box-sizing: border-box;
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
   <div class="admin-shell">
@@ -1174,26 +1093,11 @@
                 </p>
               </div>
               <div class="ds-detail-actions">
-                <button class="primary-btn" type="button" id="dsBtnAlias" aria-haspopup="dialog" aria-controls="dsAliasDrawer" aria-expanded="false">
-                  <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3z"/><path d="M20 2v4M18 4h4"/></svg>
-                  <span id="dsAliasButtonLabel">自动填充别名</span>
-                </button>
-                <button class="primary-btn" type="button" id="dsBtnAdd">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                  新增
-                </button>
-                <button class="ghost-btn" type="button" id="dsBtnEdit">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
-                  编辑
-                </button>
-                <button class="ghost-btn" type="button" id="dsBtnSync">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;"><path d="M21 12a9 9 0 1 1-3.1-6.8"/><path d="M21 4v5h-5"/></svg>
-                  同步
-                </button>
-                <button class="ghost-btn" type="button" id="dsBtnRegister">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
-                  注册管理
-                </button>
+                <button data-sq-icon="spark" class="primary-btn" type="button" id="dsBtnAlias" aria-haspopup="dialog" aria-controls="dsAliasDrawer" aria-expanded="false"><span id="dsAliasButtonLabel">自动填充别名</span></button>
+                <button data-sq-icon="add" class="primary-btn" type="button" id="dsBtnAdd">新增</button>
+                <button data-sq-icon="edit" class="ghost-btn" type="button" id="dsBtnEdit">编辑</button>
+                <button data-sq-icon="refresh" class="ghost-btn" type="button" id="dsBtnSync">同步</button>
+                <button data-sq-icon="table" class="ghost-btn" type="button" id="dsBtnRegister">注册管理</button>
               </div>
             </div>
 
@@ -1209,18 +1113,9 @@
                     <option value="dim">维度表</option>
                     <option value="bridge">桥接表</option>
                   </select>
-                  <button class="primary-btn" type="button" id="dsBtnQuery">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-                    查询
-                  </button>
-                  <button class="ghost-btn" type="button" id="dsBtnImport">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
-                    导入
-                  </button>
-                  <button class="ghost-btn" type="button" id="dsBtnExport">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5-5 5 5"/><path d="M12 5v12"/></svg>
-                    导出
-                  </button>
+                  <button data-sq-icon="search" class="primary-btn" type="button" id="dsBtnQuery">查询</button>
+                  <button data-sq-icon="upload" class="ghost-btn" type="button" id="dsBtnImport">导入</button>
+                  <button data-sq-icon="download" class="ghost-btn" type="button" id="dsBtnExport">导出</button>
                 </div>
               </div>
               <div class="admin-card-body">
@@ -1233,7 +1128,7 @@
                       <th style="width:80px;">类型</th>
                       <th style="width:70px;">字段数</th>
                       <th style="width:110px;">记录数</th>
-                      <th style="width:170px;">操作</th>
+                      <th style="width:220px;">操作</th>
                     </tr>
                   </thead>
                   <tbody id="dsTableBody"></tbody>
@@ -1255,14 +1150,14 @@
                     <span class="dssc-meta-item" id="dsscMetaAlias">
                       <span class="dssc-meta-label">别名：</span>
                       <span class="dssc-meta-value" id="dsscTableAlias">-</span>
-                      <button type="button" class="dssc-alias-edit" data-edit-meta="alias" title="编辑别名">
+                      <button type="button" class="dssc-alias-edit" data-edit-meta="alias" data-sq-tip aria-label="编辑别名">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
                       </button>
                     </span>
                     <span class="dssc-meta-item dssc-meta-item-comment" id="dsscMetaComment">
                       <span class="dssc-meta-label">注释：</span>
                       <span class="dssc-meta-value" id="dsscTableComment">-</span>
-                      <button type="button" class="dssc-alias-edit" data-edit-meta="comment" title="编辑注释">
+                      <button type="button" class="dssc-alias-edit" data-edit-meta="comment" data-sq-tip aria-label="编辑注释">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
                       </button>
                     </span>
@@ -1270,10 +1165,7 @@
                   <p id="dsscTableSummary">共 0 个字段</p>
                 </div>
                 <div>
-                  <button class="dsr-btn dsr-gray" type="button" id="dsscBtnBack">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M15 18l-6-6 6-6"/></svg>
-                    返回
-                  </button>
+                  <button data-sq-icon="back" class="dsr-btn ghost-btn" type="button" id="dsscBtnBack">返回</button>
                 </div>
               </div>
               <div class="admin-card">
@@ -1322,10 +1214,7 @@
                   <p id="dspvTableSummary">展示前 10 条样例数据</p>
                 </div>
                 <div>
-                  <button class="dsr-btn dsr-gray" type="button" id="dspvBtnBack">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M15 18l-6-6 6-6"/></svg>
-                    返回
-                  </button>
+                  <button data-sq-icon="back" class="dsr-btn ghost-btn" type="button" id="dspvBtnBack">返回</button>
                 </div>
               </div>
               <div class="admin-card">
@@ -1350,22 +1239,19 @@
                   <p id="dsrSourceSummary">共 0 张表 · 已注册 0 张 · 未注册 0 张</p>
                 </div>
                 <div>
-                  <button class="dsr-btn dsr-gray" type="button" id="dsrBtnBack">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style="width:14px;height:14px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><path d="M15 18l-6-6 6-6"/></svg>
-                    返回
-                  </button>
+                  <button data-sq-icon="back" class="dsr-btn ghost-btn" type="button" id="dsrBtnBack">返回</button>
                 </div>
               </div>
               <!-- 注册管理列表卡 -->
               <div class="admin-card dsr-card-placeholder-anchor" style="display:none"></div><div class="admin-card dsr-card">
                 <div class="admin-card-head">
                   <div class="dsr-toolbar-left">
-                    <button class="dsr-btn dsr-blue"  type="button" id="dsrBtnRegister">注册</button>
-                    <button class="dsr-btn dsr-red"   type="button" id="dsrBtnUnregister">取消注册</button>
-                    <button class="dsr-btn dsr-green" type="button" id="dsrBtnRegisterAll">全部注册</button>
-                    <button class="dsr-btn dsr-green" type="button" id="dsrBtnUnregisterAll">全部取消</button>
-                    <button class="dsr-btn dsr-blue"  type="button" id="dsrBtnImport">导入注册</button>
-                    <button class="dsr-btn dsr-blue"  type="button" id="dsrBtnRefresh">刷新</button>
+                    <button data-sq-icon="check" class="dsr-btn primary-btn" type="button" id="dsrBtnRegister">注册</button>
+                    <button data-sq-icon="remove" class="dsr-btn ghost-btn" type="button" id="dsrBtnUnregister" data-sq-tone="warning">取消注册</button>
+                    <button data-sq-icon="check" class="dsr-btn ghost-btn" type="button" id="dsrBtnRegisterAll">全部注册</button>
+                    <button data-sq-icon="remove" class="dsr-btn ghost-btn" type="button" id="dsrBtnUnregisterAll" data-sq-tone="warning">全部取消注册</button>
+                    <button data-sq-icon="upload" class="dsr-btn ghost-btn" type="button" id="dsrBtnImport">导入注册</button>
+                    <button data-sq-icon="refresh" class="dsr-btn ghost-btn" type="button" id="dsrBtnRefresh">刷新</button>
                   </div>
                   <div class="dsr-toolbar-right">
                     <select id="dsrFilterStatus">
@@ -1374,7 +1260,7 @@
                       <option value="unregistered">未注册</option>
                     </select>
                     <input id="dsrFilterName" placeholder="输入英文名称" />
-                    <button class="dsr-btn dsr-blue" type="button" id="dsrBtnQuery">查询</button>
+                    <button data-sq-icon="search" class="dsr-btn primary-btn" type="button" id="dsrBtnQuery">查询</button>
                   </div>
                 </div>
                 <div class="admin-card-body">
@@ -1418,10 +1304,10 @@
 
   <!-- 目录树右键菜单 -->
   <div class="ds-ctx-menu hidden" id="dsCtxMenu" role="menu">
-    <button type="button" data-action="add-domain"><span class="ctx-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18"/><path d="M5 7v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M12 11v6"/><path d="M9 14h6"/></svg></span>新建分组</button>
+    <button data-sq-icon="add" type="button" data-action="add-domain">新建分组</button>
     <div class="ctx-divider"></div>
-    <button type="button" data-action="rename"><span class="ctx-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></span>重命名</button>
-    <button type="button" data-action="delete" class="danger"><span class="ctx-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></span>删除</button>
+    <button data-sq-icon="edit" type="button" data-action="rename">重命名</button>
+    <button data-sq-icon="trash" type="button" data-action="delete" class="danger">删除</button>
   </div>
 
   <!-- 新增 / 编辑数据源 弹窗表单 -->
@@ -1432,7 +1318,7 @@
         <h3 id="dseEditTitle">新增数据源</h3>
         <p id="dseEditSubtitle">请填写数据源连接信息，建议先「测试连接」再保存。</p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="dse-grid">
@@ -1517,14 +1403,14 @@
 
         <!-- 测试连接 -->
         <div class="dse-test-row" id="dseTestRow">
-          <button class="secondary-btn" type="button" id="dseBtnTest">测试连接</button>
+          <button data-sq-icon="link" class="secondary-btn" type="button" id="dseBtnTest">测试连接</button>
           <div class="dse-result" id="dseResult">尚未测试，请填写连接信息后点击「测试连接」。</div>
         </div>
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel">取消</button>
-      <button type="button" class="primary-btn" id="dseBtnSave">保存</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="save" type="button" class="primary-btn" id="dseBtnSave">保存</button>
     </div>
   </div>
 
@@ -1536,14 +1422,14 @@
         <h3 id="dsConfirmTitle">删除确认</h3>
         <p id="dsConfirmSubtitle">删除后将无法恢复。</p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <p id="dsConfirmMessage" style="margin:0;font-size:14px;color:#374151;line-height:1.7;">确定要删除该条数据吗？</p>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel">取消</button>
-      <button type="button" class="primary-btn" data-act="ok">确认删除</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="trash" type="button" class="primary-btn" data-act="ok">确认删除</button>
     </div>
   </div>
 
@@ -1556,7 +1442,7 @@
         <h3 id="dsAliasTitle" tabindex="-1">自动填充别名</h3>
         <p id="dsAliasScope"></p>
       </div>
-      <button class="close" type="button" id="dsAliasClose" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" type="button" id="dsAliasClose" aria-label="关闭"></button>
     </header>
     <div class="dm-drawer-body dm-analysis-body">
       <section id="dsAliasProcess" aria-label="别名分析进度">
@@ -1579,10 +1465,10 @@
           <label>表名<input id="dsAliasTableQuery" placeholder="表名或别名" /></label>
           <label>字段名<input id="dsAliasFieldQuery" placeholder="字段名或别名" /></label>
           <label>状态<select id="dsAliasStatus"><option value="">全部</option><option value="new">新增</option><option value="existing">已存在</option><option value="modify">推荐修改</option></select></label>
-          <button class="ghost-btn" type="submit"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg> 查询</button>
+          <button data-sq-icon="search" class="ghost-btn" type="submit">查询</button>
           <div class="dm-analysis-actions">
-            <button class="ghost-btn" type="button" id="dsAliasAgain"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3.1-6.8M21 4v5h-5"/></svg> 重新分析</button>
-            <button class="primary-btn" type="button" id="dsAliasApplyAll"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 4 4 8-8m-4 8 8-8"/></svg> <span id="dsAliasApplyLabel">全部应用</span></button>
+            <button data-sq-icon="fileScan" class="ghost-btn" type="button" id="dsAliasAgain">重新分析</button>
+            <button data-sq-icon="check" class="primary-btn" type="button" id="dsAliasApplyAll"><span id="dsAliasApplyLabel">全部应用</span></button>
           </div>
         </form>
         <p class="dsa-help">表下展开显示所属字段，点击表名前的箭头可收起。推荐别名可直接编辑；信息不足时请补充别名。「全部应用」包含收起的字段、其他页及筛选范围外的可用推荐。</p>
@@ -1595,21 +1481,21 @@
     </div>
     <footer class="dm-analysis-pagination hidden" id="dsAliasPagination">
       <span id="dsAliasPageInfo" role="status"></span>
-      <button class="ghost-btn" type="button" id="dsAliasPrev"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg> 上一页</button>
-      <button class="ghost-btn" type="button" id="dsAliasNext">下一页 <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      <button data-sq-icon="prev" class="ghost-btn" type="button" id="dsAliasPrev">上一页</button>
+      <button data-sq-icon="next" class="ghost-btn" type="button" id="dsAliasNext">下一页</button>
     </footer>
   </aside>
   <div class="modal-mask hidden" id="dsAliasConfirmMask"></div>
   <div class="modal small hidden" id="dsAliasConfirm" role="dialog" aria-modal="true" aria-labelledby="dsAliasConfirmTitle" aria-describedby="dsAliasConfirmMessage">
-    <div class="modal-head"><div><h3 id="dsAliasConfirmTitle">确认应用别名</h3><p>请核对本次填充和覆盖范围。</p></div><button class="close" type="button" data-alias-cancel aria-label="关闭">×</button></div>
+    <div class="modal-head"><div><h3 id="dsAliasConfirmTitle">确认应用别名</h3><p>请核对本次填充和覆盖范围。</p></div><button data-sq-icon="close" data-sq-tip class="close" type="button" data-alias-cancel aria-label="关闭"></button></div>
     <div class="modal-body"><p id="dsAliasConfirmMessage"></p></div>
     <div class="modal-foot">
-      <button class="ghost-btn" type="button" data-alias-cancel><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg> 取消</button>
-      <button class="primary-btn" type="button" id="dsAliasConfirmApply"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> 确认应用</button>
+      <button data-sq-icon="close" class="ghost-btn" type="button" data-alias-cancel>取消</button>
+      <button data-sq-icon="check" class="primary-btn" type="button" id="dsAliasConfirmApply">确认应用</button>
     </div>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
   <script>
     // ============================================================
     // 数据源 + 表 数据集（按业务域两级目录组织）
@@ -1865,7 +1751,7 @@
           + '<td>'
             + '<span class="dssc-alias-cell">'
               + '<span class="dssc-alias-text">' + escapeHTML(t.alias || '') + '</span>'
-              + '<button type="button" class="dssc-alias-edit" data-role="ds-table-alias-edit" title="编辑别名">'
+              + '<button type="button" class="dssc-alias-edit" data-role="ds-table-alias-edit" data-sq-tip aria-label="编辑别名">'
                 + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>'
               + '</button>'
             + '</span>'
@@ -1873,7 +1759,7 @@
           + '<td>'
             + '<span class="dssc-alias-cell">'
               + '<span class="dssc-alias-text" title="' + escapeHTML(t.comment || '') + '">' + keywordHighlight.excerptHTML(t.comment, kw, 24) + '</span>'
-              + '<button type="button" class="dssc-alias-edit" data-role="ds-table-comment-edit" title="编辑注释">'
+              + '<button type="button" class="dssc-alias-edit" data-role="ds-table-comment-edit" data-sq-tip aria-label="编辑注释">'
                 + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>'
               + '</button>'
             + '</span>'
@@ -1882,15 +1768,9 @@
           + '<td>' + t.fields + '</td>'
           + '<td>' + formatRowsWan(t.rows) + '</td>'
           + '<td>'
-            + '<span class="ds-table-actions">'
-              + '<a href="javascript:void(0)" class="ds-act-link ds-act-preview" data-name="' + escapeHTML(t.name) + '">'
-                + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>'
-                + '数据预览'
-              + '</a>'
-              + '<a href="javascript:void(0)" class="ds-act-link ds-act-schema" data-name="' + escapeHTML(t.name) + '">'
-                + '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 3v18"/></svg>'
-                + '表结构'
-              + '</a>'
+            + '<span class="sq-row-tools">'
+              + '<button type="button" class="sq-row-action ds-act-preview" data-sq-icon="view" data-name="' + escapeHTML(t.name) + '">数据预览</button>'
+              + '<button type="button" class="sq-row-action ds-act-schema" data-sq-icon="table" data-name="' + escapeHTML(t.name) + '">查看结构</button>'
             + '</span>'
           + '</td>'
         + '</tr>'
@@ -2219,8 +2099,7 @@
       const closeBtn = dsConfirmModal.querySelector('.modal-head [data-act="cancel"]');
       okBtn.textContent = o.okText;
       cancelBtn.textContent = o.cancelText;
-      okBtn.style.background = o.danger ? '#ef4444' : '';
-      okBtn.style.boxShadow = o.danger ? '0 8px 20px rgba(239,68,68,.22)' : '';
+      okBtn.dataset.sqIcon = o.danger ? 'trash' : 'check';
       dsConfirmMask.classList.remove('hidden');
       dsConfirmModal.classList.remove('hidden');
       const cleanup = () => {
@@ -2831,12 +2710,12 @@
       }
 
       const html = []
-        .concat(['<button type="button" data-page="prev"' + (cur <= 1 ? ' disabled' : '') + '>上一页</button>'])
+        .concat(['<button data-sq-icon="prev" type="button" data-page="prev"' + (cur <= 1 ? ' disabled' : '') + '>上一页</button>'])
         .concat(pages.map((p) => p === '...'
           ? '<button type="button" disabled>…</button>'
           : '<button type="button" data-page="' + p + '"' + (p === cur ? ' class="active"' : '') + '>' + p + '</button>'
         ))
-        .concat(['<button type="button" data-page="next"' + (cur >= totalPages ? ' disabled' : '') + '>下一页</button>'])
+        .concat(['<button data-sq-icon="next" type="button" data-page="next"' + (cur >= totalPages ? ' disabled' : '') + '>下一页</button>'])
         .join('');
       document.getElementById('dsrPages').innerHTML = html;
     }
@@ -3361,7 +3240,7 @@
             + '<td>'
               + '<span class="dssc-alias-cell">'
                 + '<span class="dssc-alias-text" data-role="alias-text">' + escapeHTML(f.alias || '') + '</span>'
-                + '<button type="button" class="dssc-alias-edit" data-role="alias-edit" title="编辑别名">'
+                + '<button type="button" class="dssc-alias-edit" data-role="alias-edit" data-sq-tip aria-label="编辑别名">'
                   + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>'
                 + '</button>'
               + '</span>'
@@ -3371,7 +3250,7 @@
             + '<td>'
               + '<span class="dssc-alias-cell">'
                 + '<span class="dssc-alias-text" data-role="comment-text">' + escapeHTML(f.comment || '') + '</span>'
-                + '<button type="button" class="dssc-alias-edit" data-role="comment-edit" title="编辑注释">'
+                + '<button type="button" class="dssc-alias-edit" data-role="comment-edit" data-sq-tip aria-label="编辑注释">'
                   + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>'
                 + '</button>'
               + '</span>'
@@ -3536,6 +3415,6 @@
       }
     };
   </script>
-  <script src="../../assets/js/data-source-alias.js"></script>
+  <script src="../../assets/js/data-source-alias.js?v=20261223-row-actions"></script>
 </body>
 </html>

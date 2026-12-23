@@ -567,24 +567,24 @@
 
   function pendingHeadHTML() {
     return "<tr>"
-      + '<th style="width:25%;">用户问题</th>'
+      + '<th>用户问题</th>'
       + '<th style="width:12%;">反馈类型</th>'
       + '<th style="width:24%;">反馈说明</th>'
       + '<th style="width:15%;">提出人</th>'
       + '<th style="width:14%;">提出时间</th>'
-      + '<th style="width:10%;">操作</th>'
+      + '<th style="width:96px;">操作</th>'
       + "</tr>";
   }
 
   function processedHeadHTML() {
     return "<tr>"
-      + '<th style="width:21%;">用户问题</th>'
+      + '<th>用户问题</th>'
       + '<th style="width:11%;">反馈类型</th>'
       + '<th style="width:19%;">反馈说明</th>'
       + '<th style="width:11%;">处理结果</th>'
       + '<th style="width:15%;">提出/处理人</th>'
       + '<th style="width:15%;">提出/处理时间</th>'
-      + '<th style="width:8%;">操作</th>'
+      + '<th style="width:96px;">操作</th>'
       + "</tr>";
   }
 
@@ -595,7 +595,7 @@
       + '<td><span class="of-muted-text of-clip" title="' + attr(it.desc) + '">' + escapeHTML(it.desc) + "</span></td>"
       + '<td><span class="of-sub-text">' + keywordHighlight.html(it.reporter, reporter) + "</span></td>"
       + '<td><span class="of-sub-text">' + escapeHTML(it.createdAt) + "</span></td>"
-      + '<td><button type="button" class="of-action-btn" data-act="process" data-id="' + attr(it.id) + '">处理</button></td>'
+      + '<td><button data-sq-icon="process" type="button" class="sq-row-action" data-act="process" data-id="' + attr(it.id) + '">处理</button></td>'
       + "</tr>";
   }
 
@@ -607,7 +607,7 @@
       + "<td>" + resultTag(it.result) + "</td>"
       + '<td><span class="of-sub-text">提：' + keywordHighlight.html(it.reporter, reporter) + '</span><span class="of-sub-text">处：' + escapeHTML(it.processor) + "</span></td>"
       + '<td><span class="of-sub-text">提：' + escapeHTML(it.createdAt) + '</span><span class="of-sub-text">处：' + escapeHTML(it.processedAt) + "</span></td>"
-      + '<td><button type="button" class="of-action-btn" data-act="view" data-id="' + attr(it.id) + '">查看</button></td>'
+      + '<td><button data-sq-icon="view" type="button" class="sq-row-action" data-act="view" data-id="' + attr(it.id) + '">查看</button></td>'
       + "</tr>";
   }
 
@@ -641,9 +641,9 @@
       + '<select class="ki-pg-size" id="ofPageSize">' + PAGE_SIZE_OPTIONS.map(function (opt) {
         return '<option value="' + opt + '"' + (opt === size ? " selected" : "") + ">" + opt + " 条/页</option>";
       }).join("") + "</select>"
-      + '<button type="button" data-act="pg-prev"' + (page <= 1 ? " disabled" : "") + ">上一页</button>"
+      + '<button data-sq-icon="prev" type="button" data-act="pg-prev"' + (page <= 1 ? " disabled" : "") + ">上一页</button>"
       + pages
-      + '<button type="button" data-act="pg-next"' + (page >= totalPages ? " disabled" : "") + ">下一页</button>"
+      + '<button data-sq-icon="next" type="button" data-act="pg-next"' + (page >= totalPages ? " disabled" : "") + ">下一页</button>"
       + "</div>";
   }
 
@@ -706,8 +706,8 @@
       chip.textContent = "处理模式";
       chip.className = "ki-mode-chip is-edit";
       $("ofDrawerBody").innerHTML = baseInfoHTML(item) + processBodyHTML();
-      $("ofDrawerFoot").innerHTML = '<button type="button" class="ghost-btn" data-act="cancel">取消</button>'
-        + '<button type="button" class="primary-btn" data-act="confirm-process">确定</button>';
+      $("ofDrawerFoot").innerHTML = '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>'
+        + '<button data-sq-icon="check" type="button" class="primary-btn" data-act="confirm-process">确认处理</button>';
       syncAllSqlEditors();
       if (state.drawer.draft.mechanism === "reply") renderReplyCount(state.drawer.draft.reply.length);
     } else {
@@ -716,7 +716,7 @@
       chip.textContent = "查看模式";
       chip.className = "ki-mode-chip";
       $("ofDrawerBody").innerHTML = baseInfoHTML(item) + viewResultHTML(item);
-      $("ofDrawerFoot").innerHTML = '<button type="button" class="ghost-btn" data-act="close-drawer">关闭</button>';
+      $("ofDrawerFoot").innerHTML = '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="close-drawer">关闭</button>';
     }
   }
 
@@ -954,8 +954,7 @@
       + '<div class="ki-form-row">'
       +   '<label class="ki-form-label">关联表字段<span class="ki-form-tip" title="一个维度可以关联多张表的同一含义字段">?</span></label>'
       +   '<div class="ki-rows" data-role="mapping-rows">' + mappingRowsHTML(d) + "</div>"
-      +   '<button type="button" class="ki-add-row" data-act="add-mapping" style="margin-top:8px;">'
-      +     '<svg viewBox="0 0 24 24" width="12" height="12" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'
+      +   '<button type="button" class="ki-add-row" data-act="add-mapping" style="margin-top:8px;" data-sq-icon="add">'
       +     "添加关联"
       +   "</button>"
       + "</div>";
@@ -964,8 +963,7 @@
       + '<div class="ki-form-row">'
       +   '<label class="ki-form-label">过滤值映射</label>'
       +   '<div class="ki-rows" data-role="filter-rows">' + filterRowsHTML(d) + "</div>"
-      +   '<button type="button" class="ki-add-row" data-act="add-filter" style="margin-top:8px;">'
-      +     '<svg viewBox="0 0 24 24" width="12" height="12" style="fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;"><path d="M12 5v14"/><path d="M5 12h14"/></svg>'
+      +   '<button type="button" class="ki-add-row" data-act="add-filter" style="margin-top:8px;" data-sq-icon="add">'
       +     "添加映射"
       +   "</button>"
       + "</div>";
@@ -981,7 +979,7 @@
         + '<div class="ki-row-grid" data-idx="' + idx + '">'
         +   '<select class="ki-select-form" data-row-bind="table">' + tableOptions(d.srcId, m.table) + "</select>"
         +   '<select class="ki-select-form" data-row-bind="field">' + fieldOptions(m.table, m.field, true) + "</select>"
-        +   '<button type="button" class="ki-row-del" data-act="del-mapping">删除</button>'
+        +   '<button data-sq-icon="remove" type="button" class="ki-row-del" data-act="del-mapping">移除</button>'
         + "</div>";
     }).join("");
   }
@@ -995,7 +993,7 @@
         +   '<input class="ki-input" data-row-bind="alias" value="' + attr(m.alias || "") + '" placeholder="别名" />'
         +   '<span class="ki-arrow">→</span>'
         +   '<input class="ki-input" data-row-bind="value" value="' + attr(m.value || "") + '" placeholder="数据库值" />'
-        +   '<button type="button" class="ki-row-del" data-act="del-filter">删除</button>'
+        +   '<button data-sq-icon="remove" type="button" class="ki-row-del" data-act="del-filter">移除</button>'
         + "</div>";
     }).join("");
   }
@@ -1255,8 +1253,8 @@
       + '<div class="ke-sql-toolbar">'
       + '<span class="ke-sql-dot"></span><span class="ke-sql-dot"></span><span class="ke-sql-dot"></span>'
       + "<strong>SQL Editor</strong>"
-      + '<button type="button" class="ke-sql-theme" data-act="toggle-sql-theme">' + nextThemeText + "</button>"
-      + '<button type="button" class="ke-sql-format" data-act="format-sql">格式化</button>'
+      + '<button type="button" data-sq-icon="scheme" class="ke-sql-theme" data-act="toggle-sql-theme">' + nextThemeText + "</button>"
+      + '<button data-sq-icon="format" type="button" class="ke-sql-format" data-act="format-sql">格式化</button>'
       + "</div>"
       + '<div class="ke-sql-body">'
       + '<div class="ke-sql-lines" aria-hidden="true">' + lineNumbers(lines) + "</div>"

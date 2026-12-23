@@ -6,7 +6,7 @@
   <meta name="spreadjs culture" content="zh-cn" />
   <title>我的报告 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/business.css" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/asset-save.css?v=20261218" />
   <link rel="stylesheet" href="../../assets/vendor/spreadjs/19.2.0/css/gc.spread.sheets.css" />
   <style>
@@ -1880,6 +1880,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body class="report-page-body">
   <header class="topbar">
@@ -1893,7 +1894,7 @@
     </nav>
     <div class="top-actions">
       <a class="requirements-link icon-btn" href="requirements.html" target="_blank" rel="noopener noreferrer" aria-label="新窗口打开需求说明"><span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg></span><span>需求说明</span></a>
-      <button class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')"><span class="btn-icon">⚙</span>管理后台</button>
+      <button data-sq-icon="settings" class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')">管理后台</button>
       <button class="user-trigger" type="button"><div class="avatar">张</div><strong>张三</strong><span class="dropdown-arrow"></span></button>
     </div>
   </header>
@@ -1918,9 +1919,9 @@
 
       <!-- 右键菜单 -->
       <div class="context-menu hidden" id="reportCtxMenu">
-        <button data-action="add-category"><span class="ctx-icon">＋</span>新增分类</button>
-        <button data-action="rename"><span class="ctx-icon">✎</span>重命名</button>
-        <button data-action="delete" class="danger"><span class="ctx-icon">🗑</span>删除</button>
+        <button data-sq-icon="add" data-action="add-category">新增分类</button>
+        <button data-sq-icon="edit" data-action="rename">重命名</button>
+        <button data-sq-icon="trash" data-action="delete" class="danger">删除</button>
       </div>
     </aside>
 
@@ -1932,31 +1933,13 @@
           <p id="reportMetaTop" style="margin:6px 0 0;color:#6b7280;font-size:13px;">来源：智能问数数据解读、归因分析、我的仪表盘</p>
         </div>
         <div class="toolbar">
-          <button class="action-dropdown-btn" type="button" id="reportCopyBtn" onclick="openReportCopyModal()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>
-            <span>复制</span>
-          </button>
-          <button class="action-dropdown-btn" type="button" id="reportVersionBtn" onclick="openReportVersionModal()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5l3 2"></path><path d="M4.9 6.9A8 8 0 1 1 4 12"></path><path d="M4 4v4h4"></path></svg>
-            <span id="reportVersionLabel">版本 V13</span>
-          </button>
-          <button class="action-dropdown-btn" type="button" id="reportDataUpdateBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="reportUpdateDrawer">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2"></path><path d="M3 12A9 9 0 0 1 18.5 5.8"></path><path d="M18 2v5h-5"></path><path d="M6 22v-5h5"></path></svg>
-            <span>数据更新</span>
-            <span class="report-update-icon" aria-hidden="true"></span>
-          </button>
-          <button class="action-dropdown-btn" type="button" id="reportExportBtn" onclick="exportCurrentReport()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"></path><path d="M8.5 10.5L12 14l3.5-3.5"></path><path d="M5 19h14"></path></svg>
-            <span id="reportExportLabel">导出 Word</span>
-          </button>
-          <button class="action-dropdown-btn primary" type="button" id="reportReferenceModifyBtn" onclick="openReportInSmartQuery()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H7l-3 3z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>
-            <span>AI编辑</span>
-          </button>
-          <button class="action-dropdown-btn hidden" type="button" id="reportEditBtn" onclick="handleReportEdit()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.06 4.94l5 5"/><path d="M3 21l1.5-5.5L18 2.5a2.83 2.83 0 0 1 4 4L8.5 19.5 3 21Z"/></svg>
-            <span>人工编辑</span>
-          </button>
+          <button data-sq-icon="copy" class="action-dropdown-btn" type="button" id="reportCopyBtn" onclick="openReportCopyModal()"><span>复制</span></button>
+          <button data-sq-icon="version" class="action-dropdown-btn" type="button" id="reportVersionBtn" onclick="openReportVersionModal()"><span id="reportVersionLabel">版本 V13</span></button>
+          <button data-sq-icon="refresh" class="action-dropdown-btn" type="button" id="reportDataUpdateBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="reportUpdateDrawer"><span>数据更新</span>
+            <span class="report-update-icon" aria-hidden="true"></span></button>
+          <button data-sq-icon="download" class="action-dropdown-btn" type="button" id="reportExportBtn" onclick="exportCurrentReport()"><span id="reportExportLabel">导出 Word</span></button>
+          <button data-sq-icon="spark" class="action-dropdown-btn primary" type="button" id="reportReferenceModifyBtn" onclick="openReportInSmartQuery()"><span>AI编辑</span></button>
+          <button data-sq-icon="edit" class="action-dropdown-btn hidden" type="button" id="reportEditBtn" onclick="handleReportEdit()"><span>人工编辑</span></button>
         </div>
       </div>
       <div class="module-scroll report-content-wrap">
@@ -1982,11 +1965,11 @@
         </div>
       </div>
       <div class="report-zoom-toolbar" id="reportZoomToolbar" aria-label="报告缩放工具条">
-        <button type="button" id="reportZoomOut" title="缩小" aria-label="缩小">
+        <button type="button" id="reportZoomOut" data-sq-tip aria-label="缩小">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg>
         </button>
         <input type="range" id="reportZoomRange" min="60" max="160" step="10" value="100" aria-label="缩放比例" />
-        <button type="button" id="reportZoomIn" title="放大" aria-label="放大">
+        <button type="button" id="reportZoomIn" data-sq-tip aria-label="放大">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
         </button>
         <button class="report-zoom-value" type="button" id="reportZoomReset" title="恢复 100%" aria-label="恢复 100%">
@@ -2003,7 +1986,7 @@
         <h3 id="reportUpdateTitle">数据更新</h3>
         <p id="reportUpdateReportName"></p>
       </div>
-      <button class="close" type="button" aria-label="关闭数据更新" data-update-close>×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" type="button" aria-label="关闭数据更新" data-update-close></button>
     </div>
     <div class="drawer-body">
       <section class="report-update-overview">
@@ -2059,18 +2042,9 @@
     </div>
     <div class="drawer-foot report-update-foot">
       <p id="reportUpdateFootNote">关闭后将在后台继续更新</p>
-      <button class="action-dropdown-btn report-update-stop" type="button" id="reportUpdateStopBtn">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"></rect></svg>
-        停止更新
-      </button>
-      <button class="action-dropdown-btn" type="button" data-update-close>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
-        关闭
-      </button>
-      <button class="action-dropdown-btn primary" type="button" id="reportUpdateRetryBtn">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 2v6h-6"></path></svg>
-        重新更新
-      </button>
+      <button data-sq-icon="stop" class="action-dropdown-btn report-update-stop" type="button" id="reportUpdateStopBtn">停止更新</button>
+      <button data-sq-icon="close" class="action-dropdown-btn" type="button" data-update-close>关闭</button>
+      <button data-sq-icon="refresh" class="action-dropdown-btn primary" type="button" id="reportUpdateRetryBtn">重新更新</button>
     </div>
   </aside>
 
@@ -2082,7 +2056,7 @@
         <h3 id="promptTitle">重命名</h3>
         <p id="promptSubtitle">输入新的名称</p>
       </div>
-      <button class="close" data-act="cancel">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="form-row">
@@ -2091,8 +2065,8 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button class="ghost-btn" data-act="cancel">取消</button>
-      <button class="primary-btn" data-act="ok">确定</button>
+      <button data-sq-icon="close" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="check" class="primary-btn" data-act="ok">确定</button>
     </div>
   </section>
 
@@ -2104,14 +2078,14 @@
         <h3 id="confirmTitle">删除</h3>
         <p id="confirmSubtitle">删除后将无法恢复。</p>
       </div>
-      <button class="close" data-act="cancel">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="ai-tip" id="confirmMessage">确定要删除该项吗？</div>
     </div>
     <div class="modal-foot">
-      <button class="ghost-btn" data-act="cancel">取消</button>
-      <button class="primary-btn" data-act="ok">确认删除</button>
+      <button data-sq-icon="close" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="trash" class="primary-btn" data-act="ok">确认删除</button>
     </div>
   </section>
 
@@ -2123,7 +2097,7 @@
         <h3 id="reportCopyTitle">复制报告</h3>
         <p>创建一个独立副本，作为人工备份</p>
       </div>
-      <button class="close" type="button" data-copy-act="cancel">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" type="button" data-copy-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="form-row">
@@ -2137,8 +2111,8 @@
       <p class="report-copy-note">复制后会生成一份新的报告，原报告及其版本记录不受影响。</p>
     </div>
     <div class="modal-foot">
-      <button class="ghost-btn" type="button" data-copy-act="cancel">取消</button>
-      <button class="primary-btn" type="button" data-copy-act="confirm">确认复制</button>
+      <button data-sq-icon="close" class="ghost-btn" type="button" data-copy-act="cancel">取消</button>
+      <button data-sq-icon="copy" class="primary-btn" type="button" data-copy-act="confirm">确认复制</button>
     </div>
   </section>
 
@@ -2150,7 +2124,7 @@
         <h3 id="reportVersionTitle">报告版本</h3>
         <p id="reportVersionSubtitle">默认展示最新版本</p>
       </div>
-      <button class="close" type="button" data-version-act="cancel">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" type="button" data-version-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body report-version-layout">
       <div class="report-version-list" id="reportVersionList"></div>
@@ -2166,17 +2140,17 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button class="ghost-btn" type="button" data-version-act="cancel">取消</button>
-      <button class="primary-btn" type="button" id="restoreReportVersionBtn" data-version-act="restore">恢复此版本</button>
+      <button data-sq-icon="close" class="ghost-btn" type="button" data-version-act="cancel">取消</button>
+      <button data-sq-icon="reset" class="primary-btn" type="button" id="restoreReportVersionBtn" data-version-act="restore">恢复此版本</button>
     </div>
   </section>
 
   <script src="../../assets/js/echarts.min.js"></script>
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
   <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
   <script src="../../assets/js/report-excel-data.js?v=20261218"></script>
   <script src="../../assets/js/report-defaults.js?v=20261218"></script>
-  <script src="../../assets/js/asset-save.js?v=20261218"></script>
+  <script src="../../assets/js/asset-save.js?v=20261223-actions"></script>
   <script src="../../assets/js/report-update.js?v=20261221-defaults"></script>
   <script src="../../assets/js/report-chart.js"></script>
   <script src="../../assets/vendor/spreadjs/19.2.0/js/gc.spread.sheets.all.min.js"></script>
@@ -3074,7 +3048,7 @@
         document.getElementById('versionPreviewSource').textContent = selectedReportVersion ? selectedReportVersion.source : '—';
         document.getElementById('versionPreviewSummary').textContent = selectedReportVersion ? [selectedReportVersion.note, selectedReportVersion.summary].filter(Boolean).join(' · ') : '—';
         restoreReportVersionBtn.disabled = !selectedReportVersion || (versions[0] && selectedReportVersion.version === versions[0].version);
-        restoreReportVersionBtn.innerHTML = AssetSave.icon('restore') + (restoreReportVersionBtn.disabled ? '当前已是此版本' : '恢复此版本');
+        restoreReportVersionBtn.textContent = (restoreReportVersionBtn.disabled ? '当前已是此版本' : '恢复此版本');
       }
 
       function renderReportVersionList() {
@@ -3123,7 +3097,6 @@
         showToast('已恢复 V' + restoredFrom + '，并生成 V' + newVersion.version);
       }
 
-      reportVersionModal.querySelector('.modal-foot .ghost-btn').innerHTML = AssetSave.icon('cancel') + '取消';
       reportVersionModal.querySelectorAll('[data-version-act="cancel"]').forEach((button) => {
         button.addEventListener('click', closeReportVersionModal);
       });

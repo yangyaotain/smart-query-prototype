@@ -79,7 +79,6 @@
 
     .ik-icon-add svg,
     .ik-btn svg,
-    .ik-action svg,
     .ik-search svg,
     .ik-bread-ico svg,
     .ik-ctx-item svg {
@@ -377,6 +376,7 @@
     }
 
     .ik-table {
+      min-width: 860px;
       width: 100%;
       border-collapse: collapse;
       table-layout: fixed;
@@ -476,35 +476,6 @@
       color: #64748b;
       font-size: 12px;
       vertical-align: middle;
-    }
-
-    .ik-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .ik-action {
-      width: 28px;
-      height: 28px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: #64748b;
-      background: transparent;
-      border: 0;
-      border-radius: 6px;
-      transition: background-color .14s, color .14s;
-    }
-
-    .ik-action:hover {
-      color: var(--primary);
-      background: var(--primary-hover-bg);
-    }
-
-    .ik-action.is-danger:hover {
-      color: #ef4444;
-      background: #fef2f2;
     }
 
     .ik-empty {
@@ -777,6 +748,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
   <div class="admin-shell">
@@ -809,7 +781,7 @@
           <aside class="ik-sidebar">
             <div class="ik-side-head">
               <h3>行业目录</h3>
-              <button type="button" class="ik-icon-add" id="ikBtnNewRoot" title="新增一级目录">
+              <button type="button" class="ik-icon-add" id="ikBtnNewRoot" data-sq-tip aria-label="新增一级目录">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
               </button>
             </div>
@@ -830,10 +802,7 @@
                 <strong id="ikBreadText">全部行业知识</strong>
                 <span class="ik-count" id="ikBreadCount">0</span>
               </div>
-              <button type="button" class="primary-btn ik-btn" id="ikBtnNew">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                新增知识
-              </button>
+              <button data-sq-icon="add" type="button" class="primary-btn ik-btn" id="ikBtnNew">新增知识</button>
             </div>
 
             <div class="ik-card">
@@ -851,8 +820,8 @@
                   <option value="enabled">启用</option>
                   <option value="disabled">禁用</option>
                 </select>
-                <button type="button" class="primary-btn ik-btn" id="ikBtnQuery">查询</button>
-                <button type="button" class="ghost-btn ik-btn" id="ikBtnReset">重置</button>
+                <button data-sq-icon="search" type="button" class="primary-btn ik-btn" id="ikBtnQuery">查询</button>
+                <button data-sq-icon="reset" type="button" class="ghost-btn ik-btn" id="ikBtnReset">重置</button>
               </div>
 
               <div class="ik-tablewrap">
@@ -863,7 +832,7 @@
                       <th style="width:19%;">同义词</th>
                       <th>数据解释</th>
                       <th style="width:13%;">状态</th>
-                      <th style="width:13%;">操作</th>
+                      <th style="width:232px;">操作</th>
                     </tr>
                   </thead>
                   <tbody id="ikTbody"></tbody>
@@ -883,19 +852,10 @@
   </div>
 
   <div class="ik-ctx hidden" id="ikCtxMenu" role="menu">
-    <button type="button" class="ik-ctx-item" data-act="add">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-      新增子目录
-    </button>
-    <button type="button" class="ik-ctx-item" data-act="rename">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
-      重命名
-    </button>
+    <button data-sq-icon="add" type="button" class="ik-ctx-item" data-act="add">新增子目录</button>
+    <button data-sq-icon="edit" type="button" class="ik-ctx-item" data-act="rename">重命名</button>
     <div class="ik-ctx-sep"></div>
-    <button type="button" class="ik-ctx-item is-danger" data-act="delete">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
-      删除目录
-    </button>
+    <button data-sq-icon="trash" type="button" class="ik-ctx-item is-danger" data-act="delete">删除目录</button>
   </div>
 
   <div class="modal-mask hidden" id="ikNameMask"></div>
@@ -905,7 +865,7 @@
         <h3 id="ikNameTitle">新增目录</h3>
         <p id="ikNameSubtitle">用于按行业场景组织知识条目。</p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="ik-field">
@@ -914,8 +874,8 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel">取消</button>
-      <button type="button" class="primary-btn" data-act="save">保存</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="save" type="button" class="primary-btn" data-act="save">保存</button>
     </div>
   </div>
 
@@ -926,7 +886,7 @@
         <h3 id="ikEditTitle">新增行业知识</h3>
         <p>维护业务定义、同义词和数据解释，用于问数理解与口径补充。</p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="ik-form">
@@ -966,8 +926,8 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel">取消</button>
-      <button type="button" class="primary-btn" data-act="save">保存</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="save" type="button" class="primary-btn" data-act="save">保存</button>
     </div>
   </div>
 
@@ -978,7 +938,7 @@
         <h3 id="ikViewTitle">查看行业知识</h3>
         <p id="ikViewSubtitle">业务知识详情</p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <dl class="ik-view">
@@ -989,7 +949,7 @@
       </dl>
     </div>
     <div class="modal-foot">
-      <button type="button" class="primary-btn" data-act="cancel">关闭</button>
+      <button data-sq-icon="close" type="button" class="primary-btn" data-act="cancel">关闭</button>
     </div>
   </div>
 
@@ -1000,24 +960,21 @@
         <h3 id="ikConfirmTitle">删除确认</h3>
         <p id="ikConfirmSubtitle">操作不可恢复（原型示例数据）。</p>
       </div>
-      <button type="button" class="close" data-act="cancel" aria-label="关闭">×</button>
+      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <p id="ikConfirmMessage" style="margin:0;color:#334155;line-height:1.7;font-size:14px;">确定要删除吗？</p>
     </div>
     <div class="modal-foot">
-      <button type="button" class="ghost-btn" data-act="cancel">取消</button>
-      <button type="button" class="primary-btn" data-act="ok" style="background:#ef4444;box-shadow:0 8px 20px rgba(239,68,68,.22);">确认删除</button>
+      <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="trash" type="button" class="primary-btn" data-act="ok">确认删除</button>
     </div>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
   <script>
     const IK_ICONS = {
       chev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5 10 8l-4.5 4.5z"/></svg>',
-      view: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/></svg>',
-      edit: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
-      del: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>'
     };
 
     let IK_TREE = [
@@ -1197,10 +1154,10 @@
           + '<td><span class="ik-muted" title="' + escapeHTML(row.synonym) + '">' + keywordHighlight.excerptHTML(row.synonym, IK_STATE.synonymQuery, 24) + '</span></td>'
           + '<td><span class="ik-desc" title="' + escapeHTML(row.explain) + '">' + escapeHTML(row.explain) + '</span></td>'
           + '<td><button type="button" class="ik-switch' + (row.enabled ? ' is-on' : '') + '" data-act="toggle" aria-label="切换状态"></button><span class="ik-status-text">' + (row.enabled ? '启用' : '禁用') + '</span></td>'
-          + '<td><span class="ik-actions">'
-          + '<button type="button" class="ik-action" data-act="view" title="查看">' + IK_ICONS.view + '</button>'
-          + '<button type="button" class="ik-action" data-act="edit" title="编辑">' + IK_ICONS.edit + '</button>'
-          + '<button type="button" class="ik-action is-danger" data-act="delete" title="删除">' + IK_ICONS.del + '</button>'
+          + '<td><span class="sq-row-tools">'
+          + '<button type="button" class="sq-row-action" data-act="view" data-sq-icon="view">查看</button>'
+          + '<button type="button" class="sq-row-action" data-act="edit" data-sq-icon="edit">编辑</button>'
+          + '<button type="button" class="sq-row-action" data-act="delete" data-sq-icon="trash">删除</button>'
           + '</span></td>'
           + '</tr>';
       }).join('');
@@ -1218,11 +1175,11 @@
       const pages = [];
       for (let i = 1; i <= totalPages; i++) pages.push(i);
       document.getElementById('ikPager').innerHTML =
-        '<button type="button" data-page="prev"' + (cur <= 1 ? ' disabled' : '') + '>上一页</button>'
+        '<button data-sq-icon="prev" type="button" data-page="prev"' + (cur <= 1 ? ' disabled' : '') + '>上一页</button>'
         + pages.map(function (p) {
           return '<button type="button" data-page="' + p + '"' + (p === cur ? ' class="is-current"' : '') + '>' + p + '</button>';
         }).join('')
-        + '<button type="button" data-page="next"' + (cur >= totalPages ? ' disabled' : '') + '>下一页</button>';
+        + '<button data-sq-icon="next" type="button" data-page="next"' + (cur >= totalPages ? ' disabled' : '') + '>下一页</button>';
     }
 
     function selectDir(id) {
@@ -1262,8 +1219,8 @@
       const branches = getVisibleTree(keyword).map(function ({ node, children }) {
         const collapsed = !keyword && IK_STATE.formDirCollapsedIds.has(node.id);
         const toggle = children.length
-          ? '<button type="button" class="ik-dir-toggle ik-tree-toggle" data-toggle-dir="' + escapeHTML(node.id)
-            + '" aria-label="' + escapeHTML(node.name) + '的子目录" aria-expanded="' + !collapsed + '">' + IK_ICONS.chev + '</button>'
+          ? '<button type="button" class="ik-dir-toggle ik-tree-toggle" data-sq-tip data-toggle-dir="' + escapeHTML(node.id)
+            + '" aria-label="' + (collapsed ? '展开' : '收起') + escapeHTML(node.name) + '的子目录" aria-expanded="' + !collapsed + '">' + IK_ICONS.chev + '</button>'
           : '<span class="ik-dir-toggle ik-tree-toggle is-empty" aria-hidden="true"></span>';
         return '<div class="ik-tree-group' + (collapsed ? ' is-collapsed' : '') + '">'
           + option(node, toggle)
@@ -1511,6 +1468,7 @@
         if (!toggle) return;
         const collapsed = toggle.closest('.ik-tree-group').classList.toggle('is-collapsed');
         toggle.setAttribute('aria-expanded', String(!collapsed));
+        toggle.setAttribute('aria-label', (collapsed ? '展开' : '收起') + toggle.getAttribute('aria-label').slice(2));
         if (!dirSearch.value.trim()) {
           const id = toggle.dataset.toggleDir;
           if (collapsed) IK_STATE.formDirCollapsedIds.add(id);

@@ -360,10 +360,10 @@
         +   '<td><span class="ki-syn" title="' + escapeHTML(it.synonyms || '') + '">' + keywordHighlight.excerptHTML(it.synonyms || '-', state.keyword, 20) + '</span></td>'
         +   '<td><span class="ki-desc" title="' + escapeHTML(it.desc || '') + '">' + escapeHTML(it.desc || '-') + '</span></td>'
         +   '<td>'
-        +     '<div class="ki-row-act">'
-        +       '<button type="button" class="ki-icon-btn" title="查看" data-act="view"><svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>'
-        +       '<button type="button" class="ki-icon-btn" title="编辑" data-act="edit"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></button>'
-        +       '<button type="button" class="ki-icon-btn is-danger" title="删除" data-act="delete"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>'
+        +     '<div class="sq-row-tools">'
+        +       '<button type="button" class="sq-row-action" data-act="view" data-sq-icon="view">查看</button>'
+        +       '<button type="button" class="sq-row-action" data-act="edit" data-sq-icon="edit">编辑</button>'
+        +       '<button type="button" class="sq-row-action" data-act="delete" data-sq-icon="trash">删除</button>'
         +     '</div>'
         +   '</td>'
         + '</tr>';
@@ -379,9 +379,9 @@
     pg.innerHTML = ''
       + '<div class="ki-pg-info">共 ' + total + ' 条，第 ' + start + ' - ' + end + ' 条</div>'
       + '<div class="ki-pg-buttons">'
-      +   '<button type="button" data-pg="prev"' + (state.page <= 1 ? ' disabled' : '') + '>上一页</button>'
+      +   '<button data-sq-icon="prev" type="button" data-pg="prev"' + (state.page <= 1 ? ' disabled' : '') + '>上一页</button>'
       +   pageButtonsHTML(totalPages)
-      +   '<button type="button" data-pg="next"' + (state.page >= totalPages ? ' disabled' : '') + '>下一页</button>'
+      +   '<button data-sq-icon="next" type="button" data-pg="next"' + (state.page >= totalPages ? ' disabled' : '') + '>下一页</button>'
       + '</div>'
       + '<select class="ki-pg-size" id="kiPgSize">'
       +   ['10', '20', '50'].map(function (n) {
@@ -523,15 +523,14 @@
     // 底部按钮
     if (mode === 'view') {
       foot.innerHTML = ''
-        + '<button type="button" class="ghost-btn" data-act="close">关闭</button>'
-        + '<button type="button" class="primary-btn" data-act="switch-edit">'
-        +   '<svg viewBox="0 0 24 24" width="14" height="14" style="fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>'
+        + '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="close">关闭</button>'
+        + '<button type="button" class="primary-btn" data-act="switch-edit" data-sq-icon="edit">'
         +   '编辑'
         + '</button>';
     } else {
       foot.innerHTML = ''
-        + '<button type="button" class="ghost-btn" data-act="cancel">取消</button>'
-        + '<button type="button" class="primary-btn" data-act="save">保存修改</button>';
+        + '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>'
+        + '<button data-sq-icon="save" type="button" class="primary-btn" data-act="save">保存修改</button>';
     }
   }
 
@@ -925,7 +924,7 @@
         return ''
           + '<span class="ki-formula-token" contenteditable="false" data-formula-part-index="' + idx + '" data-formula-token="' + escapeHTML(part) + '">'
           +   escapeHTML(part)
-          +   '<button type="button" class="ki-formula-token-remove" data-act="remove-formula-part" data-formula-part-index="' + idx + '" aria-label="删除' + escapeHTML(part) + '">x</button>'
+          +   '<button data-sq-icon="close" data-sq-tip type="button" class="ki-formula-token-remove" data-act="remove-formula-part" data-formula-part-index="' + idx + '" aria-label="删除' + escapeHTML(part) + '"></button>'
           + '</span>';
       }
       if (FORMULA_OPERATORS.indexOf(part) >= 0) {
@@ -969,7 +968,7 @@
                 return '<button type="button" class="ki-formula-tool" data-act="insert-formula-fn" data-formula-value="' + escapeHTML(fn) + '">' + escapeHTML(fn.replace('()', '')) + '</button>';
               }).join('')
       +     '</div>'
-      +     '<button type="button" class="ki-formula-clear" data-act="clear-formula">清空</button>'
+      +     '<button data-sq-icon="clear" type="button" class="ki-formula-clear" data-act="clear-formula">清空</button>'
       +   '</div>'
       +   '<div class="ki-formula-editor-wrap">'
       +     '<div class="ki-formula-editor" data-role="formula-editor" contenteditable="true" spellcheck="false">'
@@ -1169,7 +1168,7 @@
         + '<div class="ki-row-grid" data-idx="' + idx + '">'
         +   '<select class="ki-select-form" data-row-bind="table">' + tableOptions(d.srcId, m.table) + '</select>'
         +   '<select class="ki-select-form" data-row-bind="field">' + fieldOptions(m.table, m.field, true) + '</select>'
-        +   '<button type="button" class="ki-row-del" data-act="del-mapping">删除</button>'
+        +   '<button data-sq-icon="remove" type="button" class="ki-row-del" data-act="del-mapping">移除</button>'
         + '</div>';
     }).join('');
   }
@@ -1183,7 +1182,7 @@
         +   '<input class="ki-input" data-row-bind="alias" value="' + escapeHTML(m.alias || '') + '" placeholder="别名" />'
         +   '<span class="ki-arrow">→</span>'
         +   '<input class="ki-input" data-row-bind="value" value="' + escapeHTML(m.value || '') + '" placeholder="数据库值" />'
-        +   '<button type="button" class="ki-row-del" data-act="del-filter">删除</button>'
+        +   '<button data-sq-icon="remove" type="button" class="ki-row-del" data-act="del-filter">移除</button>'
         + '</div>';
     }).join('');
   }
@@ -1395,7 +1394,8 @@
       btn.className = 'ki-formula-token-remove';
       btn.setAttribute('data-act', 'remove-formula-part');
       btn.setAttribute('aria-label', '删除' + value);
-      btn.textContent = 'x';
+      btn.dataset.sqIcon = 'close';
+      btn.dataset.sqTip = '';
       span.appendChild(btn);
     } else if (FORMULA_OPERATORS.indexOf(value) >= 0 || value === '()' || value === '[]') {
       span.className = 'ki-formula-op';
@@ -2504,8 +2504,8 @@
     var draft = indicatorRecommendationDraft(candidate, row);
     var status = indicatorAnalysisStatuses[row.status];
     var actionable = row.status === 'new' || row.status === 'modify';
-    var apply = actionable ? '<button type="button" class="ghost-btn" data-analysis-row="' + index + '">'
-      + '<svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> 应用</button>' : '—';
+    var apply = actionable ? '<button type="button" class="sq-row-action" data-sq-icon="check" data-analysis-row="' + index + '">'
+      + (row.status === 'modify' ? '应用修改' : '应用') + '</button>' : '—';
     var meta = function (value) {
       return value ? '<span class="dm-analysis-meta">' + escapeHTML(value) + '</span>' : '';
     };
@@ -3153,7 +3153,7 @@
     var okBtn = $('#kiiOkBtn');
     var cancelBtn = $('#kiiCancelBtn');
     if (input) input.value = '';
-    if (okBtn) okBtn.textContent = '确定';
+    if (okBtn) { okBtn.dataset.sqIcon = 'check'; okBtn.textContent = '确定'; }
     if (cancelBtn) cancelBtn.disabled = false;
     resetIndicatorImportProgress();
     refreshIndicatorImportUI();
@@ -3254,7 +3254,7 @@
     var cancelBtn = $('#kiiCancelBtn');
     if (prog) prog.classList.remove('hidden', 'is-success', 'is-error');
     if (label) label.textContent = '正在解析文件…';
-    if (okBtn) { okBtn.disabled = true; okBtn.textContent = '导入中…'; }
+    if (okBtn) { okBtn.disabled = true; okBtn.dataset.sqIcon = 'loading'; okBtn.textContent = '导入中…'; }
     if (cancelBtn) cancelBtn.disabled = true;
 
     var current = 0;
@@ -3296,6 +3296,7 @@
     indicatorImportState.importing = false;
     if (okBtn) {
       okBtn.disabled = false;
+      okBtn.dataset.sqIcon = success ? 'check' : 'refresh';
       okBtn.textContent = success ? '完成' : '重试';
     }
     if (cancelBtn) cancelBtn.disabled = false;
@@ -3400,12 +3401,8 @@
     $('#kiConfirmMessage').textContent = opts.message || '确定执行该操作吗？';
     var ok = $('#kiConfirmOk');
     if (ok) {
+      ok.dataset.sqIcon = opts.danger === false ? 'check' : 'trash';
       $('#kiConfirmOkLabel').textContent = opts.okText || '确认';
-      if (opts.danger === false) { ok.style.background = ''; ok.style.boxShadow = ''; }
-      else {
-        ok.style.background = '#ef4444';
-        ok.style.boxShadow = '0 8px 20px rgba(239,68,68,.22)';
-      }
     }
     $('#kiConfirmMask').classList.remove('hidden');
     $('#kiConfirmModal').classList.remove('hidden');

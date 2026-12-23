@@ -7,12 +7,6 @@
   const SVG = {
     query: '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2 2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>',
     skill: '<svg viewBox="0 0 24 24"><path d="M12 3l2.3 5.4L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.6L12 3z"></path></svg>',
-    edit: '<svg viewBox="0 0 24 24"><path d="M14 5l5 5"></path><path d="M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"></path></svg>',
-    play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>',
-    view: '<svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"></path><circle cx="12" cy="12" r="2.5"></circle></svg>',
-    pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14"></path><path d="M16 5v14"></path></svg>',
-    resume: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>',
-    trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M7 7l1 13h8l1-13"></path></svg>'
   };
 
   let tasks = [];
@@ -78,7 +72,13 @@
         '<td><div class="task-plan"><strong>' + escapeHTML(scheduleLabel(task)) + '</strong><span class="cell-secondary">北京时间</span></div></td>' +
         '<td><span class="task-badge ' + task.status + '">' + statusLabel(task.status) + "</span></td><td><strong>" + escapeHTML(nextText) + "</strong></td>" +
         '<td><div class="task-last"><strong>' + (latest ? displayDateTime(latest.startedAt) : "—") + '</strong><span class="last-result ' + latestStatus + '">' + resultLabel(latestStatus) + "</span></div></td>" +
-        '<td><div class="task-row-actions"><button class="task-row-action" type="button" onclick="trialTask(\'' + task.id + '\')">' + SVG.play + '<span>试运行</span></button><button class="task-row-action" type="button" onclick="openTaskWorkspace(\'' + task.id + '\')">' + SVG.view + '<span>查看</span></button><button class="task-row-action" type="button" onclick="openTaskWorkspace(\'' + task.id + '\')">' + SVG.edit + '<span>编辑</span></button>' + (task.status === "ended" ? "" : '<button class="task-row-action" type="button" onclick="toggleTaskStatus(\'' + task.id + '\')">' + (task.status === "enabled" ? SVG.pause + "<span>暂停</span>" : SVG.resume + "<span>恢复</span>") + "</button>") + '<button class="task-row-action danger" type="button" onclick="confirmDeleteTask(\'' + task.id + '\')">' + SVG.trash + '<span>删除</span></button></div></td></tr>';
+        `<td><div class="sq-row-tools">
+          <button type="button" class="sq-row-action" data-sq-icon="trial" onclick="trialTask('${task.id}')">试运行</button>
+          <button type="button" class="sq-row-action" data-sq-icon="view" onclick="openTaskWorkspace('${task.id}')">查看</button>
+          <button type="button" class="sq-row-action" data-sq-icon="edit" onclick="openTaskWorkspace('${task.id}')">编辑</button>
+          ${task.status === "ended" ? "" : `<button type="button" class="sq-row-action" data-sq-icon="${task.status === 'enabled' ? 'pause' : 'resume'}" data-sq-tone="${task.status === 'enabled' ? 'warning' : 'positive'}" onclick="toggleTaskStatus('${task.id}')">${task.status === 'enabled' ? '暂停' : '恢复'}</button>`}
+          <button type="button" class="sq-row-action" data-sq-icon="trash" onclick="confirmDeleteTask('${task.id}')">删除</button>
+        </div></td></tr>`;
     }).join("");
     document.getElementById("taskEmpty").classList.toggle("hidden", filtered.length > 0);
     document.getElementById("taskCountText").textContent = "共 " + filtered.length + " 条任务";
@@ -147,7 +147,7 @@
     tag.className = "composer-skill-tag";
     tag.dataset.skillTag = item.pickerKey;
     tag.contentEditable = "false";
-    tag.innerHTML = "<span>" + escapeHTML(item.name) + '</span><button type="button" class="composer-skill-remove" aria-label="取消技能">×</button>';
+    tag.innerHTML = "<span>" + escapeHTML(item.name) + '</span><button data-sq-icon="close" data-sq-tip type="button" class="composer-skill-remove" aria-label="取消技能"></button>';
     tag.querySelector("button").addEventListener("click", function () { selectWorkspaceSkill("general"); });
     return tag;
   }
@@ -276,7 +276,10 @@
     const toggle = document.getElementById("workspaceToggleBtn");
     toggle.classList.toggle("hidden", isNew || task?.status === "ended");
     if (!isNew && task.status !== "ended") {
-      toggle.innerHTML = task.status === "enabled" ? SVG.pause + "<span>暂停任务</span>" : SVG.resume + "<span>恢复任务</span>";
+      const enabled = task.status === "enabled";
+      toggle.dataset.sqIcon = enabled ? "pause" : "resume";
+      toggle.dataset.sqTone = enabled ? "warning" : "positive";
+      toggle.textContent = enabled ? "暂停任务" : "恢复任务";
     }
     const recordsTab = document.getElementById("taskRecordsTab");
     recordsTab.disabled = isNew;
@@ -306,7 +309,7 @@
 
     document.getElementById("recordTableBody").innerHTML = pageRecords.map(function (record) {
       const resultText = record.error || record.summary || (record.status === "running" ? "正在新的智能问数会话中执行任务。" : "本次运行没有生成结果。");
-      return '<tr><td><strong>' + escapeHTML(displayDateTime(record.startedAt)) + '</strong></td><td>' + escapeHTML(record.trigger) + '</td><td><span class="record-status ' + record.status + '">' + resultLabel(record.status) + '</span></td><td>' + escapeHTML(record.duration || "—") + '</td><td><p title="' + escapeHTML(resultText) + '">' + escapeHTML(resultText) + '</p></td><td><button type="button" onclick="openTaskRecordConversation(\'' + task.id + "','" + record.id + '\')">' + SVG.query + "<span>打开会话</span>" + "</button></td></tr>";
+      return '<tr><td><strong>' + escapeHTML(displayDateTime(record.startedAt)) + '</strong></td><td>' + escapeHTML(record.trigger) + '</td><td><span class="record-status ' + record.status + '">' + resultLabel(record.status) + '</span></td><td>' + escapeHTML(record.duration || "—") + '</td><td><p title="' + escapeHTML(resultText) + '">' + escapeHTML(resultText) + '</p></td><td><button type="button" class="sq-row-action" data-sq-icon="chat" onclick="openTaskRecordConversation(\'' + task.id + "','" + record.id + '\')">打开会话</button></td></tr>';
     }).join("");
     document.getElementById("recordEmpty").classList.toggle("hidden", filtered.length > 0);
     document.querySelector(".record-table").classList.toggle("hidden", filtered.length === 0);
@@ -491,8 +494,9 @@
       text: resume
         ? "恢复“" + task.name + "”后，将按原执行计划继续自动调度。"
         : "暂停“" + task.name + "”后，将停止后续自动调度，已有执行记录不受影响。",
+      actionIcon: resume ? "resume" : "pause",
       actionText: resume ? "确认恢复" : "确认暂停",
-      actionClass: resume ? "primary-btn" : "danger-btn",
+      actionTone: resume ? "positive" : "warning",
       action: function () {
         task.status = resume ? "enabled" : "paused";
         const next = window.ScheduledTaskForm.nextRun(task);
@@ -516,6 +520,8 @@
     document.getElementById("confirmTitle").textContent = options.title;
     document.getElementById("confirmText").textContent = options.text;
     const actionButton = document.getElementById("confirmActionBtn");
+    actionButton.dataset.sqIcon = options.actionIcon;
+    actionButton.dataset.sqTone = options.actionTone || "";
     actionButton.textContent = options.actionText;
     actionButton.className = options.actionClass || "primary-btn";
     pendingConfirmAction = options.action;
@@ -530,6 +536,7 @@
     openTaskConfirm({
       title: "确认删除任务？",
       text: "删除“" + task.name + "”后将停止后续调度并移除执行记录。",
+      actionIcon: "trash",
       actionText: "确认删除",
       actionClass: "danger-btn",
       action: function () {

@@ -6,8 +6,9 @@
   <title>技能管理 - 智能问数管理后台</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261127-word-icon" />
   <link rel="stylesheet" href="../../assets/css/admin.css" />
-  <link rel="stylesheet" href="../../assets/css/knowledge-skill.css?v=20260916-list-pagination" />
-  <link rel="stylesheet" href="../../assets/css/skill-workflow.css?v=20261127-replace-word" />
+  <link rel="stylesheet" href="../../assets/css/knowledge-skill.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/skill-workflow.css?v=20261223-actions" />
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
   <div class="admin-shell">
@@ -45,10 +46,7 @@
               <div><h1>技能管理</h1><p>导入 Word 模板，逐项配置与确认指标、图表及分析内容，按原模板生成业务报告。</p></div>
             </div>
           </div>
-          <button type="button" class="primary-btn ks-icon-btn" id="ksBtnNew">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-            新增技能
-          </button>
+          <button data-sq-icon="add" type="button" class="primary-btn ks-icon-btn" id="ksBtnNew">新增技能</button>
         </div>
 
         <div class="ks-list-card">
@@ -78,11 +76,8 @@
               <option value="enabled">启用</option>
               <option value="disabled">停用</option>
             </select>
-            <button type="button" class="primary-btn sw-button" id="ksBtnQuery"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>查询</button>
-            <button type="button" class="ghost-btn ks-icon-btn" id="ksBtnReset">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M5.5 15a7.5 7.5 0 0 0 12.8 2.7L20 14"/><path d="M4 10l1.7-3.7A7.5 7.5 0 0 1 18.5 9"/></svg>
-              重置
-            </button>
+            <button data-sq-icon="search" type="button" class="primary-btn sw-button" id="ksBtnQuery">查询</button>
+            <button data-sq-icon="reset" type="button" class="ghost-btn ks-icon-btn" id="ksBtnReset">重置</button>
           </div>
 
           <div class="ks-table-wrap">
@@ -127,9 +122,9 @@
             </div>
             <span class="ks-list-note">基本信息完整且全部内容确认后可启用；停用技能不在业务端展示。</span>
             <div class="ks-pagination hidden" id="ksPagination" aria-label="技能列表分页">
-              <button type="button" class="ks-page-nav" id="ksPrevPage" aria-label="上一页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>上一页</button>
+              <button data-sq-icon="prev" type="button" class="ks-page-nav" id="ksPrevPage" aria-label="上一页">上一页</button>
               <div class="ks-page-numbers" id="ksPageNumbers"></div>
-              <button type="button" class="ks-page-nav is-next" id="ksNextPage" aria-label="下一页"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>下一页</button>
+              <button data-sq-icon="next" type="button" class="ks-page-nav is-next" id="ksNextPage" aria-label="下一页">下一页</button>
             </div>
           </div>
         </div>
@@ -137,13 +132,13 @@
     </main>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
   <script src="../../assets/js/skill-template-sample.js?v=20260911"></script>
-  <script src="../../assets/js/analysis-theme.js?v=20261119-execution-theme"></script>
+  <script src="../../assets/js/analysis-theme.js?v=20261223-row-actions"></script>
   <script src="../../assets/js/skill-workflow-store.js?v=20261127-unified-analysis"></script>
   <script src="../../assets/vendor/docx-preview/jszip.min.js"></script>
   <script src="../../assets/js/skill-template-io.js?v=20261127-unified-analysis"></script>
-  <script src="../../assets/js/skill-workflow-ui.js?v=20261127-word-icon"></script>
-  <script src="../../assets/js/skill-workflow-list.js?v=20261127-unified-analysis"></script>
+  <script src="../../assets/js/skill-workflow-ui.js?v=20261223-actions"></script>
+  <script src="../../assets/js/skill-workflow-list.js?v=20261223-row-actions"></script>
 </body>
 </html>

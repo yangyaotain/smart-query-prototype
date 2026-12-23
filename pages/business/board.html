@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>我的看板 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/business.css" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/asset-save.css?v=20261218" />
   <style>
     .board-page .module-content {
@@ -131,6 +131,7 @@
       .board-version-layout { grid-template-columns: 1fr; }
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body class="board-page">
   <header class="topbar">
@@ -142,7 +143,7 @@
       <button class="menu-item" onclick="goTo('report.html')">我的报告</button>
       <button class="menu-item" onclick="goTo('scheduled-tasks.html')">定时任务</button>
     </nav>
-    <div class="top-actions"><a class="requirements-link icon-btn" href="requirements.html" target="_blank" rel="noopener noreferrer" aria-label="新窗口打开需求说明"><span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg></span><span>需求说明</span></a><button class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')"><span class="btn-icon">⚙</span>管理后台</button><button class="user-trigger" type="button"><div class="avatar">张</div><strong>张三</strong><span class="dropdown-arrow"></span></button></div>
+    <div class="top-actions"><a class="requirements-link icon-btn" href="requirements.html" target="_blank" rel="noopener noreferrer" aria-label="新窗口打开需求说明"><span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg></span><span>需求说明</span></a><button data-sq-icon="settings" class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')">管理后台</button><button class="user-trigger" type="button"><div class="avatar">张</div><strong>张三</strong><span class="dropdown-arrow"></span></button></div>
   </header>
 
   <main class="business-page">
@@ -271,10 +272,10 @@
 
       <!-- 右键菜单 -->
       <div class="context-menu hidden" id="boardCtxMenu">
-        <button data-action="add-category"><span class="ctx-icon">＋</span>新增分类</button>
-        <button data-action="add-board"><span class="ctx-icon">▦</span>新增看板</button>
-        <button data-action="rename"><span class="ctx-icon">✎</span>重命名</button>
-        <button data-action="delete" class="danger"><span class="ctx-icon">🗑</span>删除</button>
+        <button data-sq-icon="add" data-action="add-category">新增分类</button>
+        <button data-sq-icon="add" data-action="add-board">新增看板</button>
+        <button data-sq-icon="edit" data-action="rename">重命名</button>
+        <button data-sq-icon="trash" data-action="delete" class="danger">删除</button>
       </div>
     </aside>
 
@@ -285,28 +286,13 @@
           <p id="boardMeta" style="margin:6px 0 0;color:#6b7280;font-size:13px;">来源：人工组件搭建 · 最近修改：今日 09:30 · 实时数据</p>
         </div>
         <div class="toolbar">
-          <button class="action-dropdown-btn" type="button" onclick="createBoardFromToolbar()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><path d="M16.5 14v6"></path><path d="M13.5 17h6"></path></svg>
-            <span>新建看板</span>
-          </button>
-          <button class="action-dropdown-btn hidden" type="button" id="boardVersionBtn" onclick="openBoardVersionModal()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5l3 2"></path><path d="M4.9 6.9A8 8 0 1 1 4 12"></path><path d="M4 4v4h4"></path></svg>
-            <span id="boardVersionLabel">版本</span>
-          </button>
+          <button data-sq-icon="add" class="action-dropdown-btn" type="button" onclick="createBoardFromToolbar()"><span>新建看板</span></button>
+          <button data-sq-icon="version" class="action-dropdown-btn hidden" type="button" id="boardVersionBtn" onclick="openBoardVersionModal()"><span id="boardVersionLabel">版本</span></button>
 
-          <button class="action-dropdown-btn" type="button" id="boardExportBtn" onclick="toggleBoardExport(event)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"></path><path d="M8.5 10.5L12 14l3.5-3.5"></path><path d="M5 19h14"></path></svg>
-            <span>导出</span>
-            <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
-          </button>
-          <button class="action-dropdown-btn primary hidden" type="button" id="boardReferenceModifyBtn" onclick="openBoardInSmartQuery()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H7l-3 3z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>
-            <span>AI编辑</span>
-          </button>
-          <button class="action-dropdown-btn primary" type="button" id="boardEditBtn" onclick="openCurrentBoardEditor()">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.06 4.94l5 5"/><path d="M3 21l1.5-5.5L18 2.5a2.83 2.83 0 0 1 4 4L8.5 19.5 3 21Z"/></svg>
-            <span>编辑看板</span>
-          </button>
+          <button data-sq-icon="download" class="action-dropdown-btn" type="button" id="boardExportBtn" onclick="toggleBoardExport(event)"><span>导出</span>
+            <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
+          <button data-sq-icon="spark" class="action-dropdown-btn primary hidden" type="button" id="boardReferenceModifyBtn" onclick="openBoardInSmartQuery()"><span>AI编辑</span></button>
+          <button data-sq-icon="edit" class="action-dropdown-btn primary" type="button" id="boardEditBtn" onclick="openCurrentBoardEditor()"><span>编辑看板</span></button>
         </div>
       </div>
       <div class="module-scroll">
@@ -373,7 +359,7 @@
         <h3>问题反馈</h3>
         <p>反馈将进入管理后台运营管理的问题反馈</p>
       </div>
-      <button class="close" type="button" data-fb-close>×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" type="button" data-fb-close aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="field">
@@ -392,8 +378,8 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button class="ghost-btn" type="button" data-fb-close>取消</button>
-      <button class="primary-btn" type="button" id="feedbackSubmit">提交反馈</button>
+      <button data-sq-icon="close" class="ghost-btn" type="button" data-fb-close>取消</button>
+      <button data-sq-icon="send" class="primary-btn" type="button" id="feedbackSubmit">提交反馈</button>
     </div>
   </section>
 
@@ -405,14 +391,14 @@
         <h3 id="confirmTitle">删除确认</h3>
         <p id="confirmSubtitle">删除后将无法恢复。</p>
       </div>
-      <button class="close" data-act="cancel">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
       <div class="ai-tip" id="confirmMessage">确定要删除该条数据吗？</div>
     </div>
     <div class="modal-foot">
-      <button class="ghost-btn" data-act="cancel">取消</button>
-      <button class="primary-btn" data-act="ok">确认删除</button>
+      <button data-sq-icon="close" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="trash" class="primary-btn" data-act="ok">确认删除</button>
     </div>
   </section>
 
@@ -424,7 +410,7 @@
         <h3 id="boardVersionTitle">看板版本</h3>
         <p id="boardVersionSubtitle">默认展示最新版本</p>
       </div>
-      <button class="close" type="button" data-board-version-act="cancel">×</button>
+      <button data-sq-icon="close" data-sq-tip class="close" type="button" data-board-version-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body board-version-layout">
       <div class="board-version-list" id="boardVersionList"></div>
@@ -440,15 +426,15 @@
       </div>
     </div>
     <div class="modal-foot">
-      <button class="ghost-btn" type="button" data-board-version-act="cancel">取消</button>
-      <button class="primary-btn" type="button" id="restoreBoardVersionBtn">恢复此版本</button>
+      <button data-sq-icon="close" class="ghost-btn" type="button" data-board-version-act="cancel">取消</button>
+      <button data-sq-icon="reset" class="primary-btn" type="button" id="restoreBoardVersionBtn">恢复此版本</button>
     </div>
   </section>
 
   <!-- 导出菜单（与智能问数同款） -->
   <div id="boardExportMenu" class="context-menu export-menu hidden">
-    <button onclick="boardExportAction('pdf')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h7l4 4v12H7z"></path><path d="M14 4v4h4"></path><path d="M9 16h6"></path></svg><span>导出 PDF</span></button>
-    <button onclick="boardExportAction('word')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 9l1.5 6L12 9l2.5 6L16 9"></path></svg><span>导出 Word</span></button>
+    <button data-sq-icon="download" onclick="boardExportAction('pdf')"><span>导出 PDF</span></button>
+    <button data-sq-icon="download" onclick="boardExportAction('word')"><span>导出 Word</span></button>
   </div>
 
   <!-- AI 机器人浮动入口 -->
@@ -483,13 +469,13 @@
         <em id="aiChatSubtitle">为「销售经营总览」提供解读与图表微调</em>
       </div>
       <div class="ai-chat-actions">
-        <button type="button" id="aiChatMin" title="最小化" aria-label="最小化">
+        <button type="button" id="aiChatMin" data-sq-tip aria-label="最小化">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18h14"></path></svg>
         </button>
-        <button type="button" id="aiChatMax" title="最大化" aria-label="最大化">
+        <button type="button" id="aiChatMax" data-sq-tip aria-label="最大化">
           <svg id="aiChatMaxIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect></svg>
         </button>
-        <button type="button" id="aiChatClose" class="danger" title="关闭" aria-label="关闭">
+        <button type="button" id="aiChatClose" class="danger" data-sq-tip aria-label="关闭">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M6 18L18 6"></path></svg>
         </button>
       </div>
@@ -545,27 +531,27 @@
         <div class="input-main">
           <textarea id="aiChatInput" placeholder="向 AI 看板助手提问，例如：对当前看板进行完整解读"></textarea>
         </div>
-        <button id="aiChatSendBtn" class="send-btn" type="button" aria-label="发送">
+        <button data-sq-tip id="aiChatSendBtn" class="send-btn" type="button" aria-label="发送">
           <svg class="send-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4.5 19.2L20.2 4.8M20.2 4.8L14.8 20.4L11.4 13.1L4.5 9.8L20.2 4.8Z" />
           </svg>
         </button>
       </div>
       <div class="ai-chip-row">
-        <button type="button" data-q="对当前看板进行完整解读">完整解读</button>
-        <button type="button" data-q='把"销售额月度趋势"切换为柱状图'>切换图表类型</button>
-        <button type="button" data-q='给"渠道销售占比"加上数据标签'>加数据标签</button>
-        <button type="button" data-q="看板中存在哪些数据异常或风险？">异常诊断</button>
+        <button data-sq-icon="view" type="button" data-q="对当前看板进行完整解读">完整解读</button>
+        <button data-sq-icon="chart" type="button" data-q='把"销售额月度趋势"切换为柱状图'>切换图表类型</button>
+        <button data-sq-icon="add" type="button" data-q='给"渠道销售占比"加上数据标签'>加数据标签</button>
+        <button data-sq-icon="search" type="button" data-q="看板中存在哪些数据异常或风险？">异常诊断</button>
       </div>
     </div>
   </aside>
 
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261118"></script>
-  <script src="../../assets/js/common.js?v=20261110-keyword-highlight"></script>
+  <script src="../../assets/js/common.js?v=20261223-actions"></script>
   <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
   <script src="../../assets/js/board-defaults.js?v=20261218-component-save"></script>
-  <script src="../../assets/js/asset-save.js?v=20261218"></script>
+  <script src="../../assets/js/asset-save.js?v=20261223-actions"></script>
   <script>
     /* eslint-disable */
     (function () {
@@ -1570,7 +1556,7 @@
         document.getElementById('boardVersionPreviewSource').textContent = selectedBoardVersion ? selectedBoardVersion.source : '—';
         document.getElementById('boardVersionPreviewSummary').textContent = selectedBoardVersion ? [selectedBoardVersion.note, selectedBoardVersion.summary].filter(Boolean).join(' · ') : '—';
         restoreBoardVersionBtn.disabled = !selectedBoardVersion || (versions[0] && selectedBoardVersion.version === versions[0].version);
-        restoreBoardVersionBtn.innerHTML = AssetSave.icon('restore') + (restoreBoardVersionBtn.disabled ? '当前已是此版本' : '恢复此版本');
+        restoreBoardVersionBtn.textContent = (restoreBoardVersionBtn.disabled ? '当前已是此版本' : '恢复此版本');
       }
 
       function renderBoardVersionList() {
@@ -1622,7 +1608,6 @@
         showToast('已恢复 V' + restoredFrom + '，并生成 V' + newVersion.version);
       }
 
-      boardVersionModal.querySelector('.modal-foot .ghost-btn').innerHTML = AssetSave.icon('cancel') + '取消';
       boardVersionModal.querySelectorAll('[data-board-version-act="cancel"]').forEach((button) => {
         button.addEventListener('click', closeBoardVersionModal);
       });
@@ -1680,6 +1665,8 @@
       function closeChat() {
         pane.classList.add('hidden');
         pane.classList.remove('minimized', 'maximized');
+        minBtn.setAttribute('aria-label', '最小化');
+        maxBtn.setAttribute('aria-label', '最大化');
         pane.setAttribute('aria-hidden', 'true');
         // 清理拖动 / 临时 inline 样式，使下次打开恢复默认位置（顶部 80px、右侧 16px）
         pane.style.left = '';
@@ -1696,10 +1683,15 @@
       function toggleMinimize() {
         if (pane.classList.contains('maximized')) pane.classList.remove('maximized');
         pane.classList.toggle('minimized');
+        minBtn.setAttribute('aria-label', pane.classList.contains('minimized') ? '还原' : '最小化');
+        maxBtn.setAttribute('aria-label', '最大化');
+        maxIcon.innerHTML = '<rect x="4" y="4" width="16" height="16" rx="2"></rect>';
       }
       function toggleMaximize() {
         if (pane.classList.contains('minimized')) pane.classList.remove('minimized');
         pane.classList.toggle('maximized');
+        minBtn.setAttribute('aria-label', '最小化');
+        maxBtn.setAttribute('aria-label', pane.classList.contains('maximized') ? '还原' : '最大化');
         // 切换最大化图标
         if (pane.classList.contains('maximized')) {
           maxIcon.innerHTML = '<rect x="6" y="6" width="9" height="9" rx="1.5"></rect><path d="M9 6V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2"></path>';

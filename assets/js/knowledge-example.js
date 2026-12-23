@@ -302,22 +302,19 @@
         + '<td><span class="ke-clip" title="' + attr(sourceName(x.srcId)) + '">' + escapeHTML(sourceName(x.srcId)) + '</span></td>'
         + '<td><span class="ke-clip" title="' + attr(x.tables) + '">' + escapeHTML(x.tables) + '</span></td>'
         + '<td><span class="ke-clip ke-sql" title="' + attr(x.sql) + '">' + highlightSQL(x.sql) + '</span></td>'
-        + '<td><span class="ki-row-act">'
-        + iconButton('view', x.id, '查看', eyeSvg())
-        + iconButton('edit', x.id, '编辑', editSvg())
-        + iconButton('delete', x.id, '删除', trashSvg(), true)
+        + '<td><span class="sq-row-tools">'
+        + iconButton('view', x.id, '查看', 'view')
+        + iconButton('edit', x.id, '编辑', 'edit')
+        + iconButton('delete', x.id, '删除', 'trash')
         + '</span></td>'
         + '</tr>';
     }).join('');
     renderPager(list.length, totalPages);
   }
 
-  function iconButton(act, id, title, svg, danger) {
-    return '<button type="button" class="ki-icon-btn' + (danger ? ' is-danger' : '') + '" data-act="' + act + '" data-id="' + attr(id) + '" title="' + title + '">' + svg + '</button>';
+  function iconButton(act, id, title, icon) {
+    return '<button type="button" class="sq-row-action" data-act="' + act + '" data-id="' + attr(id) + '" data-sq-icon="' + icon + '">' + title + '</button>';
   }
-  function eyeSvg() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'; }
-  function editSvg() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>'; }
-  function trashSvg() { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>'; }
 
   function renderPager(total, totalPages) {
     var pg = $('kePager');
@@ -326,9 +323,9 @@
       + '<select class="ki-pg-size" id="kePageSize"><option value="5">5</option><option value="10">10</option><option value="20">20</option></select>'
       + ' 条</div>'
       + '<div class="ki-pg-buttons">'
-      + '<button type="button" data-page="' + (state.page - 1) + '"' + (state.page <= 1 ? ' disabled' : '') + '>上一页</button>'
+      + '<button data-sq-icon="prev" type="button" data-page="' + (state.page - 1) + '"' + (state.page <= 1 ? ' disabled' : '') + '>上一页</button>'
       + pagesHTML(totalPages)
-      + '<button type="button" data-page="' + (state.page + 1) + '"' + (state.page >= totalPages ? ' disabled' : '') + '>下一页</button>'
+      + '<button data-sq-icon="next" type="button" data-page="' + (state.page + 1) + '"' + (state.page >= totalPages ? ' disabled' : '') + '>下一页</button>'
       + '</div>';
     var size = $('kePageSize');
     if (size) size.value = String(state.pageSize);
@@ -406,8 +403,8 @@
     }
     $('keDrawerBody').innerHTML = mode === 'view' ? viewBody(d) : formBody(d);
     $('keDrawerFoot').innerHTML = mode === 'view'
-      ? '<button type="button" class="ghost-btn" data-act="close">关闭</button><button type="button" class="primary-btn" data-act="switch-edit">编辑</button>'
-      : '<button type="button" class="ghost-btn" data-act="close">取消</button><button type="button" class="primary-btn" data-act="save">保存</button>';
+      ? '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="close">关闭</button><button data-sq-icon="edit" type="button" class="primary-btn" data-act="switch-edit">编辑</button>'
+      : '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="close">取消</button><button data-sq-icon="save" type="button" class="primary-btn" data-act="save">保存</button>';
   }
 
   function viewBody(d) {
@@ -424,7 +421,7 @@
       + viewCell('相关表', d.tables)
       + '</div>'
       + '<div class="ki-view-section ke-sql-view-section is-' + attr(state.sqlTheme) + '">'
-      + '<div class="ke-sql-section-head"><h4>对应SQL</h4><button type="button" class="ke-sql-theme" data-act="toggle-sql-theme">' + (state.sqlTheme === 'dark' ? '浅色' : '深色') + '</button></div>'
+      + '<div class="ke-sql-section-head"><h4>对应SQL</h4><button type="button" data-sq-icon="scheme" class="ke-sql-theme" data-act="toggle-sql-theme">' + (state.sqlTheme === 'dark' ? '浅色' : '深色') + '</button></div>'
       + '<pre class="ke-view-sql is-' + attr(state.sqlTheme) + '">' + highlightSQL(formatSQL(d.sql || '')) + '</pre></div>';
   }
 
@@ -512,8 +509,8 @@
       + '<div class="ke-sql-toolbar">'
       + '<span class="ke-sql-dot"></span><span class="ke-sql-dot"></span><span class="ke-sql-dot"></span>'
       + '<strong>SQL Editor</strong>'
-      + '<button type="button" class="ke-sql-theme" data-act="toggle-sql-theme">' + nextThemeText + '</button>'
-      + '<button type="button" class="ke-sql-format" data-act="format-sql">格式化</button>'
+      + '<button type="button" data-sq-icon="scheme" class="ke-sql-theme" data-act="toggle-sql-theme">' + nextThemeText + '</button>'
+      + '<button data-sq-icon="format" type="button" class="ke-sql-format" data-act="format-sql">格式化</button>'
       + '</div>'
       + '<div class="ke-sql-body">'
       + '<div class="ke-sql-lines" aria-hidden="true">' + lineNumbers(lines) + '</div>'

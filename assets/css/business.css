@@ -1634,30 +1634,6 @@
   background: var(--primary-soft);
 }
 
-.answer-action-btn::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%) translateY(4px);
-  opacity: 0;
-  pointer-events: none;
-  padding: 4px 8px;
-  color: #fff;
-  background: rgba(17, 24, 39, 0.9);
-  border-radius: 8px;
-  white-space: nowrap;
-  font-size: 12px;
-  line-height: 1;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-
-.answer-action-btn:hover::after,
-.answer-action-btn:focus-visible::after {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
 .action-icon {
   width: 16px;
   height: 16px;
@@ -6267,7 +6243,7 @@ textarea {
 }
 
 .dash-table .col-actions {
-  width: 110px;
+  width: 172px;
 }
 
 .dash-table .cell-name {
@@ -6325,37 +6301,6 @@ textarea {
   height: 2px;
   background: #fff;
   border-radius: 1px;
-}
-
-/* 行图标按钮 */
-.row-icon {
-  width: 30px;
-  height: 30px;
-  margin-right: 4px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #64748b;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.row-icon svg {
-  width: 16px;
-  height: 16px;
-}
-
-.row-icon:hover {
-  background: rgba(var(--primary-rgb), 0.1);
-  color: var(--primary);
-}
-
-.row-icon.danger:hover {
-  background: rgba(239, 68, 68, 0.1);
-  color: var(--red);
 }
 
 /* 表格底部分页 */

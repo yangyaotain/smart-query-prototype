@@ -39,7 +39,7 @@
     root.innerHTML = [
       '<div id="scheduledTaskFormMask" class="schedule-form-mask hidden"></div>',
       '<section id="scheduledTaskFormModal" class="schedule-form-modal hidden" role="dialog" aria-modal="true" aria-labelledby="scheduledTaskFormTitle">',
-      '<div class="schedule-form-head"><div><h2 id="scheduledTaskFormTitle">创建定时任务</h2><p>任务将按保存的内容和时间计划自动运行</p></div><button id="scheduledTaskFormClose" type="button" aria-label="关闭">×</button></div>',
+      '<div class="schedule-form-head"><div><h2 id="scheduledTaskFormTitle">创建定时任务</h2><p>任务将按保存的内容和时间计划自动运行</p></div><button data-sq-icon="close" data-sq-tip id="scheduledTaskFormClose" type="button" aria-label="关闭"></button></div>',
       '<div class="schedule-form-body">',
       '<label class="schedule-form-field"><span>任务名称 <em>*</em></span><input id="stfName" maxlength="40" placeholder="请输入任务名称"/><small><b id="stfNameCount">0</b>/40</small></label>',
       '<div class="schedule-form-row">',
@@ -60,7 +60,7 @@
       '<div id="stfCustomFields" class="schedule-form-row schedule-dynamic-row hidden"><label class="schedule-form-field"><span>重复间隔 <em>*</em></span><div class="schedule-custom-interval"><span>每</span><input id="stfCustomInterval" type="number" min="1" max="99" value="2"/><select id="stfCustomUnit"><option value="hour">小时</option><option value="day">天</option><option value="week">周</option><option value="month">月</option></select></div></label></div>',
       '<div class="schedule-next-run"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 7v5l3 2"></path></svg><span id="stfScheduleSummary">请选择执行计划</span></div>',
       '</div>',
-      '<div class="schedule-form-foot"><button id="stfCancel" class="ghost-btn" type="button">取消</button><button id="stfSave" class="primary-btn" type="button"><svg viewBox="0 0 24 24"><path d="M5 4h12l2 2v14H5z"></path><path d="M8 4v6h8V4"></path></svg><span>创建任务</span></button></div>',
+      '<div class="schedule-form-foot"><button data-sq-icon="close" id="stfCancel" class="ghost-btn" type="button">取消</button><button id="stfSave" class="primary-btn" type="button" data-sq-icon="save"><span>创建任务</span></button></div>',
       '</section>'
     ].join("");
     document.body.appendChild(root);
@@ -115,7 +115,7 @@
   function skillTag(item) {
     const tag = document.createElement("span");
     tag.className = "composer-skill-tag"; tag.dataset.skillTag = item.pickerKey; tag.contentEditable = "false";
-    tag.innerHTML = '<span>' + escapeHTML(item.name) + '</span><button type="button" class="composer-skill-remove" aria-label="取消技能">×</button>';
+    tag.innerHTML = '<span>' + escapeHTML(item.name) + '</span><button data-sq-icon="close" data-sq-tip type="button" class="composer-skill-remove" aria-label="取消技能"></button>';
     tag.querySelector("button").addEventListener("click", function () { selectSkill("general"); });
     return tag;
   }

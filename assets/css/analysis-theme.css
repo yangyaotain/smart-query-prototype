@@ -741,37 +741,6 @@
   white-space: nowrap;
 }
 
-.at-row-act {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.at-row-act .at-icon-btn {
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #94a3b8;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background .14s, color .14s;
-}
-
-.at-row-act .at-icon-btn:hover {
-  color: #ef4444;
-  background: #fef2f2;
-}
-
-.at-row-act .at-icon-btn svg {
-  width: 14px; height: 14px;
-  fill: none; stroke: currentColor;
-  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-}
-
 /* 列表/表格空态 */
 .at-empty {
   padding: 40px 16px;

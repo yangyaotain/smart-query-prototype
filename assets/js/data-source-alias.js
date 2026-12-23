@@ -110,11 +110,6 @@
     });
   }
 
-  function icon(kind) {
-    const path = kind === 'edit' ? 'm14 6 4 4M4 20l4-1L20 7l-4-4L4 15z' : 'm5 12 4 4L19 6';
-    return '<svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg> ';
-  }
-
   function currentState() { return states.get(openedSourceId); }
   function targetFor(state, row) {
     const source = data.sourceById(state.sourceId);
@@ -244,8 +239,10 @@
   }
   function actionHtml(state, row) {
     const status = rowStatus(state, row);
-    return actionable(state, row) ? '<button class="ghost-btn" type="button" data-alias-apply="' + row.id + '">'
-      + icon(status === 'modify' ? 'edit' : 'check') + (status === 'modify' ? '应用修改' : '应用') + '</button>' : '—';
+    if (!actionable(state, row)) return '—';
+    const modify = status === 'modify';
+    return '<button class="sq-row-action" type="button" data-sq-icon="check" data-alias-apply="' + row.id + '">'
+      + (modify ? '应用修改' : '应用') + '</button>';
   }
   function treeNameHtml(state, row, group) {
     if (row.kind === 'field') {
@@ -258,7 +255,7 @@
     const label = (expanded ? '收起' : '展开') + row.name + ' 的字段';
     return '<div class="dsa-tree-table-name">'
       + (hasFields ? '<button type="button" class="dsa-tree-toggle" id="dsAliasToggle' + row.id + '" data-alias-toggle="' + row.id
-        + '" aria-expanded="' + expanded + '" aria-controls="' + controls + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">'
+        + '" aria-expanded="' + expanded + '" aria-controls="' + controls + '" aria-label="' + esc(label) + '" data-sq-tip>'
         + '<svg class="btn-ico dsa-tree-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>' : '<span class="dsa-tree-name dsa-tree-no-fields">')
       + '<svg class="btn-ico dsa-table-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>'
       + '<span class="dsa-name">' + esc(row.name) + '</span>' + (hasFields ? '</button>' : '</span>')
@@ -289,8 +286,8 @@
   function renderResults(state) {
     updateSummary(state);
     const heads = ['表名 / 字段名', '注释', '当前别名', '推荐别名', '状态', '推荐说明', '操作'];
-    const widths = [23, 12, 11, 17, 10, 16, 11];
-    el('dsAliasCols').innerHTML = widths.map(function (width) { return '<col style="width:' + width + '%;" />'; }).join('');
+    const widths = ['22%', '12%', '11%', '17%', '10%', 'auto', '116px'];
+    el('dsAliasCols').innerHTML = widths.map(function (width) { return '<col style="width:' + width + ';" />'; }).join('');
     el('dsAliasHead').innerHTML = '<tr>' + heads.map(function (title) { return '<th scope="col">' + title + '</th>'; }).join('') + '</tr>';
     const groups = filteredGroups(state);
     const pages = Math.max(1, Math.ceil(groups.length / pageSize));
