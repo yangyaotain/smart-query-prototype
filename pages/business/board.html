@@ -131,6 +131,7 @@
       .board-version-layout { grid-template-columns: 1fr; }
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body class="board-page">
@@ -404,7 +405,7 @@
 
   <!-- AI 生成看板版本：默认展示最新版本，恢复历史版本时生成新的当前版本 -->
   <div class="modal-mask hidden" id="boardVersionMask"></div>
-  <section class="modal board-version-modal hidden" id="boardVersionModal" role="dialog" aria-modal="true" aria-labelledby="boardVersionTitle">
+  <section class="modal board-version-modal hidden" id="boardVersionModal" data-sq-drawer="wide" role="dialog" aria-modal="true" aria-labelledby="boardVersionTitle">
     <div class="modal-head">
       <div>
         <h3 id="boardVersionTitle">看板版本</h3>
@@ -548,7 +549,8 @@
 
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261118"></script>
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/drawers.js?v=20261224"></script>
+  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
   <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
   <script src="../../assets/js/board-defaults.js?v=20261218-component-save"></script>
   <script src="../../assets/js/asset-save.js?v=20261223-actions"></script>

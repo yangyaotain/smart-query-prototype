@@ -1194,45 +1194,6 @@
       }
     });
 
-    // 抽屉拖动改变宽度
-    bindDrawerResize();
-  }
-
-  function bindDrawerResize() {
-    var resizer = $('#atModelDrawerResizer');
-    var drawer = $('#atModelDrawer');
-    if (!resizer || !drawer) return;
-
-    var dragging = false;
-    var startX = 0;
-    var startW = 0;
-
-    resizer.addEventListener('mousedown', function (e) {
-      dragging = true;
-      startX = e.clientX;
-      startW = drawer.getBoundingClientRect().width;
-      resizer.classList.add('dragging');
-      document.body.style.userSelect = 'none';
-      e.preventDefault();
-    });
-
-    document.addEventListener('mousemove', function (e) {
-      if (!dragging) return;
-      var dx = startX - e.clientX;
-      var nw = startW + dx;
-      // 最小宽度参考 dm-drawer 的 min-width: 320px
-      if (nw < 320) nw = 320;
-      var maxW = window.innerWidth * 0.9;
-      if (nw > maxW) nw = maxW;
-      drawer.style.width = nw + 'px';
-    });
-
-    document.addEventListener('mouseup', function () {
-      if (!dragging) return;
-      dragging = false;
-      resizer.classList.remove('dragging');
-      document.body.style.userSelect = '';
-    });
   }
 
   // ---------- 7) 选中主题 ----------

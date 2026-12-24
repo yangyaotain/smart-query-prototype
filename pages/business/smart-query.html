@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../../assets/css/asset-save.css?v=20261218" />
   <link rel="stylesheet" href="../../assets/css/query-attachments.css?v=20261116-remove-icon" />
   <link rel="stylesheet" href="../../assets/css/skill-picker.css?v=20260914-skill-copy" />
-  <link rel="stylesheet" href="../../assets/css/scheduled-tasks.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/scheduled-tasks.css?v=20261224-drawers" />
   <style>
     .question-stack { min-width: 0; max-width: 70%; }
     .question-stack .bubble { max-width: none; overflow-wrap: anywhere; }
@@ -73,6 +73,7 @@
     .query-send-controls { flex-wrap: nowrap; }
     .query-send-controls button:disabled, .question-actions button:disabled { opacity: .5; cursor: default; }
   </style>
+  <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
@@ -1387,7 +1388,7 @@
   <section id="themeDetailCard" class="sq-context-detail" role="tooltip" hidden></section>
 
   <div id="drawerMask" class="drawer-mask hidden" onclick="closeDrawer()"></div>
-  <aside id="analysisDrawer" class="drawer hidden">
+  <aside id="analysisDrawer" data-sq-drawer="standard" class="drawer hidden">
     <div class="drawer-head"><div><h3>AI 数据解读</h3><p>基于当前问数结果生成深度分析</p></div><button data-sq-icon="close" data-sq-tip class="close" onclick="closeDrawer()" aria-label="关闭"></button></div>
     <div class="drawer-body">
       <section class="analysis-section highlight"><h4>分析摘要</h4><p>近6个月华东区销售额整体保持稳定增长，6月达到3248万元，较1月提升49.0%。其中4月开始增长明显加速。</p></section>
@@ -1590,18 +1591,19 @@
 
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261118"></script>
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/drawers.js?v=20261224"></script>
+  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
   <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
   <script src="../../assets/js/report-excel-data.js?v=20261218"></script>
   <script src="../../assets/js/report-defaults.js?v=20261218"></script>
   <script src="../../assets/js/board-defaults.js?v=20261218-component-save"></script>
   <script src="../../assets/js/asset-save.js?v=20261223-actions"></script>
   <script src="../../assets/js/skill-template-sample.js?v=20260911"></script>
-    <script src="../../assets/js/analysis-theme.js?v=20261223-row-actions"></script>
+    <script src="../../assets/js/analysis-theme.js?v=20261224-drawers"></script>
     <script src="../../assets/js/skill-workflow-store.js?v=20261127-unified-analysis"></script>
   <script src="../../assets/js/skill-picker.js?v=20260914-skill-copy"></script>
   <script src="../../assets/js/scheduled-task-store.js?v=20261127-task-chat"></script>
-  <script src="../../assets/js/scheduled-task-form.js?v=20261223-actions"></script>
+  <script src="../../assets/js/scheduled-task-form.js?v=20261224-drawers"></script>
   <script src="../../assets/js/scheduled-task-chat.js?v=20261223-actions"></script>
   <script src="../../assets/js/report-reference.js?v=20261218"></script>
   <template id="questionEditTemplate">

@@ -7,7 +7,8 @@
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/skill-picker.css?v=20260914-skill-copy" />
-  <link rel="stylesheet" href="../../assets/css/scheduled-tasks.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/scheduled-tasks.css?v=20261224-drawers" />
+  <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body class="schedule-page-body">
@@ -58,76 +59,21 @@
       </section>
     </section>
 
-    <section id="taskWorkspaceView" class="schedule-view hidden">
-      <div class="workspace-page-head">
-        <button data-sq-icon="back" class="back-link-btn" type="button" onclick="closeTaskWorkspace()"><span>返回任务列表</span></button>
-        <div class="workspace-head-row">
-          <div class="workspace-title-wrap">
-            <span id="workspaceTypeIcon" class="detail-type-icon"></span>
-            <div><div class="workspace-title-line"><h1 id="workspaceTitle">新建定时任务</h1><span id="workspaceStatus" class="task-badge enabled hidden">已启用</span></div><p id="workspaceSubtitle">配置任务内容和执行计划，创建后即可自动运行。</p></div>
-          </div>
-          <div class="workspace-actions">
-            <button data-sq-icon="trash" id="workspaceDeleteBtn" class="ghost-btn danger-outline hidden" type="button" onclick="deleteCurrentTask()"><span>删除任务</span></button>
-            <button id="workspaceToggleBtn" class="ghost-btn hidden" type="button" onclick="toggleCurrentTaskStatus()" data-sq-icon="pause" data-sq-tone="warning">暂停任务</button>
-            <button data-sq-icon="trial" id="workspaceTrialBtn" class="ghost-btn hidden" type="button" onclick="trialCurrentTask()"><span>试运行</span></button>
-            <button id="workspaceResetBtn" class="ghost-btn hidden" type="button" onclick="resetWorkspaceChanges()" data-sq-icon="close"><span>取消修改</span></button>
-            <button id="workspaceSaveBtn" class="primary-btn" type="button" onclick="saveTaskWorkspace()" data-sq-icon="save"><span>创建任务</span></button>
-          </div>
-        </div>
-      </div>
+  </main>
 
+  <!-- 列表专用的操作和执行记录由共用任务抽屉接入。 -->
+  <div id="taskWorkspaceExtras" hidden>
       <div class="workspace-tabs" role="tablist" aria-label="任务详情">
         <button id="taskConfigTab" class="active" type="button" role="tab" aria-selected="true" onclick="switchWorkspaceTab('config')">任务配置</button>
         <button id="taskRecordsTab" type="button" role="tab" aria-selected="false" onclick="switchWorkspaceTab('records')">执行记录 <span id="detailRecordCount">0</span></button>
       </div>
-
-      <div id="taskConfigPanel" class="workspace-tab-panel">
-      <div class="workspace-layout">
-        <div class="workspace-main-column">
-          <section class="workspace-card">
-            <div class="workspace-section-head"><span>1</span><div><h2>基本配置</h2><p>设置任务名称、分析主题和执行时使用的技能。</p></div></div>
-            <div class="workspace-form-grid">
-              <label class="workspace-field full"><span>任务名称 <em>*</em></span><input id="taskName" maxlength="40" placeholder="请输入任务名称" /><small><b id="taskNameCount">0</b>/40</small></label>
-              <label class="workspace-field"><span>分析主题 <em>*</em></span><select id="taskTheme"></select></label>
-              <div class="workspace-field"><span>技能 <em>*</em></span>
-                <div id="workspaceSkillWrap" class="skill-select-wrap workspace-skill-select">
-                  <button id="workspaceSkillTrigger" class="skill-select-trigger" type="button" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path><path d="M18.5 14l1 2.5L22 17.5l-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5z"></path></svg><span id="workspaceSkillText">通用问数</span><svg class="skill-select-caret" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"></path></svg></button>
-                  <div id="workspaceSkillPicker" class="skill-picker hidden"><div class="skill-picker-head"><div><strong>选择技能</strong><span>选择后插入技能标签和可修改的任务提示</span></div><span id="workspaceSkillCount" class="skill-picker-count">0 个技能</span></div><div id="workspaceSkillList" class="skill-picker-list"></div><div class="skill-picker-foot"><span>仅展示已启用且内容已确认的技能。</span></div></div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="workspace-card task-prompt-card">
-            <div class="workspace-section-head"><span>2</span><div><h2>任务指令</h2><p>描述每次运行需要完成的分析，业务范围、数据期间和输出要求统一写在这里。</p></div></div>
-            <div id="taskPrompt" class="workspace-prompt-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="例如：每天分析华东区昨日销售额、订单量和客单价，与前一日对比，说明波动明显的城市和主要原因。"></div>
-          </section>
-
-          <section class="workspace-card">
-            <div class="workspace-section-head"><span>3</span><div><h2>执行计划</h2><p>设置自动运行频率，所有时间均按北京时间执行。</p></div><em>北京时间（UTC+8）</em></div>
-            <div class="workspace-form-grid schedule-workspace-grid">
-              <label class="workspace-field"><span>频率 <em>*</em></span><select id="taskFrequency"><option value="once">仅执行一次</option><option value="hourly">每小时</option><option value="daily">每天</option><option value="weekdays">每个工作日</option><option value="weekly">每周</option><option value="monthly">每月</option><option value="custom">自定义</option></select></label>
-              <label id="taskTimeField" class="workspace-field"><span>执行时间 <em>*</em></span><input id="taskTime" type="time" value="09:00" /></label>
-              <label id="taskOnceFields" class="workspace-field full schedule-inline-fields"><span>执行日期 <em>*</em></span><input id="taskOnceDate" type="date" /></label>
-              <label id="taskHourlyFields" class="workspace-field full schedule-inline-fields hidden"><span>时间间隔 <em>*</em></span><select id="taskHourlyInterval"><option value="1">每 1 小时</option><option value="2">每 2 小时</option><option value="3">每 3 小时</option><option value="4">每 4 小时</option><option value="6">每 6 小时</option><option value="12">每 12 小时</option></select></label>
-              <div id="taskWeekFields" class="workspace-field full schedule-inline-fields hidden"><span>执行星期 <em>*</em></span><div id="taskWeekOptions" class="week-options"><label><input type="checkbox" value="1" checked /><b>一</b></label><label><input type="checkbox" value="2" /><b>二</b></label><label><input type="checkbox" value="3" /><b>三</b></label><label><input type="checkbox" value="4" /><b>四</b></label><label><input type="checkbox" value="5" /><b>五</b></label><label><input type="checkbox" value="6" /><b>六</b></label><label><input type="checkbox" value="0" /><b>日</b></label></div></div>
-              <label id="taskMonthFields" class="workspace-field full schedule-inline-fields hidden"><span>每月执行日 <em>*</em></span><select id="taskMonthDay"></select><small class="workspace-field-hint">当月没有所选日期时，在当月最后一天执行。</small></label>
-              <div id="taskCustomFields" class="workspace-field full schedule-inline-fields hidden"><span>重复间隔 <em>*</em></span><div class="schedule-custom-interval"><span>每</span><input id="taskCustomInterval" type="number" min="1" max="99" value="2" /><select id="taskCustomUnit"><option value="hour">小时</option><option value="day">天</option><option value="week">周</option><option value="month">月</option></select></div></div>
-            </div>
-            <div class="schedule-next-run workspace-next-run"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 7v5l3 2"></path></svg><span id="taskScheduleSummary">请选择执行计划</span></div>
-          </section>
-        </div>
-
-        <aside class="workspace-side-column">
-          <section class="workspace-summary-card">
-            <h2>任务概览</h2>
-            <dl><div><dt>任务状态</dt><dd id="summaryStatus">尚未创建</dd></div><div><dt>下次运行</dt><dd id="summaryNextRun">保存后计算</dd></div><div><dt>最近执行</dt><dd id="summaryLatestRun">尚未执行</dd></div><div><dt>创建时间</dt><dd id="summaryCreatedAt">保存后生成</dd></div></dl>
-          </section>
-          <section class="workspace-tip-card"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg><div><strong>试运行会创建新会话</strong><p>任务配置保存后，可通过“试运行”在智能问数中创建独立会话验证结果。</p></div></section>
-        </aside>
-      </div>
-      </div>
-
+      <aside class="workspace-side-column">
+        <section class="workspace-summary-card">
+          <h2>任务概览</h2>
+          <dl><div><dt>任务状态</dt><dd id="summaryStatus">尚未创建</dd></div><div><dt>下次运行</dt><dd id="summaryNextRun">保存后计算</dd></div><div><dt>最近执行</dt><dd id="summaryLatestRun">尚未执行</dd></div><div><dt>创建时间</dt><dd id="summaryCreatedAt">保存后生成</dd></div></dl>
+        </section>
+        <section class="workspace-tip-card"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg><div><strong>试运行会创建新会话</strong><p>任务配置保存后，可通过“试运行”在智能问数中创建独立会话验证结果。</p></div></section>
+      </aside>
       <section id="taskRecordsPanel" class="workspace-records-card workspace-tab-panel hidden">
         <div class="records-section-head"><div><h2>执行记录</h2><p>查询每次运行的状态和结果，并打开对应的智能问数会话。</p></div></div>
         <div class="record-filter-bar">
@@ -145,20 +91,26 @@
           <div><label>每页 <select id="recordPageSize" aria-label="每页记录数"><option value="10">10 条</option><option value="20">20 条</option><option value="50">50 条</option></select></label><button data-sq-tip id="recordPrevBtn" type="button" onclick="changeRecordPage(-1)" aria-label="上一页"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg></button><div id="recordPageNumbers" class="record-page-numbers"></div><button data-sq-tip id="recordNextBtn" type="button" onclick="changeRecordPage(1)" aria-label="下一页"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"></path></svg></button></div>
         </div>
       </section>
-    </section>
-  </main>
+      <div class="workspace-actions">
+        <button data-sq-icon="trash" id="workspaceDeleteBtn" class="ghost-btn danger-outline hidden" type="button" onclick="deleteCurrentTask()"><span>删除任务</span></button>
+        <button id="workspaceToggleBtn" class="ghost-btn hidden" type="button" onclick="toggleCurrentTaskStatus()" data-sq-icon="pause" data-sq-tone="warning">暂停任务</button>
+        <button data-sq-icon="trial" id="workspaceTrialBtn" class="ghost-btn hidden" type="button" onclick="trialCurrentTask()"><span>试运行</span></button>
+        <button id="workspaceResetBtn" class="ghost-btn hidden" type="button" onclick="resetWorkspaceChanges()" data-sq-icon="close"><span>取消修改</span></button>
+      </div>
+  </div>
 
   <div id="confirmMask" class="result-modal-mask hidden" onclick="closeTaskConfirm()"></div>
   <section id="confirmModal" class="task-confirm hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText"><span class="confirm-icon"><svg viewBox="0 0 24 24"><path d="M12 8v5"></path><path d="M12 17h.01"></path><path d="M4 20h16L12 4 4 20z"></path></svg></span><h3 id="confirmTitle">操作确认</h3><p id="confirmText"></p><div><button data-sq-icon="close" class="ghost-btn" type="button" onclick="closeTaskConfirm()">取消</button><button data-sq-icon="check" id="confirmActionBtn" class="primary-btn" type="button">确认</button></div></section>
   <div id="toast" class="toast hidden">操作成功</div>
 
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/drawers.js?v=20261224"></script>
+  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
   <script src="../../assets/js/skill-template-sample.js?v=20260911"></script>
-  <script src="../../assets/js/analysis-theme.js?v=20261223-row-actions"></script>
+  <script src="../../assets/js/analysis-theme.js?v=20261224-drawers"></script>
   <script src="../../assets/js/skill-workflow-store.js?v=20261127-unified-analysis"></script>
   <script src="../../assets/js/skill-picker.js?v=20260914-skill-copy"></script>
   <script src="../../assets/js/scheduled-task-store.js?v=20261127-task-chat"></script>
-  <script src="../../assets/js/scheduled-task-form.js?v=20261223-actions"></script>
-  <script src="../../assets/js/scheduled-tasks.js?v=20261223-row-actions"></script>
+  <script src="../../assets/js/scheduled-task-form.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/scheduled-tasks.js?v=20261224-drawers"></script>
 </body>
 </html>

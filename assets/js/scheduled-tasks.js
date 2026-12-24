@@ -2,8 +2,7 @@
   "use strict";
 
   const taskStore = window.ScheduledTaskStore;
-  const THEMES = ["销售分析", "客户分析", "库存分析", "经营分析", "供应商管理", "采购分析"];
-  const GENERAL_SKILL = window.SkillPicker.generalSkill;
+  const form = window.ScheduledTaskForm;
   const SVG = {
     query: '<svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2 2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>',
     skill: '<svg viewBox="0 0 24 24"><path d="M12 3l2.3 5.4L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.6L12 3z"></path></svg>',
@@ -12,11 +11,8 @@
   let tasks = [];
   let appliedKeyword = "";
   let currentTaskId = null;
-  let workspaceBaseline = "";
-  let workspaceHydrating = false;
   let workspaceDirty = false;
-  let workspaceSkillKey = "general";
-  let workspaceSkillItems = [];
+  let workspaceMode = 'view';
   let currentWorkspaceTab = "config";
   let currentRecordPage = 1;
   let pendingConfirmAction = null;
@@ -75,7 +71,7 @@
         `<td><div class="sq-row-tools">
           <button type="button" class="sq-row-action" data-sq-icon="trial" onclick="trialTask('${task.id}')">试运行</button>
           <button type="button" class="sq-row-action" data-sq-icon="view" onclick="openTaskWorkspace('${task.id}')">查看</button>
-          <button type="button" class="sq-row-action" data-sq-icon="edit" onclick="openTaskWorkspace('${task.id}')">编辑</button>
+          <button type="button" class="sq-row-action" data-sq-icon="edit" onclick="openTaskWorkspace('${task.id}', 'edit')">编辑</button>
           ${task.status === "ended" ? "" : `<button type="button" class="sq-row-action" data-sq-icon="${task.status === 'enabled' ? 'pause' : 'resume'}" data-sq-tone="${task.status === 'enabled' ? 'warning' : 'positive'}" onclick="toggleTaskStatus('${task.id}')">${task.status === 'enabled' ? '暂停' : '恢复'}</button>`}
           <button type="button" class="sq-row-action" data-sq-icon="trash" onclick="confirmDeleteTask('${task.id}')">删除</button>
         </div></td></tr>`;
@@ -96,158 +92,14 @@
     window.renderTaskList();
   }
 
-  function availableSkills() {
-    const store = window.SkillCatalogStore;
-    if (!store || typeof store.load !== "function") return [];
-    return store.load().filter(function (item) {
-      return item.enabled !== false && store.isReady(item);
-    }).map(function (item, index) {
-      return Object.assign({}, item, { pickerKey: String(item.id || item.code || index) });
-    });
-  }
-
-  function initializeWorkspaceOptions() {
-    document.getElementById("taskTheme").innerHTML = THEMES.map(function (theme) {
-      return '<option value="' + escapeHTML(theme) + '">' + escapeHTML(theme) + "</option>";
-    }).join("");
-    const monthDay = document.getElementById("taskMonthDay");
-    if (!monthDay.options.length) {
-      monthDay.innerHTML = Array.from({ length: 31 }, function (_, index) {
-        return '<option value="' + (index + 1) + '">' + (index + 1) + " 日</option>";
-      }).join("") + '<option value="32">月末</option>';
-    }
-  }
-
-  function renderWorkspaceSkillPicker() {
-    window.SkillPicker.render({
-      container: document.getElementById("workspaceSkillList"),
-      items: workspaceSkillItems,
-      selectedKey: workspaceSkillKey,
-      general: GENERAL_SKILL,
-      ariaLabel: "定时任务可用技能"
-    });
-    document.getElementById("workspaceSkillCount").textContent = workspaceSkillItems.length + " 个技能";
-    const selected = workspaceSkillKey === "general" ? GENERAL_SKILL : workspaceSkillItems.find(function (item) { return item.pickerKey === workspaceSkillKey; });
-    document.getElementById("workspaceSkillText").textContent = selected ? selected.name : GENERAL_SKILL.name;
-    document.getElementById("workspaceSkillTrigger").classList.toggle("has-skill", workspaceSkillKey !== "general");
-  }
-
-  function readWorkspacePrompt() {
-    const editor = document.getElementById("taskPrompt");
-    return Array.from(editor.childNodes).map(function readNode(node) {
-      if (node.nodeType === Node.TEXT_NODE) return node.nodeValue || "";
-      if (node.nodeType !== Node.ELEMENT_NODE || node.matches("[data-skill-tag]")) return "";
-      if (node.tagName === "BR") return "\n";
-      return Array.from(node.childNodes).map(readNode).join("") + (/^(DIV|P)$/.test(node.tagName) ? "\n" : "");
-    }).join("").replace(/\u00a0/g, " ").replace(/\n{3,}/g, "\n\n").trim();
-  }
-
-  function createWorkspaceSkillTag(item) {
-    const tag = document.createElement("span");
-    tag.className = "composer-skill-tag";
-    tag.dataset.skillTag = item.pickerKey;
-    tag.contentEditable = "false";
-    tag.innerHTML = "<span>" + escapeHTML(item.name) + '</span><button data-sq-icon="close" data-sq-tip type="button" class="composer-skill-remove" aria-label="取消技能"></button>';
-    tag.querySelector("button").addEventListener("click", function () { selectWorkspaceSkill("general"); });
-    return tag;
-  }
-
-  function setWorkspacePrompt(text) {
-    const editor = document.getElementById("taskPrompt");
-    editor.replaceChildren();
-    const selected = workspaceSkillItems.find(function (item) { return item.pickerKey === workspaceSkillKey; });
-    if (selected) editor.appendChild(createWorkspaceSkillTag(selected));
-    if (text) editor.appendChild(document.createTextNode(text));
-    editor.dataset.empty = String(!readWorkspacePrompt());
-  }
-
-  function closeWorkspaceSkillPicker() {
-    document.getElementById("workspaceSkillPicker").classList.add("hidden");
-    document.getElementById("workspaceSkillWrap").classList.remove("is-open");
-    document.getElementById("workspaceSkillTrigger").setAttribute("aria-expanded", "false");
-  }
-
-  function toggleWorkspaceSkillPicker(event) {
-    event.stopPropagation();
-    const picker = document.getElementById("workspaceSkillPicker");
-    const open = picker.classList.contains("hidden");
-    picker.classList.toggle("hidden", !open);
-    document.getElementById("workspaceSkillWrap").classList.toggle("is-open", open);
-    document.getElementById("workspaceSkillTrigger").setAttribute("aria-expanded", String(open));
-  }
-
-  function selectWorkspaceSkill(key) {
-    const previous = workspaceSkillItems.find(function (item) { return item.pickerKey === workspaceSkillKey; });
-    const previousPrompt = readWorkspacePrompt();
-    workspaceSkillKey = key === "general" || workspaceSkillItems.some(function (item) { return item.pickerKey === key; }) ? key : "general";
-    const selected = workspaceSkillItems.find(function (item) { return item.pickerKey === workspaceSkillKey; });
-    const shouldReplace = !previousPrompt || (previous && previousPrompt === previous.userPrompt);
-    setWorkspacePrompt(shouldReplace && selected ? selected.userPrompt || "" : previousPrompt);
-    renderWorkspaceSkillPicker();
-    syncWorkspaceTypeIcon();
-    closeWorkspaceSkillPicker();
-    markWorkspaceDirty();
-  }
-
-  function workspaceScheduleValue() {
-    const frequency = document.getElementById("taskFrequency").value;
-    return {
-      frequency: frequency,
-      time: document.getElementById("taskTime").value || "09:00",
-      onceDate: document.getElementById("taskOnceDate").value,
-      interval: Number(frequency === "hourly" ? document.getElementById("taskHourlyInterval").value : document.getElementById("taskCustomInterval").value) || 1,
-      customUnit: document.getElementById("taskCustomUnit").value,
-      weekDays: Array.from(document.querySelectorAll("#taskWeekOptions input:checked")).map(function (input) { return Number(input.value); }),
-      monthDay: Number(document.getElementById("taskMonthDay").value || 1)
-    };
-  }
-
-  function syncWorkspaceSchedule() {
-    const value = workspaceScheduleValue();
-    const customTime = value.frequency === "custom" && value.customUnit !== "hour";
-    document.getElementById("taskTimeField").classList.toggle("hidden", value.frequency === "hourly" || (value.frequency === "custom" && !customTime));
-    document.getElementById("taskOnceFields").classList.toggle("hidden", value.frequency !== "once");
-    document.getElementById("taskHourlyFields").classList.toggle("hidden", value.frequency !== "hourly");
-    document.getElementById("taskWeekFields").classList.toggle("hidden", value.frequency !== "weekly");
-    document.getElementById("taskMonthFields").classList.toggle("hidden", value.frequency !== "monthly");
-    document.getElementById("taskCustomFields").classList.toggle("hidden", value.frequency !== "custom");
-    const next = window.ScheduledTaskForm.nextRun(value);
-    document.getElementById("taskScheduleSummary").textContent = window.ScheduledTaskForm.describeSchedule(value) + (next ? " · 下次运行 " + displayDateTime(window.ScheduledTaskForm.dateTimeText(next)) : " · 请完善执行时间") + " · 北京时间";
-    markWorkspaceDirty();
-  }
-
-  function workspaceValue() {
-    const skill = workspaceSkillItems.find(function (item) { return item.pickerKey === workspaceSkillKey; });
-    return Object.assign({}, workspaceScheduleValue(), {
-      name: document.getElementById("taskName").value.trim(),
-      theme: document.getElementById("taskTheme").value,
-      skillId: skill ? skill.id : "",
-      skill: skill ? skill.name : "",
-      prompt: readWorkspacePrompt()
-    });
-  }
-
-  function workspaceFingerprint() { return JSON.stringify(workspaceValue()); }
-
   function updateWorkspaceDirtyState(dirty) {
     workspaceDirty = dirty;
-    const isNew = !currentTaskId;
-    const save = document.getElementById("workspaceSaveBtn");
-    const reset = document.getElementById("workspaceResetBtn");
-    save.disabled = !isNew && !dirty;
-    save.classList.toggle("is-disabled", !isNew && !dirty);
-    reset.classList.toggle("hidden", isNew || !dirty);
-    if (!isNew) document.getElementById("workspaceSubtitle").textContent = dirty ? "配置已有修改，保存后将应用于后续运行。" : "任务配置与执行记录集中展示，可直接修改并保存。";
-  }
-
-  function markWorkspaceDirty() {
-    if (workspaceHydrating) return;
-    const isNew = !currentTaskId;
-    updateWorkspaceDirtyState(isNew || workspaceFingerprint() !== workspaceBaseline);
-    const typedName = document.getElementById("taskName").value.trim();
-    document.getElementById("workspaceTitle").textContent = typedName || (isNew ? "新建定时任务" : "未命名任务");
-    document.getElementById("taskNameCount").textContent = document.getElementById("taskName").value.length;
-    document.getElementById("taskPrompt").dataset.empty = String(!readWorkspacePrompt());
+    document.getElementById('workspaceResetBtn').classList.toggle('hidden', !dirty || workspaceMode !== 'edit');
+    document.getElementById('stfSave').disabled = workspaceMode === 'edit' && !dirty;
+    if (workspaceMode === 'edit') {
+      document.getElementById('workspaceSubtitle').textContent = dirty
+        ? '配置已有修改，保存后将应用于后续运行。' : '保存后的配置将应用于后续运行。';
+    }
   }
 
   function renderWorkspaceSummary(task) {
@@ -258,20 +110,9 @@
     document.getElementById("summaryCreatedAt").textContent = task ? displayDateTime(task.createdAt) : "保存后生成";
   }
 
-  function syncWorkspaceTypeIcon() {
-    const isSkill = workspaceSkillKey !== "general";
-    const typeIcon = document.getElementById("workspaceTypeIcon");
-    typeIcon.className = "detail-type-icon " + (isSkill ? "skill" : "");
-    typeIcon.innerHTML = SVG[isSkill ? "skill" : "query"];
-  }
-
   function renderWorkspaceHeader(task) {
     const isNew = !task;
-    syncWorkspaceTypeIcon();
-    document.getElementById("workspaceTitle").textContent = task?.name || "新建定时任务";
-    const status = document.getElementById("workspaceStatus");
-    status.className = "task-badge " + (task?.status || "enabled") + (isNew ? " hidden" : "");
-    status.textContent = task ? statusLabel(task.status) : "";
+    document.querySelector('.workspace-actions').classList.toggle('hidden', workspaceMode !== 'edit');
     ["workspaceDeleteBtn", "workspaceTrialBtn"].forEach(function (id) { document.getElementById(id).classList.toggle("hidden", isNew); });
     const toggle = document.getElementById("workspaceToggleBtn");
     toggle.classList.toggle("hidden", isNew || task?.status === "ended");
@@ -285,7 +126,6 @@
     recordsTab.disabled = isNew;
     recordsTab.classList.toggle("is-disabled", isNew);
     recordsTab.title = isNew ? "创建任务后可查看执行记录" : "查看执行记录";
-    document.querySelector("#workspaceSaveBtn span").textContent = isNew ? "创建任务" : "保存修改";
   }
 
   function renderRecords(task) {
@@ -358,105 +198,59 @@
     document.getElementById("taskConfigPanel").classList.toggle("hidden", records);
     document.getElementById("taskRecordsPanel").classList.toggle("hidden", !records);
     if (records) renderRecords(getTask(currentTaskId));
+    document.querySelector('#scheduledTaskFormModal .schedule-form-body').scrollTop = 0;
   };
 
-  function populateWorkspace(task) {
-    workspaceHydrating = true;
+  function populateWorkspace(task, mode = workspaceMode) {
     currentTaskId = task?.id || null;
-    workspaceSkillItems = availableSkills();
-    const initial = task || { name: "", theme: "销售分析", skillId: "", skill: "", prompt: "", frequency: "daily", time: "09:00", onceDate: dateKey(new Date(Date.now() + 86400000)), interval: 2, customUnit: "day", weekDays: [1], monthDay: 1 };
-    document.getElementById("taskName").value = initial.name || "";
-    if (!THEMES.includes(initial.theme)) {
-      const option = document.createElement("option");
-      option.value = initial.theme;
-      option.textContent = initial.theme;
-      document.getElementById("taskTheme").appendChild(option);
-    }
-    document.getElementById("taskTheme").value = initial.theme || "销售分析";
-    const matchedSkill = workspaceSkillItems.find(function (item) { return item.id === initial.skillId || item.name === initial.skill; });
-    workspaceSkillKey = matchedSkill ? matchedSkill.pickerKey : "general";
-    renderWorkspaceSkillPicker();
-    setWorkspacePrompt(initial.prompt || "");
-    document.getElementById("taskFrequency").value = initial.frequency || "daily";
-    document.getElementById("taskTime").value = initial.time || "09:00";
-    document.getElementById("taskOnceDate").value = initial.onceDate || dateKey(new Date(Date.now() + 86400000));
-    document.getElementById("taskHourlyInterval").value = String(initial.frequency === "hourly" ? initial.interval || 1 : 1);
-    document.getElementById("taskCustomInterval").value = String(initial.frequency === "custom" ? initial.interval || 2 : 2);
-    document.getElementById("taskCustomUnit").value = initial.customUnit || "day";
-    document.querySelectorAll("#taskWeekOptions input").forEach(function (input) { input.checked = (initial.weekDays || [1]).includes(Number(input.value)); });
-    document.getElementById("taskMonthDay").value = String(initial.monthDay || 1);
-    document.getElementById("taskNameCount").textContent = (initial.name || "").length;
-    syncWorkspaceSchedule();
+    workspaceMode = mode;
+    form.open({
+      mode, initial: task || {},
+      onChange: updateWorkspaceDirtyState,
+      onEdit() {
+        window.switchWorkspaceTab('config');
+        populateWorkspace(getTask(currentTaskId), 'edit');
+      },
+      onClose() {
+        currentTaskId = null;
+        workspaceDirty = false;
+      },
+      onSave(updated) {
+        if (task) {
+          const index = tasks.findIndex(item => item.id === task.id);
+          if (index < 0) return showToast('任务已删除，请返回列表查看');
+          tasks[index] = { ...updated, records: tasks[index].records };
+        } else tasks.unshift(updated);
+        saveTasks();
+        window.renderTaskList();
+        showToast(task ? '任务配置已保存' : '定时任务已创建');
+      }
+    });
     renderWorkspaceHeader(task);
     renderWorkspaceSummary(task);
     renderRecords(task);
-    workspaceHydrating = false;
-    workspaceBaseline = workspaceFingerprint();
-    updateWorkspaceDirtyState(!task);
+    updateWorkspaceDirtyState(false);
   }
 
   window.openNewTask = function () {
     clearRecordFilters();
-    populateWorkspace(null);
-    window.switchWorkspaceTab("config");
-    document.getElementById("taskListView").classList.add("hidden");
-    document.getElementById("taskWorkspaceView").classList.remove("hidden");
-    window.scrollTo(0, 0);
-    document.getElementById("taskName").focus();
+    populateWorkspace(null, 'create');
+    window.switchWorkspaceTab('config');
   };
 
-  window.openTaskWorkspace = function (taskId) {
+  window.openTaskWorkspace = function (taskId, mode = 'view') {
     const task = getTask(taskId);
     if (!task) return;
     clearRecordFilters();
-    populateWorkspace(task);
-    window.switchWorkspaceTab("config");
-    document.getElementById("taskListView").classList.add("hidden");
-    document.getElementById("taskWorkspaceView").classList.remove("hidden");
-    window.scrollTo(0, 0);
-  };
-
-  window.closeTaskWorkspace = function () {
-    currentTaskId = null;
-    workspaceBaseline = "";
-    workspaceDirty = false;
-    closeWorkspaceSkillPicker();
-    document.getElementById("taskWorkspaceView").classList.add("hidden");
-    document.getElementById("taskListView").classList.remove("hidden");
-    window.renderTaskList();
-    window.scrollTo(0, 0);
+    populateWorkspace(task, mode);
+    window.switchWorkspaceTab('config');
   };
 
   window.resetWorkspaceChanges = function () {
     const task = getTask(currentTaskId);
     if (!task) return;
-    populateWorkspace(task);
-    showToast("已取消未保存的修改");
-  };
-
-  window.saveTaskWorkspace = function () {
-    const value = workspaceValue();
-    if (!value.name) { showToast("请填写任务名称"); document.getElementById("taskName").focus(); return; }
-    if (!value.theme) { showToast("请选择分析主题"); return; }
-    if (!value.prompt) { showToast("请填写任务指令"); document.getElementById("taskPrompt").focus(); return; }
-    if (value.frequency === "once" && !value.onceDate) { showToast("请选择执行日期"); return; }
-    if (value.frequency === "once" && !window.ScheduledTaskForm.nextRun(value)) { showToast("单次任务的执行时间必须晚于当前时间"); return; }
-    if (value.frequency === "weekly" && !value.weekDays.length) { showToast("请至少选择一个执行星期"); return; }
-
-    const existing = getTask(currentTaskId);
-    const task = Object.assign({}, existing || {}, value, {
-      id: existing?.id || uid("task"),
-      status: existing?.status || "enabled",
-      records: existing?.records || [],
-      createdAt: existing?.createdAt || dateTimeText(new Date())
-    });
-    const next = window.ScheduledTaskForm.nextRun(task);
-    task.nextRun = task.status === "enabled" && next ? window.ScheduledTaskForm.dateTimeText(next) : "";
-    if (existing) tasks[tasks.findIndex(function (item) { return item.id === existing.id; })] = task;
-    else tasks.unshift(task);
-    saveTasks();
-    populateWorkspace(task);
-    showToast(existing ? "任务配置已保存" : "定时任务已创建");
+    populateWorkspace(task, 'edit');
+    showToast('已取消未保存的修改');
   };
 
   function skillAvailable(task) {
@@ -543,8 +337,8 @@
       tasks = tasks.filter(function (item) { return item.id !== taskId; });
       saveTasks();
       window.closeTaskConfirm();
-      if (currentTaskId === taskId) window.closeTaskWorkspace();
-      else window.renderTaskList();
+      if (currentTaskId === taskId) form.close();
+      window.renderTaskList();
       showToast("任务已删除");
       }
     });
@@ -577,14 +371,6 @@
     document.getElementById("taskKeyword").addEventListener("keydown", function (event) {
       if (event.key === "Enter" && !event.isComposing) applyTaskQuery();
     });
-    document.getElementById("workspaceSkillTrigger").addEventListener("click", toggleWorkspaceSkillPicker);
-    document.getElementById("workspaceSkillList").addEventListener("click", function (event) {
-      const option = event.target.closest("[data-skill]");
-      if (option) selectWorkspaceSkill(option.dataset.skill);
-    });
-    document.getElementById("taskName").addEventListener("input", markWorkspaceDirty);
-    document.getElementById("taskPrompt").addEventListener("input", markWorkspaceDirty);
-    document.getElementById("taskTheme").addEventListener("change", markWorkspaceDirty);
     ["recordStatusFilter", "recordTriggerFilter", "recordStartDate", "recordEndDate"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", function () {
         currentRecordPage = 1;
@@ -595,17 +381,9 @@
       currentRecordPage = 1;
       renderRecords(getTask(currentTaskId));
     });
-    ["taskFrequency", "taskTime", "taskOnceDate", "taskHourlyInterval", "taskMonthDay", "taskCustomInterval", "taskCustomUnit"].forEach(function (id) {
-      document.getElementById(id).addEventListener("change", syncWorkspaceSchedule);
-    });
-    document.querySelectorAll("#taskWeekOptions input").forEach(function (input) { input.addEventListener("change", syncWorkspaceSchedule); });
-    document.addEventListener("click", function (event) {
-      if (!event.target.closest("#workspaceSkillWrap")) closeWorkspaceSkillPicker();
-    });
   }
 
   function init() {
-    initializeWorkspaceOptions();
     loadTasks();
     bindEvents();
     window.renderTaskList();
@@ -617,7 +395,7 @@
     window.renderTaskList();
     if (currentTaskId) {
       const task = getTask(currentTaskId);
-      if (!task) window.closeTaskWorkspace();
+      if (!task) form.close();
       else if (!workspaceDirty) {
         populateWorkspace(task);
         window.switchWorkspaceTab(currentWorkspaceTab);

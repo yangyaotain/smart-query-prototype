@@ -404,11 +404,12 @@
       view: "查看用户账号、组织归属、角色和启停状态。"
     };
 
+    window.SQDrawer.setMode($("umDrawer"), mode);
     title.textContent = titleMap[mode] || "用户详情";
     subtitle.textContent = subtitleMap[mode] || "查看与维护用户信息。";
     body.innerHTML = isView ? renderUserView(draft) : renderUserForm(draft);
     foot.innerHTML = isView
-      ? '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="close-drawer">关闭</button>'
+      ? '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="close-drawer">关闭</button><button data-sq-icon="edit" type="button" class="primary-btn" data-act="edit" data-id="' + escapeAttr(draft.id) + '">编辑</button>'
       : '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button><button type="button" class="primary-btn" data-sq-icon="' + (mode === "create" ? "add" : "save") + '" data-act="save-user">' + (mode === "create" ? "确定新增" : "保存修改") + "</button>";
   }
 

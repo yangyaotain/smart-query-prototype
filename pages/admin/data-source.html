@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/admin.css" />
   <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261223-row-actions" />
-  <link rel="stylesheet" href="../../assets/css/data-source-alias.css?v=20261223-actions" />
+  <link rel="stylesheet" href="../../assets/css/data-source-alias.css?v=20261224-columns" />
   <style>
     /* ============================================================
      * 数据源管理页面 - 左侧目录树 + 右侧表列表
@@ -384,9 +384,8 @@
     }
 
     /* ============================================================
-     * 新增 / 编辑数据源 弹窗表单
+     * 新增 / 编辑数据源抽屉
      * ============================================================ */
-    .modal.ds-edit-modal { width: 760px; }
 
     .ds-edit-modal .modal-body { padding: 22px 26px; }
 
@@ -842,82 +841,21 @@
       cursor: not-allowed;
     }
 
-    /* 数据预览视图 */
-    .dspv-header {
-      padding: 14px 18px;
+    /* 两种表详情复用公共抽屉和后台表格的滚动、列宽处理。 */
+    #dsTableDrawer .modal-body {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
       gap: 16px;
-      background: linear-gradient(120deg, var(--primary-panel-bg) 0%, #ffffff 60%);
-      border: 1px solid var(--line);
-      border-radius: 16px;
     }
-    .dspv-header h2 {
-      margin: 0 0 4px;
-      color: #102a48;
-      font-size: 18px;
-    }
-    .dspv-header p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 12.5px;
-    }
-    .dspv-header .ds-tag {
-      display: inline-flex;
-      align-items: center;
-      height: 22px;
-      padding: 0 9px;
-      margin-right: 6px;
-      color: var(--primary);
-      background: var(--primary-soft);
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-    }
+    #dsTableDrawer .sq-table-scroll { min-height: 120px; }
     .dspv-table { table-layout: auto; }
-    .dspv-table th,
-    .dspv-table td { white-space: nowrap; }
+    .dspv-table th, .dspv-table td { white-space: nowrap; }
 
-    /* 表结构视图（D） */
-    .dssc-header {
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      background: linear-gradient(120deg, var(--primary-panel-bg) 0%, #ffffff 60%);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-    }
-    .dssc-header h2 {
-      margin: 0 0 4px;
-      color: #102a48;
-      font-size: 18px;
-    }
-    .dssc-header p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 12.5px;
-    }
-    .dssc-header .ds-tag {
-      display: inline-flex;
-      align-items: center;
-      height: 22px;
-      padding: 0 9px;
-      margin-right: 6px;
-      color: var(--primary);
-      background: var(--primary-soft);
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-    }
-    .dssc-meta { min-width: 0; flex: 1; }
     .dssc-meta-row {
       display: flex;
-      gap: 24px;
+      flex: none;
+      gap: 8px 24px;
       flex-wrap: wrap;
-      margin: 6px 0 4px;
     }
     .dssc-meta-item {
       display: inline-flex;
@@ -946,9 +884,11 @@
       font-weight: 500;
     }
     .dssc-meta-item-comment .dssc-meta-value { max-width: 520px; }
+    .dssc-meta-item-comment .dssc-meta-input { width: 320px; }
     .dssc-meta-input {
+      min-width: 0;
+      width: 240px;
       height: 28px;
-      min-width: 200px;
       padding: 0 8px;
       color: #1f2937;
       background: #fff;
@@ -959,7 +899,6 @@
       outline: none;
       box-sizing: border-box;
     }
-    .dssc-meta-item-comment .dssc-meta-input { min-width: 320px; }
     .dssc-table { table-layout: fixed; width: 100%; }
     .dssc-table th,
     .dssc-table td {
@@ -1051,7 +990,10 @@
       box-sizing: border-box;
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
+  <script defer src="../../assets/js/admin-tables.js"></script>
 </head>
 <body>
   <div class="admin-shell">
@@ -1138,95 +1080,6 @@
             </div>
             </div><!-- /#dsViewDetail -->
 
-            <!-- D. 表结构视图 -->
-            <div id="dsViewSchema" class="ds-view hidden">
-              <div class="dssc-header">
-                <div class="dssc-meta">
-                  <h2>
-                    <span class="ds-tag">表结构</span>
-                    <span id="dsscTableName">sales_order</span>
-                  </h2>
-                  <div class="dssc-meta-row">
-                    <span class="dssc-meta-item" id="dsscMetaAlias">
-                      <span class="dssc-meta-label">别名：</span>
-                      <span class="dssc-meta-value" id="dsscTableAlias">-</span>
-                      <button type="button" class="dssc-alias-edit" data-edit-meta="alias" data-sq-tip aria-label="编辑别名">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
-                      </button>
-                    </span>
-                    <span class="dssc-meta-item dssc-meta-item-comment" id="dsscMetaComment">
-                      <span class="dssc-meta-label">注释：</span>
-                      <span class="dssc-meta-value" id="dsscTableComment">-</span>
-                      <button type="button" class="dssc-alias-edit" data-edit-meta="comment" data-sq-tip aria-label="编辑注释">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
-                      </button>
-                    </span>
-                  </div>
-                  <p id="dsscTableSummary">共 0 个字段</p>
-                </div>
-                <div>
-                  <button data-sq-icon="back" class="dsr-btn ghost-btn" type="button" id="dsscBtnBack">返回</button>
-                </div>
-              </div>
-              <div class="admin-card">
-                <div class="admin-card-body">
-                  <table class="data-table dssc-table">
-                    <colgroup>
-                      <col style="width:18%;" />
-                      <col style="width:20%;" />
-                      <col style="width:18%;" />
-                      <col style="width:18%;" />
-                      <col style="width:26%;" />
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        <th>字段名</th>
-                        <th>别名</th>
-                        <th>数据类型</th>
-                        <th class="col-attrs">属性</th>
-                        <th>注释</th>
-                      </tr>
-                    </thead>
-                    <tbody id="dsscTbody"></tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- C. 数据预览视图 -->
-            <div id="dsViewPreview" class="ds-view hidden">
-              <div class="dspv-header">
-                <div class="dssc-meta">
-                  <h2>
-                    <span class="ds-tag">数据预览</span>
-                    <span id="dspvTableName">sales_order</span>
-                  </h2>
-                  <div class="dssc-meta-row">
-                    <span class="dssc-meta-item">
-                      <span class="dssc-meta-label">别名：</span>
-                      <span class="dssc-meta-value" id="dspvTableAlias">-</span>
-                    </span>
-                    <span class="dssc-meta-item dssc-meta-item-comment">
-                      <span class="dssc-meta-label">注释：</span>
-                      <span class="dssc-meta-value" id="dspvTableComment">-</span>
-                    </span>
-                  </div>
-                  <p id="dspvTableSummary">展示前 10 条样例数据</p>
-                </div>
-                <div>
-                  <button data-sq-icon="back" class="dsr-btn ghost-btn" type="button" id="dspvBtnBack">返回</button>
-                </div>
-              </div>
-              <div class="admin-card">
-                <div class="admin-card-body">
-                  <table class="data-table dspv-table">
-                    <thead><tr id="dspvThead"></tr></thead>
-                    <tbody id="dspvTbody"></tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
             <!-- B. 注册管理视图（点击右上角"注册管理"切换显示） -->
             <div id="dsViewRegister" class="ds-view hidden">
               <!-- 顶部信息条（唯一的"返回"入口） -->
@@ -1310,9 +1163,69 @@
     <button data-sq-icon="trash" type="button" data-action="delete" class="danger">删除</button>
   </div>
 
-  <!-- 新增 / 编辑数据源 弹窗表单 -->
+  <!-- 表列表的两个查看入口共用抽屉，保留原列表和查询状态。 -->
+  <div class="modal-mask hidden" id="dsTableMask"></div>
+  <aside class="modal hidden" id="dsTableDrawer" data-sq-drawer="wide" role="dialog" aria-modal="true" aria-labelledby="dsTableTitle" aria-describedby="dsTableSummary">
+    <header class="modal-head">
+      <div>
+        <h3 id="dsTableTitle">数据预览</h3>
+        <p id="dsTableSummary"></p>
+      </div>
+      <button type="button" class="close" data-sq-icon="close" data-sq-tip aria-label="关闭" data-table-close></button>
+    </header>
+    <div class="modal-body">
+      <div class="dssc-meta-row">
+        <span class="dssc-meta-item" id="dsscMetaAlias">
+          <span class="dssc-meta-label">别名：</span>
+          <span class="dssc-meta-value" id="dsscTableAlias">-</span>
+          <button type="button" class="dssc-alias-edit" data-edit-meta="alias" data-sq-tip aria-label="编辑别名">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+          </button>
+        </span>
+        <span class="dssc-meta-item dssc-meta-item-comment" id="dsscMetaComment">
+          <span class="dssc-meta-label">注释：</span>
+          <span class="dssc-meta-value" id="dsscTableComment">-</span>
+          <button type="button" class="dssc-alias-edit" data-edit-meta="comment" data-sq-tip aria-label="编辑注释">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+          </button>
+        </span>
+      </div>
+      <div id="dsViewPreview" class="sq-table-scroll hidden">
+        <table class="data-table dspv-table">
+          <thead><tr id="dspvThead"></tr></thead>
+          <tbody id="dspvTbody"></tbody>
+        </table>
+      </div>
+      <div id="dsViewSchema" class="sq-table-scroll hidden">
+        <table class="data-table dssc-table">
+          <colgroup>
+            <col style="width:18%;" />
+            <col style="width:20%;" />
+            <col style="width:18%;" />
+            <col style="width:18%;" />
+            <col style="width:26%;" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>字段名</th>
+              <th>别名</th>
+              <th>数据类型</th>
+              <th class="col-attrs">属性</th>
+              <th>注释</th>
+            </tr>
+          </thead>
+          <tbody id="dsscTbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="ghost-btn" data-sq-icon="close" data-table-close>关闭</button>
+    </footer>
+  </aside>
+
+  <!-- 新增 / 编辑数据源抽屉 -->
   <div class="modal-mask hidden" id="dseEditMask"></div>
-  <div class="modal ds-edit-modal hidden" id="dseEditModal" role="dialog" aria-modal="true" aria-labelledby="dseEditTitle">
+  <div class="modal ds-edit-modal hidden" id="dseEditModal" data-sq-drawer="standard" role="dialog" aria-modal="true" aria-labelledby="dseEditTitle">
     <div class="modal-head">
       <div>
         <h3 id="dseEditTitle">新增数据源</h3>
@@ -1435,8 +1348,7 @@
 
   <!-- 复用数据模型的分析抽屉、进度和分页样式 -->
   <div class="dm-drawer-mask dm-analysis-mask hidden" id="dsAliasMask"></div>
-  <aside class="dm-drawer dm-analysis-drawer dsa-drawer hidden" id="dsAliasDrawer" role="dialog" aria-modal="true" aria-labelledby="dsAliasTitle">
-    <div class="dm-drawer-resizer" id="dsAliasResizer" title="拖动调整宽度"></div>
+  <aside class="dm-drawer dm-analysis-drawer dsa-drawer hidden" id="dsAliasDrawer" data-sq-drawer="wide" role="dialog" aria-modal="true" aria-labelledby="dsAliasTitle">
     <header class="dm-drawer-head">
       <div>
         <h3 id="dsAliasTitle" tabindex="-1">自动填充别名</h3>
@@ -1474,7 +1386,24 @@
         <p class="dsa-help">表下展开显示所属字段，点击表名前的箭头可收起。推荐别名可直接编辑；信息不足时请补充别名。「全部应用」包含收起的字段、其他页及筛选范围外的可用推荐。</p>
         <div id="dsAliasPanel" class="dsa-panel">
           <div class="dm-analysis-table-wrap" id="dsAliasTableWrap" tabindex="0" role="region" aria-label="别名推荐列表">
-            <table class="data-table dsa-table"><colgroup id="dsAliasCols"></colgroup><thead id="dsAliasHead"></thead><tbody id="dsAliasRows"></tbody></table>
+            <table class="data-table dsa-table">
+              <colgroup>
+                <col style="width:18%" /><col style="width:18%" /><col style="width:10%" />
+                <col style="width:17%" /><col style="width:9%" /><col /><col style="width:116px" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">表名 / 字段名</th>
+                  <th scope="col">注释</th>
+                  <th scope="col">当前别名</th>
+                  <th scope="col">推荐别名</th>
+                  <th scope="col">状态</th>
+                  <th scope="col">推荐说明</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody id="dsAliasRows"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -1495,7 +1424,8 @@
     </div>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/drawers.js?v=20261224"></script>
+  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
   <script>
     // ============================================================
     // 数据源 + 表 数据集（按业务域两级目录组织）
@@ -1778,6 +1708,8 @@
     }
 
     function selectSource(id) {
+      closeTableDrawer(false);
+      showDetailView();
       activeSourceId = id;
       renderTree();
       renderDetail();
@@ -2123,7 +2055,7 @@
     }
 
     // ----------------------------------------------------------------
-    // 新增 / 编辑数据源 弹窗
+    // 新增 / 编辑数据源抽屉
     // ----------------------------------------------------------------
     const DB_TYPES = [
       { name: '关系型数据库', children: [
@@ -2345,6 +2277,7 @@
 
     function openDseEdit(mode, presets) {
       dseCurrentMode = mode === 'edit' ? 'edit' : 'add';
+      window.SQDrawer.setMode(dseEditModal, dseCurrentMode === 'edit' ? 'edit' : 'create');
       document.getElementById('dseEditTitle').textContent = dseCurrentMode === 'edit' ? '编辑数据源' : '新增数据源';
 
       const data = presets || {};
@@ -2887,11 +2820,8 @@
       if (statEl) statEl.value = '';
       if (sizeEl) sizeEl.value = '10';
 
+      closeTableDrawer(false);
       document.getElementById('dsViewDetail').classList.add('hidden');
-      const pv = document.getElementById('dsViewPreview');
-      const sc = document.getElementById('dsViewSchema');
-      if (pv) pv.classList.add('hidden');
-      if (sc) sc.classList.add('hidden');
       document.getElementById('dsViewRegister').classList.remove('hidden');
       renderRegAll();
     }
@@ -2904,28 +2834,76 @@
     document.getElementById('dsBtnRegister').addEventListener('click', showRegisterView);
     document.getElementById('dsrBtnBack').addEventListener('click', showDetailView);
 
-    // 切换左侧数据源时，若处于 B/C 视图则自动切回 A
-    const __origSelectSource = selectSource;
-    selectSource = function (id) {
-      const reg = document.getElementById('dsViewRegister');
-      const pv = document.getElementById('dsViewPreview');
-      const sc = document.getElementById('dsViewSchema');
-      const inOther =
-        (reg && !reg.classList.contains('hidden')) ||
-        (pv && !pv.classList.contains('hidden')) ||
-        (sc && !sc.classList.contains('hidden'));
-      __origSelectSource(id);
-      if (inOther) {
-        if (reg) reg.classList.add('hidden');
-        if (pv) pv.classList.add('hidden');
-        if (sc) sc.classList.add('hidden');
-        document.getElementById('dsViewDetail').classList.remove('hidden');
-      }
-    };
+    // 数据预览和查看结构
+    const tableDrawer = document.getElementById('dsTableDrawer');
+    const tableMask = document.getElementById('dsTableMask');
+    const previewPanel = document.getElementById('dsViewPreview');
+    const schemaPanel = document.getElementById('dsViewSchema');
+    let tableTrigger = null;
 
-    // ============================================================
-    // 数据预览（C 视图）
-    // ============================================================
+    function openTableDrawer(trigger) {
+      const name = trigger.dataset.name;
+      if (!name || !findSource(activeSourceId)?.source.tables.some(table => table.name === name)) {
+        showToast('未找到该表，请重新选择数据源');
+        return;
+      }
+      const preview = trigger.classList.contains('ds-act-preview');
+      tableTrigger = trigger;
+      previewPanel.classList.toggle('hidden', !preview);
+      schemaPanel.classList.toggle('hidden', preview);
+      tableDrawer.querySelectorAll('[data-edit-meta]').forEach(button => button.classList.toggle('hidden', preview));
+      if (preview) renderPreview(name);
+      else renderSchema(name);
+      document.querySelector('.admin-shell').inert = true;
+      tableMask.classList.remove('hidden');
+      tableDrawer.classList.remove('hidden');
+      const panel = preview ? previewPanel : schemaPanel;
+      panel.scrollTop = panel.scrollLeft = 0;
+      tableDrawer.querySelector('.modal-body').scrollTop = 0;
+      tableDrawer.querySelector('.close').focus({ preventScroll: true });
+    }
+
+    function closeTableDrawer(restoreFocus = true) {
+      if (!tableTrigger) return;
+      const trigger = tableTrigger;
+      tableTrigger = null;
+      if (tableDrawer.contains(document.activeElement)) document.activeElement.blur();
+      tableDrawer.classList.add('hidden');
+      tableMask.classList.add('hidden');
+      document.querySelector('.admin-shell').inert = false;
+      if (restoreFocus) {
+        // 编辑表别名后列表行已重新生成，按表名定位原操作。
+        const selector = trigger.classList.contains('ds-act-preview') ? '.ds-act-preview' : '.ds-act-schema';
+        const target = trigger.isConnected ? trigger : Array.from(document.querySelectorAll(selector))
+          .find(button => button.dataset.name === trigger.dataset.name);
+        target?.focus({ preventScroll: true });
+      }
+    }
+
+    tableMask.addEventListener('click', () => closeTableDrawer());
+    tableDrawer.querySelectorAll('[data-table-close]').forEach(button => {
+      button.addEventListener('click', () => closeTableDrawer());
+    });
+    document.addEventListener('keydown', event => {
+      if (tableTrigger && event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) {
+        event.preventDefault();
+        closeTableDrawer();
+      }
+    });
+
+    function renderTableHeading(tableName, title, summary) {
+      const source = findSource(activeSourceId)?.source;
+      if (!source) return;
+      const table = source.tables.find(item => item.name === tableName);
+      document.getElementById('dsTableTitle').textContent = title + ' · ' + tableName;
+      document.getElementById('dsTableSummary').textContent = source.name + ' · ' + summary;
+      for (const [id, value] of [['dsscTableAlias', table?.alias], ['dsscTableComment', table?.comment]]) {
+        const node = document.getElementById(id);
+        node.textContent = value || '未设置';
+        node.classList.toggle('empty', !value);
+      }
+    }
+
     const PREVIEW_SCHEMAS = {};
 
     PREVIEW_SCHEMAS['sales_order'] = {
@@ -2980,14 +2958,15 @@
       const prefix = (tableName || 'tbl').slice(0, 3).toLowerCase();
       const columns = ['id', tableName + '_name', 'category', 'value', 'status', 'updated_time'];
       const statuses = ['启用', '停用', '处理中'];
-      const cats = ['类型A', '类型B', '类型C', '类型D'];
+      const cats = ['华东', '华南', '华北', '西南'];
+      const label = findSource(activeSourceId)?.source.tables.find(item => item.name === tableName)?.alias || tableName;
       const today = '2026-04-28';
       const rows = [];
       for (let i = 1; i <= 10; i++) {
         const id = (prefix + '_' + (1000 + i));
         rows.push([
           id,
-          tableName + '_示例_' + i,
+          label + ' · ' + cats[(i - 1) % cats.length] + '区 ' + (12 + i * 3) + ' 组',
           cats[(i - 1) % cats.length],
           ((i * 137) % 9999).toLocaleString(),
           statuses[(i - 1) % statuses.length],
@@ -3003,19 +2982,7 @@
 
     function renderPreview(tableName) {
       const schema = getPreviewSchema(tableName);
-      document.getElementById('dspvTableName').textContent = tableName;
-      const found = findSource(activeSourceId);
-      const tbl = found ? (found.source.tables || []).find((t) => t.name === tableName) : null;
-      const aliasVal = (tbl && tbl.alias) || '';
-      const commentVal = (tbl && tbl.comment) || '';
-      const aliasEl = document.getElementById('dspvTableAlias');
-      const commentEl = document.getElementById('dspvTableComment');
-      aliasEl.textContent = aliasVal || '未设置';
-      aliasEl.classList.toggle('empty', !aliasVal);
-      commentEl.textContent = commentVal || '未设置';
-      commentEl.classList.toggle('empty', !commentVal);
-      document.getElementById('dspvTableSummary').textContent = '展示前 10 条样例数据';
-
+      renderTableHeading(tableName, '数据预览', '展示前 ' + schema.rows.length + ' 条数据');
       const thead = document.getElementById('dspvThead');
       thead.innerHTML = schema.columns.map((c) => '<th>' + escapeHTML(c) + '</th>').join('');
 
@@ -3024,23 +2991,6 @@
         '<tr>' + row.map((cell) => '<td>' + escapeHTML(cell) + '</td>').join('') + '</tr>'
       )).join('');
     }
-
-    function showPreviewView(tableName) {
-      renderPreview(tableName);
-      document.getElementById('dsViewDetail').classList.add('hidden');
-      document.getElementById('dsViewRegister').classList.add('hidden');
-      const sc = document.getElementById('dsViewSchema');
-      if (sc) sc.classList.add('hidden');
-      document.getElementById('dsViewPreview').classList.remove('hidden');
-    }
-
-    function showDetailViewAll() {
-      document.getElementById('dsViewRegister').classList.add('hidden');
-      document.getElementById('dsViewPreview').classList.add('hidden');
-      document.getElementById('dsViewDetail').classList.remove('hidden');
-    }
-
-    document.getElementById('dspvBtnBack').addEventListener('click', showDetailViewAll);
 
     function startDsTableFieldEdit(cellEl, tableName, kind) {
       const found = findSource(activeSourceId);
@@ -3102,25 +3052,11 @@
         if (tr && cell) startDsTableFieldEdit(cell, tr.dataset.name || '', 'comment');
         return;
       }
-      const aPv = e.target.closest('.ds-act-preview');
-      if (aPv) {
-        e.preventDefault();
-        const name = aPv.dataset.name || '';
-        if (name) showPreviewView(name);
-        return;
-      }
-      const aSc = e.target.closest('.ds-act-schema');
-      if (aSc) {
-        e.preventDefault();
-        const name = aSc.dataset.name || '';
-        if (name) showSchemaView(name);
-      }
+      const trigger = e.target.closest('.ds-act-preview, .ds-act-schema');
+      if (trigger) openTableDrawer(trigger);
     });
 
-    /* === DSPV-JS-INSERT === */
-    // ============================================================
-    // 表结构（D 视图）
-    // ============================================================
+    // 表结构
     // field: { name, alias, type, length, precision, pk, nn, ai, pt, comment }
     const SCHEMA_DATA = {};
 
@@ -3219,19 +3155,7 @@
     function renderSchema(tableName) {
       CURRENT_SCHEMA_TABLE = tableName;
       const fields = getSchema(tableName);
-      document.getElementById('dsscTableName').textContent = tableName;
-      const found = findSource(activeSourceId);
-      const tbl = found ? (found.source.tables || []).find((t) => t.name === tableName) : null;
-      const aliasEl = document.getElementById('dsscTableAlias');
-      const commentEl = document.getElementById('dsscTableComment');
-      const aliasVal = (tbl && tbl.alias) || '';
-      const commentVal = (tbl && tbl.comment) || '';
-      aliasEl.textContent = aliasVal || '未设置';
-      aliasEl.classList.toggle('empty', !aliasVal);
-      commentEl.textContent = commentVal || '未设置';
-      commentEl.classList.toggle('empty', !commentVal);
-      document.getElementById('dsscTableSummary').textContent = '共 ' + fields.length + ' 个字段';
-
+      renderTableHeading(tableName, '表结构', '共 ' + fields.length + ' 个字段');
       const tbody = document.getElementById('dsscTbody');
       tbody.innerHTML = fields.map((f, idx) => {
         return (
@@ -3259,19 +3183,6 @@
         );
       }).join('');
     }
-
-    function showSchemaView(tableName) {
-      renderSchema(tableName);
-      document.getElementById('dsViewDetail').classList.add('hidden');
-      document.getElementById('dsViewRegister').classList.add('hidden');
-      document.getElementById('dsViewPreview').classList.add('hidden');
-      document.getElementById('dsViewSchema').classList.remove('hidden');
-    }
-
-    document.getElementById('dsscBtnBack').addEventListener('click', () => {
-      document.getElementById('dsViewSchema').classList.add('hidden');
-      document.getElementById('dsViewDetail').classList.remove('hidden');
-    });
 
     function startFieldEdit(cellEl, idx, kind) {
       const fields = getSchema(CURRENT_SCHEMA_TABLE);
@@ -3398,23 +3309,18 @@
       });
     });
 
-    /* === DSSC-JS-INSERT === */
     window.SmartQueryAliasData = {
       activeSource: () => { const found = findSource(activeSourceId); return found ? found.source : null; },
       sourceById: (id) => { const found = findSource(id); return found ? found.source : null; },
       fields: (sourceId, tableName) => getSchema(tableName, sourceId),
       refresh: () => {
         renderTableList();
-        if (!document.getElementById('dsViewSchema').classList.contains('hidden')) renderSchema(CURRENT_SCHEMA_TABLE);
-        if (!document.getElementById('dsViewPreview').classList.contains('hidden')) {
-          const found = findSource(activeSourceId);
-          const name = document.getElementById('dspvTableName').textContent;
-          const table = found && found.source.tables.find((item) => item.name === name);
-          document.getElementById('dspvTableAlias').textContent = table && table.alias || '未设置';
-        }
+        if (!tableTrigger) return;
+        if (!schemaPanel.classList.contains('hidden')) renderSchema(CURRENT_SCHEMA_TABLE);
+        else renderPreview(tableTrigger.dataset.name);
       }
     };
   </script>
-  <script src="../../assets/js/data-source-alias.js?v=20261223-row-actions"></script>
+  <script src="../../assets/js/data-source-alias.js?v=20261224-drawers"></script>
 </body>
 </html>

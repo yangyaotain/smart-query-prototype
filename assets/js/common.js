@@ -421,7 +421,7 @@ function filterKeywordTree(tree, keyword, {
     root.id = "userModalRoot";
     root.innerHTML = [
       '<div id="userModalMask" class="modal-mask hidden" onclick="closeAllUserModals()"></div>',
-      '<div id="userProfileModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="upmTitle">',
+      '<div id="userProfileModal" data-sq-drawer="compact" data-mode="edit" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="upmTitle">',
       '<div class="modal-head">',
       '<div><h3 id="upmTitle">用户信息修改</h3><p>更新个人资料后将同步到顶部展示。</p></div>',
       '<button data-sq-icon="close" data-sq-tip type="button" class="close" onclick="closeAllUserModals()" aria-label="关闭"></button>',
@@ -462,6 +462,7 @@ function filterKeywordTree(tree, keyword, {
       "</div>"
     ].join("");
     document.body.appendChild(root);
+    window.SQDrawer.mount(root.querySelector("#userProfileModal"));
   }
 
   function openModal(modalId) {

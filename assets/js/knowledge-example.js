@@ -818,22 +818,6 @@
       if (field && state.drawer.draft) state.drawer.draft[field] = e.target.value;
     });
 
-    var grip = $('keDrawerResize');
-    var resizing = false;
-    if (grip) {
-      grip.addEventListener('mousedown', function (e) {
-        resizing = true;
-        e.preventDefault();
-      });
-      document.addEventListener('mousemove', function (e) {
-        if (!resizing) return;
-        var drawer = $('keDrawer');
-        var width = Math.min(Math.max(window.innerWidth - e.clientX, 420), window.innerWidth * 0.9);
-        drawer.style.width = width + 'px';
-      });
-      document.addEventListener('mouseup', function () { resizing = false; });
-    }
-
     $('keConfirmMask').addEventListener('click', closeConfirm);
     $('keConfirmModal').addEventListener('click', function (e) {
       var btn = e.target.closest('[data-act]');

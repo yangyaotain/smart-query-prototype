@@ -3139,48 +3139,6 @@
   window.__DM.bindEdgeDrawerEvents = bindEdgeDrawerEvents;
 
   // ===================================================================
-  // 7) 抽屉宽度拖动
-  // ===================================================================
-  function bindDmDrawerResize(resizer, drawer, minWidth) {
-    if (!resizer || !drawer) return;
-
-    var dragging = false;
-    var startX = 0;
-    var startW = 0;
-
-    resizer.addEventListener('mousedown', function (e) {
-      if (e.button !== 0) return;
-      dragging = true;
-      resizer.classList.add('dragging');
-      startX = e.clientX;
-      startW = drawer.getBoundingClientRect().width;
-      document.body.style.userSelect = 'none';
-      document.body.style.cursor = 'ew-resize';
-      e.preventDefault();
-    });
-
-    document.addEventListener('mousemove', function (e) {
-      if (!dragging) return;
-      var dx = startX - e.clientX;
-      var maxWidth = window.innerWidth * 0.92;
-      var nextW = Math.min(maxWidth, Math.max(minWidth, startW + dx));
-      drawer.style.width = nextW + 'px';
-    });
-
-    document.addEventListener('mouseup', function () {
-      if (!dragging) return;
-      dragging = false;
-      resizer.classList.remove('dragging');
-      document.body.style.userSelect = '';
-      document.body.style.cursor = '';
-    });
-  }
-
-  window.__DM.bindDrawerResize = function () {
-    bindDmDrawerResize(document.getElementById('dmDrawerResizer'), document.getElementById('dmDrawer'), 760);
-    bindDmDrawerResize(analysisElement('dmAnalysisResizer'), analysisDrawer, 810);
-  };
-
   // ---- 暴露 ----
   window.__DM.openDrawer = openDrawer;
   window.__DM.closeDrawer = closeDrawer;
@@ -3397,7 +3355,6 @@
     if (DM.bindCanvasClick) DM.bindCanvasClick();
     if (DM.bindDrawer) DM.bindDrawer();
     if (DM.bindEdgeDrawerEvents) DM.bindEdgeDrawerEvents();
-    if (DM.bindDrawerResize) DM.bindDrawerResize();
     bindTreeDragToCanvas();
     if (DM.bindAnchorDrag) DM.bindAnchorDrag();
     if (DM.bindDeleteKey) DM.bindDeleteKey();

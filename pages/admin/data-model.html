@@ -7,7 +7,10 @@
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/admin.css" />
   <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
+  <script defer src="../../assets/js/admin-tables.js"></script>
 </head>
 <body>
   <div class="admin-shell">
@@ -125,8 +128,7 @@
 
         <!-- ============ 右侧属性抽屉 ============ -->
         <div class="dm-drawer-mask hidden" id="dmDrawerMask"></div>
-        <aside class="dm-drawer hidden" id="dmDrawer" aria-hidden="true">
-          <div class="dm-drawer-resizer" id="dmDrawerResizer" title="拖动调整宽度"></div>
+        <aside class="dm-drawer hidden" id="dmDrawer" data-sq-drawer="wide" aria-hidden="true">
           <div class="dm-drawer-head">
             <div>
               <h3 id="dmDrawerTitle">属性</h3>
@@ -142,8 +144,7 @@
 
   <!-- 自动关联分析右侧抽屉 -->
   <div class="dm-drawer-mask dm-analysis-mask hidden" id="dmAnalysisMask"></div>
-  <aside class="dm-drawer dm-analysis-drawer hidden" id="dmAnalysisDrawer" role="dialog" aria-modal="true" aria-labelledby="dmAnalysisTitle">
-    <div class="dm-drawer-resizer" id="dmAnalysisResizer" title="拖动调整宽度"></div>
+  <aside class="dm-drawer dm-analysis-drawer hidden" id="dmAnalysisDrawer" data-sq-drawer="wide" role="dialog" aria-modal="true" aria-labelledby="dmAnalysisTitle">
     <header class="dm-drawer-head">
       <div>
         <h3 id="dmAnalysisTitle" tabindex="-1">自动关联分析</h3>
@@ -315,7 +316,8 @@
     </div>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
-  <script src="../../assets/js/data-model.js?v=20261223-row-actions"></script>
+  <script src="../../assets/js/drawers.js?v=20261224"></script>
+  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/data-model.js?v=20261224-drawers"></script>
 </body>
 </html>

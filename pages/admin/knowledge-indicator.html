@@ -9,7 +9,10 @@
   <link rel="stylesheet" href="../../assets/css/sql-editor.css?v=20261223-actions" />
   <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/knowledge-indicator.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
+  <script defer src="../../assets/js/admin-tables.js"></script>
 </head>
 <body>
   <div class="admin-shell">
@@ -125,8 +128,7 @@
 
   <!-- 右侧抽屉：查看 / 编辑 / 新增 -->
   <div class="ki-drawer-mask hidden" id="kiDrawerMask"></div>
-  <aside class="ki-drawer hidden" id="kiDrawer" role="dialog" aria-modal="true" aria-labelledby="kiDrawerTitle" aria-hidden="true">
-    <div class="ki-drawer-resize" id="kiDrawerResize" title="拖动调整宽度"></div>
+  <aside class="ki-drawer hidden" id="kiDrawer" data-sq-drawer="standard" role="dialog" aria-modal="true" aria-labelledby="kiDrawerTitle" aria-hidden="true">
     <header class="ki-drawer-head">
       <div class="ki-drawer-title">
         <h3 id="kiDrawerTitle">指标详情</h3>
@@ -164,8 +166,7 @@
 
   <!-- 自动指标分析：确认范围、进度与推荐 -->
   <div class="dm-drawer-mask dm-analysis-mask hidden" id="kiAnalysisMask"></div>
-  <aside class="dm-drawer dm-analysis-drawer ki-analysis-drawer hidden" id="kiAnalysisDrawer" role="dialog" aria-modal="true" aria-labelledby="kiAnalysisTitle">
-    <div class="dm-drawer-resizer" id="kiAnalysisResize" title="拖动调整宽度"></div>
+  <aside class="dm-drawer dm-analysis-drawer ki-analysis-drawer hidden" id="kiAnalysisDrawer" data-sq-drawer="wide" role="dialog" aria-modal="true" aria-labelledby="kiAnalysisTitle">
     <header class="dm-drawer-head">
       <div>
         <h3 id="kiAnalysisTitle" tabindex="-1">确认分析范围</h3>
@@ -351,9 +352,10 @@
     </div>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/drawers.js?v=20261224"></script>
+  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
   <script src="../../assets/js/indicator-store.js?v=20261118-chat-maintenance"></script>
   <script src="../../assets/js/sql-editor.js?v=20261223-actions"></script>
-  <script src="../../assets/js/knowledge-indicator.js?v=20261223-row-actions"></script>
+  <script src="../../assets/js/knowledge-indicator.js?v=20261224-drawers"></script>
 </body>
 </html>

@@ -748,7 +748,10 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
+  <script defer src="../../assets/js/admin-tables.js"></script>
 </head>
 <body>
   <div class="admin-shell">
@@ -880,15 +883,22 @@
   </div>
 
   <div class="modal-mask hidden" id="ikEditMask"></div>
-  <div class="modal ik-modal hidden" id="ikEditModal" role="dialog" aria-modal="true" aria-labelledby="ikEditTitle">
+  <div class="modal ik-modal hidden" id="ikEditModal" data-sq-drawer="standard" role="dialog" aria-modal="true" aria-labelledby="ikEditTitle">
     <div class="modal-head">
       <div>
         <h3 id="ikEditTitle">新增行业知识</h3>
-        <p>维护业务定义、同义词和数据解释，用于问数理解与口径补充。</p>
+        <p id="ikSubtitle">维护业务定义、同义词和数据解释，用于问数理解与口径补充。</p>
       </div>
       <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
+      <dl class="ik-view hidden">
+        <dt>业务定义</dt><dd id="ikViewBusiness"></dd>
+        <dt>同义词</dt><dd id="ikViewSynonym"></dd>
+        <dt>所属目录</dt><dd id="ikViewDir"></dd>
+        <dt>状态</dt><dd id="ikViewStatus"></dd>
+        <dt>数据解释</dt><dd id="ikViewExplain"></dd>
+      </dl>
       <div class="ik-form">
         <div class="ik-field is-full">
           <label for="ikFormBusiness">业务定义</label>
@@ -927,29 +937,8 @@
     </div>
     <div class="modal-foot">
       <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
+      <button data-sq-icon="edit" type="button" class="primary-btn hidden" data-act="switch-edit">编辑</button>
       <button data-sq-icon="save" type="button" class="primary-btn" data-act="save">保存</button>
-    </div>
-  </div>
-
-  <div class="modal-mask hidden" id="ikViewMask"></div>
-  <div class="modal small hidden" id="ikViewModal" role="dialog" aria-modal="true" aria-labelledby="ikViewTitle">
-    <div class="modal-head">
-      <div>
-        <h3 id="ikViewTitle">查看行业知识</h3>
-        <p id="ikViewSubtitle">业务知识详情</p>
-      </div>
-      <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
-    </div>
-    <div class="modal-body">
-      <dl class="ik-view">
-        <dt>业务定义</dt><dd id="ikViewBusiness"></dd>
-        <dt>同义词</dt><dd id="ikViewSynonym"></dd>
-        <dt>数据解释</dt><dd id="ikViewExplain"></dd>
-        <dt>状态</dt><dd id="ikViewStatus"></dd>
-      </dl>
-    </div>
-    <div class="modal-foot">
-      <button data-sq-icon="close" type="button" class="primary-btn" data-act="cancel">关闭</button>
     </div>
   </div>
 
@@ -971,7 +960,8 @@
     </div>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/drawers.js?v=20261224"></script>
+  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
   <script>
     const IK_ICONS = {
       chev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5 10 8l-4.5 4.5z"/></svg>',
@@ -1260,7 +1250,24 @@
     function openEdit(mode, row) {
       IK_STATE.editMode = mode;
       IK_STATE.editId = row ? row.id : '';
-      document.getElementById('ikEditTitle').textContent = mode === 'add' ? '新增行业知识' : '编辑行业知识';
+      const drawer = document.getElementById('ikEditModal');
+      const view = mode === 'view';
+      window.SQDrawer.setMode(drawer, mode === 'add' ? 'create' : mode);
+      document.getElementById('ikEditTitle').textContent = view ? '行业知识详情' : mode === 'add' ? '新增行业知识' : '编辑行业知识';
+      document.getElementById('ikSubtitle').textContent = view ? row.business : '维护业务定义、同义词和数据解释，用于问数理解与口径补充。';
+      drawer.querySelector('.ik-form').classList.toggle('hidden', view);
+      drawer.querySelector('.ik-view').classList.toggle('hidden', !view);
+      drawer.querySelector('.modal-foot [data-act="cancel"]').textContent = view ? '关闭' : '取消';
+      drawer.querySelector('[data-act="switch-edit"]').classList.toggle('hidden', !view);
+      drawer.querySelector('[data-act="save"]').classList.toggle('hidden', view);
+      if (view) {
+        const dir = findDir(row.dirId);
+        document.getElementById('ikViewDir').textContent = dir ? getDirPath(dir) : '—';
+        document.getElementById('ikViewBusiness').textContent = row.business;
+        document.getElementById('ikViewSynonym').textContent = row.synonym;
+        document.getElementById('ikViewExplain').textContent = row.explain;
+        document.getElementById('ikViewStatus').textContent = row.enabled ? '启用' : '禁用';
+      }
       setFormDir(row ? row.dirId : IK_STATE.activeDirId);
       document.getElementById('ikFormBusiness').value = row ? row.business : '';
       document.getElementById('ikFormSynonym').value = row ? row.synonym : '';
@@ -1268,7 +1275,8 @@
       setFormStatus(row ? row.enabled : true);
       document.getElementById('ikEditMask').classList.remove('hidden');
       document.getElementById('ikEditModal').classList.remove('hidden');
-      setTimeout(function () { document.getElementById('ikFormBusiness').focus(); }, 0);
+      drawer.querySelector('.modal-body').scrollTop = 0;
+      drawer.querySelector(view ? '.close' : '#ikFormBusiness').focus({ preventScroll: true });
     }
 
     function closeEdit() {
@@ -1315,21 +1323,6 @@
       }
       closeEdit();
       renderTable();
-    }
-
-    function openView(row) {
-      document.getElementById('ikViewSubtitle').textContent = row.business + '详情';
-      document.getElementById('ikViewBusiness').textContent = row.business;
-      document.getElementById('ikViewSynonym').textContent = row.synonym;
-      document.getElementById('ikViewExplain').textContent = row.explain;
-      document.getElementById('ikViewStatus').textContent = row.enabled ? '启用' : '禁用';
-      document.getElementById('ikViewMask').classList.remove('hidden');
-      document.getElementById('ikViewModal').classList.remove('hidden');
-    }
-
-    function closeView() {
-      document.getElementById('ikViewMask').classList.add('hidden');
-      document.getElementById('ikViewModal').classList.add('hidden');
     }
 
     function showConfirm(options) {
@@ -1565,7 +1558,7 @@
           showToast(row.enabled ? '已启用' : '已禁用');
           renderTable();
         }
-        if (act === 'view') openView(row);
+        if (act === 'view') openEdit('view', row);
         if (act === 'edit') openEdit('edit', row);
         if (act === 'delete') {
           showConfirm({
@@ -1607,10 +1600,11 @@
         if (!dirPanel.hidden && !dirPicker.contains(e.target)) setDirPickerOpen(false);
         const act = e.target.closest('[data-act]') && e.target.closest('[data-act]').dataset.act;
         if (act === 'cancel') closeEdit();
-        if (act === 'save') saveEdit();
-      });
-      document.getElementById('ikViewModal').addEventListener('click', function (e) {
-        if (e.target.closest('[data-act="cancel"]')) closeView();
+        if (act === 'switch-edit') {
+          const row = IK_ROWS.find(item => item.id === IK_STATE.editId);
+          if (row) openEdit('edit', row);
+        }
+        if (act === 'save' && IK_STATE.editMode !== 'view') saveEdit();
       });
       document.getElementById('ikConfirmModal').addEventListener('click', function (e) {
         const act = e.target.closest('[data-act]') && e.target.closest('[data-act]').dataset.act;
@@ -1623,7 +1617,6 @@
       });
       document.getElementById('ikEditMask').addEventListener('click', closeEdit);
       document.getElementById('ikNameMask').addEventListener('click', closeNameModal);
-      document.getElementById('ikViewMask').addEventListener('click', closeView);
       document.getElementById('ikConfirmMask').addEventListener('click', closeConfirm);
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
@@ -1635,7 +1628,6 @@
           }
           closeNameModal();
           closeEdit();
-          closeView();
           closeConfirm();
           hideCtxMenu();
         }

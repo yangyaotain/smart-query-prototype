@@ -23,6 +23,7 @@
     }
 
   </style>
+  <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
@@ -137,7 +138,7 @@
 
   <!-- 仪表盘资产预览抽屉（单个图表或单个表格） -->
   <div class="drawer-mask hidden" id="previewMask"></div>
-  <aside class="drawer preview-drawer hidden" id="previewDrawer">
+  <aside class="drawer preview-drawer hidden" id="previewDrawer" data-sq-drawer="standard">
     <div class="drawer-head">
       <div>
         <h3 id="previewTitle">仪表盘预览</h3>
@@ -197,7 +198,8 @@
 
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261118"></script>
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
+  <script src="../../assets/js/drawers.js?v=20261224"></script>
+  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
   <script>
     (function () {
       const tree = document.getElementById('dirTree');
@@ -293,7 +295,7 @@
           previewChart.resize();
         });
       }
-      window.addEventListener('resize', () => previewChart?.resize());
+      new ResizeObserver(() => previewChart?.resize()).observe(document.getElementById('previewChartArea'));
 
       function closePreview() {
         previewRequest += 1;

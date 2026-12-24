@@ -4,6 +4,7 @@
   const DEFAULT_THEMES = ["销售分析", "客户分析", "库存分析", "经营分析", "供应商管理", "采购分析"];
   const GENERAL_SKILL = global.SkillPicker.generalSkill;
   let current = null;
+  let returnFocus = null;
   let selectedSkillKey = "general";
   let skillItems = [];
 
@@ -32,15 +33,15 @@
     });
   }
 
-  function ensureModal() {
+  function ensureDrawer() {
     if (document.getElementById("scheduledTaskFormModal")) return;
     const root = document.createElement("div");
     root.id = "scheduledTaskFormRoot";
     root.innerHTML = [
       '<div id="scheduledTaskFormMask" class="schedule-form-mask hidden"></div>',
-      '<section id="scheduledTaskFormModal" class="schedule-form-modal hidden" role="dialog" aria-modal="true" aria-labelledby="scheduledTaskFormTitle">',
-      '<div class="schedule-form-head"><div><h2 id="scheduledTaskFormTitle">创建定时任务</h2><p>任务将按保存的内容和时间计划自动运行</p></div><button data-sq-icon="close" data-sq-tip id="scheduledTaskFormClose" type="button" aria-label="关闭"></button></div>',
-      '<div class="schedule-form-body">',
+      '<section id="scheduledTaskFormModal" class="schedule-form-modal hidden" data-sq-drawer="wide" role="dialog" aria-modal="true" aria-labelledby="scheduledTaskFormTitle">',
+      '<div class="schedule-form-head"><div><h2 id="scheduledTaskFormTitle">创建定时任务</h2><p id="workspaceSubtitle"></p></div><button data-sq-icon="close" data-sq-tip id="scheduledTaskFormClose" type="button" aria-label="关闭"></button></div>',
+      '<div class="schedule-form-body"><div id="taskConfigPanel"><div class="stf-fields">',
       '<label class="schedule-form-field"><span>任务名称 <em>*</em></span><input id="stfName" maxlength="40" placeholder="请输入任务名称"/><small><b id="stfNameCount">0</b>/40</small></label>',
       '<div class="schedule-form-row">',
       '<label class="schedule-form-field"><span>分析主题 <em>*</em></span><select id="stfTheme"></select></label>',
@@ -51,7 +52,7 @@
       '</div></div></div>',
       '<div class="schedule-form-field schedule-prompt-field"><span>任务指令 <em>*</em></span><div id="stfPrompt" class="schedule-prompt-editor" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="说明每次运行需要完成的分析，可包含业务范围、数据期间和输出要求"></div><small class="schedule-field-hint">业务范围、数据期间和输出要求统一写在任务指令中。</small></div>',
       '<div class="schedule-divider"></div>',
-      '<div class="schedule-plan-title"><div><strong>执行计划</strong><span>参考 Codex 计划任务的自然语言频率设置</span></div><em>北京时间（UTC+8）</em></div>',
+      '<div class="schedule-plan-title"><div><strong>执行计划</strong><span>设置任务的运行频率和时间。</span></div><em>北京时间（UTC+8）</em></div>',
       '<div class="schedule-form-row schedule-plan-row"><label class="schedule-form-field"><span>频率 <em>*</em></span><select id="stfFrequency"><option value="once">仅执行一次</option><option value="hourly">每小时</option><option value="daily">每天</option><option value="weekdays">每个工作日</option><option value="weekly">每周</option><option value="monthly">每月</option><option value="custom">自定义</option></select></label><label id="stfTimeField" class="schedule-form-field"><span>执行时间 <em>*</em></span><input id="stfTime" type="time" value="09:00"/></label></div>',
       '<div id="stfOnceFields" class="schedule-form-row schedule-dynamic-row"><label class="schedule-form-field"><span>执行日期 <em>*</em></span><input id="stfOnceDate" type="date"/></label></div>',
       '<div id="stfHourlyFields" class="schedule-form-row schedule-dynamic-row hidden"><label class="schedule-form-field"><span>时间间隔 <em>*</em></span><select id="stfHourlyInterval"><option value="1">每 1 小时</option><option value="2">每 2 小时</option><option value="3">每 3 小时</option><option value="4">每 4 小时</option><option value="6">每 6 小时</option><option value="12">每 12 小时</option></select></label></div>',
@@ -59,11 +60,29 @@
       '<div id="stfMonthFields" class="schedule-form-row schedule-dynamic-row hidden"><label class="schedule-form-field"><span>每月执行日 <em>*</em></span><select id="stfMonthDay"></select><small class="schedule-field-hint">当月没有所选日期时，在当月最后一天执行。</small></label></div>',
       '<div id="stfCustomFields" class="schedule-form-row schedule-dynamic-row hidden"><label class="schedule-form-field"><span>重复间隔 <em>*</em></span><div class="schedule-custom-interval"><span>每</span><input id="stfCustomInterval" type="number" min="1" max="99" value="2"/><select id="stfCustomUnit"><option value="hour">小时</option><option value="day">天</option><option value="week">周</option><option value="month">月</option></select></div></label></div>',
       '<div class="schedule-next-run"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 7v5l3 2"></path></svg><span id="stfScheduleSummary">请选择执行计划</span></div>',
-      '</div>',
+      '</div></div></div>',
       '<div class="schedule-form-foot"><button data-sq-icon="close" id="stfCancel" class="ghost-btn" type="button">取消</button><button id="stfSave" class="primary-btn" type="button" data-sq-icon="save"><span>创建任务</span></button></div>',
       '</section>'
     ].join("");
+    const panel = root.querySelector('#scheduledTaskFormModal');
+    const extras = document.getElementById('taskWorkspaceExtras');
+    if (extras) {
+      panel.querySelector('.schedule-form-head').after(extras.querySelector('.workspace-tabs'));
+      panel.querySelector('#taskConfigPanel').append(extras.querySelector('.workspace-side-column'));
+      panel.querySelector('.schedule-form-body').append(extras.querySelector('#taskRecordsPanel'));
+      panel.querySelector('.schedule-form-foot').prepend(extras.querySelector('.workspace-actions'));
+      extras.remove();
+    }
     document.body.appendChild(root);
+    global.SQDrawer.mount(panel);
+    const config = panel.querySelector('#taskConfigPanel');
+    config.addEventListener('input', notifyChange);
+    config.addEventListener('change', notifyChange);
+    document.addEventListener('keydown', event => {
+      if (!current || event.key !== 'Escape' || document.querySelector('.task-confirm:not(.hidden)')) return;
+      if (!document.getElementById('stfSkillPicker').classList.contains('hidden')) closeSkillPicker();
+      else close();
+    });
     document.getElementById("scheduledTaskFormMask").addEventListener("click", close);
     document.getElementById("scheduledTaskFormClose").addEventListener("click", close);
     document.getElementById("stfCancel").addEventListener("click", close);
@@ -137,7 +156,7 @@
     const selected = skillItems.find(function (item) { return item.pickerKey === selectedSkillKey; });
     const shouldReplace = !previousPrompt || (previous && previousPrompt === previous.userPrompt);
     setPrompt(shouldReplace && selected ? selected.userPrompt || "" : previousPrompt);
-    renderSkillPicker(); closeSkillPicker();
+    renderSkillPicker(); closeSkillPicker(); notifyChange();
   }
   function toggleSkillPicker(event) { event.stopPropagation(); const picker = document.getElementById("stfSkillPicker"); const open = picker.classList.contains("hidden"); picker.classList.toggle("hidden", !open); document.getElementById("stfSkillWrap").classList.toggle("is-open", open); document.getElementById("stfSkillTrigger").setAttribute("aria-expanded", String(open)); }
   function closeSkillPicker() { const picker = document.getElementById("stfSkillPicker"); if (!picker) return; picker.classList.add("hidden"); document.getElementById("stfSkillWrap").classList.remove("is-open"); document.getElementById("stfSkillTrigger").setAttribute("aria-expanded", "false"); }
@@ -215,12 +234,29 @@
     updateNameCount(); syncSchedule();
   }
 
+  function readFields() {
+    const skill = skillItems.find(item => item.pickerKey === selectedSkillKey);
+    return Object.assign({}, scheduleValue(), {
+      name: document.getElementById("stfName").value.trim(),
+      theme: document.getElementById("stfTheme").value,
+      skillId: skill ? skill.id : "", skill: skill ? skill.name : "", prompt: readPrompt()
+    });
+  }
+
+  function notifyChange() {
+    if (!current || current.mode === 'view') return;
+    current.onChange?.(JSON.stringify(readFields()) !== current.baseline);
+  }
+
   function save() {
-    const initial = current.initial || {};
-    const skill = skillItems.find(function (item) { return item.pickerKey === selectedSkillKey; });
-    const task = Object.assign({}, initial, scheduleValue(), {
-      id: initial.id || uid(), name: document.getElementById("stfName").value.trim(), theme: document.getElementById("stfTheme").value,
-      skillId: skill ? skill.id : "", skill: skill ? skill.name : "", prompt: readPrompt(), status: initial.status || "enabled",
+    if (!current) return;
+    if (current.mode === 'view') {
+      current.onEdit?.();
+      return;
+    }
+    const initial = current.initial;
+    const task = Object.assign({}, initial, readFields(), {
+      id: initial.id || uid(), status: initial.status || "enabled",
       records: initial.records || [], createdAt: initial.createdAt || dateTimeText(new Date())
     });
     if (!task.name) { global.showToast("请填写任务名称"); return; }
@@ -234,19 +270,49 @@
   }
 
   function close() {
-    const modal = document.getElementById("scheduledTaskFormModal"); if (!modal) return;
-    modal.classList.add("hidden"); document.getElementById("scheduledTaskFormMask").classList.add("hidden"); document.body.classList.remove("drawer-open"); closeSkillPicker(); current = null;
+    if (!current) return;
+    const onClose = current.onClose;
+    current = null;
+    document.getElementById('scheduledTaskFormModal').classList.add('hidden');
+    document.getElementById('scheduledTaskFormMask').classList.add('hidden');
+    closeSkillPicker();
+    returnFocus?.focus({ preventScroll: true });
+    returnFocus = null;
+    onClose?.();
   }
 
-  function open(options) {
-    ensureModal();
-    current = { mode: options && options.mode || "create", initial: Object.assign({}, options && options.initial || {}), themes: options && options.themes || [], onSave: options && options.onSave };
+  function open(options = {}) {
+    ensureDrawer();
+    if (!current) returnFocus = document.activeElement;
+    closeSkillPicker();
+    current = { mode: 'create', themes: [], ...options, initial: { ...options.initial } };
+    const panel = document.getElementById('scheduledTaskFormModal');
+    const config = document.getElementById('taskConfigPanel');
+    const view = current.mode === 'view';
+    const creating = current.mode === 'create';
     populate(current.initial);
-    const focusId = current.initial.prompt ? "stfName" : "stfPrompt";
-    document.getElementById("scheduledTaskFormTitle").textContent = current.mode === "edit" ? "编辑定时任务" : "创建定时任务";
-    document.querySelector("#stfSave span").textContent = current.mode === "edit" ? "保存" : "创建任务";
-    document.getElementById("scheduledTaskFormMask").classList.remove("hidden"); document.getElementById("scheduledTaskFormModal").classList.remove("hidden"); document.body.classList.add("drawer-open");
-    window.setTimeout(function () { document.getElementById(focusId)?.focus(); }, 0);
+    current.baseline = JSON.stringify(readFields());
+    global.SQDrawer.setMode(panel, current.mode);
+    config.querySelectorAll('input, select, button').forEach(control => { control.disabled = view; });
+    const prompt = document.getElementById('stfPrompt');
+    prompt.contentEditable = String(!view);
+    prompt.setAttribute('aria-readonly', String(view));
+    if (view) {
+      document.getElementById('stfSkillText').textContent = current.initial.skill || '通用问数';
+      document.getElementById('stfScheduleSummary').textContent = describeSchedule(current.initial) + ' · 北京时间';
+    }
+    document.getElementById('scheduledTaskFormTitle').textContent = view ? '定时任务详情' : creating ? '新建定时任务' : '编辑定时任务';
+    document.getElementById('workspaceSubtitle').textContent = view ? current.initial.name : creating
+      ? '配置任务内容和执行计划，创建后即可自动运行。' : '保存后的配置将应用于后续运行。';
+    document.getElementById('stfCancel').textContent = view ? '关闭' : '取消';
+    const submit = document.getElementById('stfSave');
+    submit.disabled = false;
+    submit.dataset.sqIcon = view ? 'edit' : 'save';
+    submit.querySelector('span').textContent = view ? '编辑' : creating ? '创建任务' : '保存修改';
+    document.getElementById('scheduledTaskFormMask').classList.remove('hidden');
+    panel.classList.remove('hidden');
+    panel.querySelector('.schedule-form-body').scrollTop = 0;
+    document.getElementById(view ? 'scheduledTaskFormClose' : 'stfName').focus({ preventScroll: true });
   }
 
   global.ScheduledTaskForm = { open: open, close: close, describeSchedule: describeSchedule, nextRun: nextRun, dateTimeText: dateTimeText };

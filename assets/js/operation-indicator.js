@@ -251,19 +251,6 @@
         applyQuery(state.activeTab);
       }
     });
-    bindDrawerResize();
-  }
-
-  function bindDrawerResize() {
-    var handle = $("oiDrawerResize"), drawer = $("oiDrawer");
-    if (!handle || !drawer) return;
-    var resizing = false;
-    handle.addEventListener("mousedown", function () { resizing = true; document.body.style.cursor = "col-resize"; document.body.style.userSelect = "none"; });
-    document.addEventListener("mousemove", function (event) {
-      if (!resizing) return;
-      drawer.style.width = Math.min(Math.max(window.innerWidth - event.clientX, 520), window.innerWidth * .9) + "px";
-    });
-    document.addEventListener("mouseup", function () { if (!resizing) return; resizing = false; document.body.style.cursor = ""; document.body.style.userSelect = ""; });
   }
 
   function switchTab(tab) { if (!tab || tab === state.activeTab) return; state.activeTab = tab; state.page[tab] = 1; renderAll(); }

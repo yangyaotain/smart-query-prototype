@@ -1904,39 +1904,6 @@
       }
     });
 
-    bindIndicatorDrawerResize(drawer, $('#kiDrawerResize'), 420);
-  }
-
-  function bindIndicatorDrawerResize(drawer, grip, minWidth) {
-    if (!grip) return;
-    var drag = null;
-    grip.addEventListener('pointerdown', function (event) {
-      if (drag || !event.isPrimary || event.button !== 0) return;
-      drag = {
-        pointerId: event.pointerId,
-        startX: event.clientX,
-        startWidth: drawer.getBoundingClientRect().width,
-        cursor: document.body.style.cursor,
-        userSelect: document.body.style.userSelect
-      };
-      grip.setPointerCapture(drag.pointerId);
-      grip.classList.add('dragging');
-      document.body.style.cursor = 'ew-resize';
-      document.body.style.userSelect = 'none';
-      event.preventDefault();
-    });
-    grip.addEventListener('pointermove', function (event) {
-      if (!drag || event.pointerId !== drag.pointerId) return;
-      var width = drag.startWidth + drag.startX - event.clientX;
-      drawer.style.width = Math.min(window.innerWidth * 0.92, Math.max(minWidth, width)) + 'px';
-    });
-    grip.addEventListener('lostpointercapture', function (event) {
-      if (!drag || event.pointerId !== drag.pointerId) return;
-      grip.classList.remove('dragging');
-      document.body.style.cursor = drag.cursor;
-      document.body.style.userSelect = drag.userSelect;
-      drag = null;
-    });
   }
 
   function handleBindInput(e) {
@@ -2539,7 +2506,6 @@
     var run = null;
     var selectingScope = false;
     var pageSize = 10;
-    bindIndicatorDrawerResize(drawer, $('#kiAnalysisResize'), 810);
 
     function toggleOverlay(panel, maskId, open) {
       panel.classList.toggle('hidden', !open);

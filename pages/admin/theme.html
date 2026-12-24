@@ -8,7 +8,10 @@
   <link rel="stylesheet" href="../../assets/css/admin.css" />
   <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/analysis-theme.css?v=20261223-actions" />
+  <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
+  <script defer src="../../assets/js/admin-tables.js"></script>
 </head>
 <body>
   <div class="admin-shell">
@@ -158,8 +161,7 @@
 
         <!-- ============ 右侧模型详情抽屉（复用 data-model 抽屉样式） ============ -->
         <div class="dm-drawer-mask hidden" id="atModelDrawerMask"></div>
-        <aside class="dm-drawer hidden" id="atModelDrawer" aria-hidden="true">
-          <div class="dm-drawer-resizer" id="atModelDrawerResizer" title="拖动调整宽度"></div>
+        <aside class="dm-drawer hidden" id="atModelDrawer" data-sq-drawer="wide" aria-hidden="true">
           <div class="dm-drawer-head">
             <div>
               <h3 id="atModelDrawerTitle">模型详情</h3>
@@ -335,7 +337,8 @@
     </div>
   </div>
 
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
-  <script src="../../assets/js/analysis-theme.js?v=20261223-row-actions"></script>
+  <script src="../../assets/js/drawers.js?v=20261224"></script>
+  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/analysis-theme.js?v=20261224-drawers"></script>
 </body>
 </html>

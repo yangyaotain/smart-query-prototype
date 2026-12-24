@@ -333,10 +333,6 @@
 /* ---------- 自动指标分析 ---------- */
 #kiAnalysisButton.is-analyzing .btn-ico { animation: dmSpin 1.4s linear infinite; }
 
-.ki-analysis-drawer .dm-drawer-resizer,
-.ki-drawer-resize { touch-action: none; }
-.ki-analysis-drawer .dm-drawer-resizer::after { opacity: 1; }
-
 .ki-analysis-scope { width: min(560px, 100%); }
 .ki-analysis-scope .ki-source-tree-pop {
   position: static;
@@ -1019,17 +1015,6 @@
 @keyframes kiDrawerIn {
   from { transform: translateX(20px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
-}
-
-.ki-drawer-resize {
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 4px;
-  cursor: col-resize;
-  z-index: 1;
-}
-.ki-drawer-resize:hover {
-  background: rgba(var(--primary-rgb), .12);
 }
 
 .ki-drawer-head {

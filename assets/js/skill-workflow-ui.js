@@ -9,17 +9,36 @@
     `<button type="button" class="${style} sw-button" data-sq-icon="${buttonIcons[name] || name}" ${attrs}>${text}</button>`;
   function message(error) { global.showToast(error?.message || String(error)); }
   let activeClose = null;
-  function modal(title, subtitle, body, footer, { drawer = false, onClose } = {}) {
+  function modal(title, subtitle, body, footer, { drawer = false, mode = 'edit', onClose } = {}) {
     activeClose?.();
     const lastFocus = document.activeElement;
     const host = document.createElement('div'); host.className = 'sw-modal-host';
     host.innerHTML = `<div class="modal-mask"></div><section class="modal sw-modal ${drawer ? 'sw-drawer' : ''}" role="dialog" aria-modal="true" aria-labelledby="swModalTitle"><div class="modal-head"><div><h3 id="swModalTitle">${esc(title)}</h3><p>${esc(subtitle)}</p></div>${button('close', '关闭', 'data-close')}</div><div class="modal-body">${body}</div><div class="modal-foot">${footer}</div></section>`;
+    const panel = host.querySelector('.sw-modal');
+    if (drawer) {
+      panel.dataset.sqDrawer = drawer;
+      panel.dataset.mode = mode;
+      panel.dataset.drawerKey = drawer === 'compact' ? 'skill-basic' : 'skill-import';
+      window.SQDrawer.mount(panel);
+    }
     document.body.append(host);
-    const close = () => { if (onClose && onClose() === false) return; host.remove(); document.removeEventListener('keydown', keyboard); activeClose = null; lastFocus?.focus(); };
+    const close = () => {
+      if (onClose && onClose() === false) return;
+      document.removeEventListener('keydown', keyboard);
+      activeClose = null;
+      if (drawer) {
+        host.inert = true;
+        host.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+        host.querySelector('.modal-mask').classList.add('hidden');
+        panel.classList.add('hidden');
+        setTimeout(() => host.remove(), 210);
+      } else host.remove();
+      lastFocus?.focus({ preventScroll: true });
+    };
     function keyboard(e) {
       if (e.key === 'Escape') close();
       if (e.key !== 'Tab') return;
-      const nodes = [...host.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea, select, a[href], [contenteditable="true"]:not([tabindex="-1"])')].filter((n) => n.offsetParent !== null);
+      const nodes = [...host.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea, select, .sq-drawer-grip, a[href], [contenteditable="true"]:not([tabindex="-1"])')].filter((n) => n.offsetParent !== null);
       const first = nodes[0], last = nodes[nodes.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
@@ -198,7 +217,7 @@
     if (skill.analysisJob) return message('技能正在重新分析，请完成后再修改基本信息。');
     if (skill.enabled) return message('请先停用技能，再修改基本信息。');
     const form = `<form id="swBasicForm" class="sw-form"><div class="sw-note">名称、说明、分类与预置提示词由模板解析生成，可校正后保存。</div><label>技能名称 <em>*</em><input name="name" maxlength="60" required value="${esc(skill.name)}"></label><label>技能说明 <em>*</em><textarea name="desc" rows="3" maxlength="300" required>${esc(skill.desc)}</textarea></label><label>技能分类 <em>*</em><select name="category"><option ${skill.category === '经营报告' ? 'selected' : ''}>经营报告</option><option ${skill.category === '专项分析' ? 'selected' : ''}>专项分析</option></select></label><fieldset><legend>适用分析主题</legend><div class="ks-tag-list sw-theme-readonly">${skill.themes.map((theme) => `<span class="ks-tag">${esc(theme)}</span>`).join('') || '<span class="sw-muted">未设置适用分析主题</span>'}</div><small>主题范围由模板分析确定，可在技能列表通过【重新分析】调整。</small></fieldset><div class="sw-prompt-field"><label id="swPromptLabel">业务端预置提示词 <em>*</em></label><div id="swPromptVariables" class="sw-prompt-variables" role="group" aria-label="插入提示词变量"></div><div id="swUserPrompt" class="sw-prompt-editor" contenteditable="true" tabindex="0" role="textbox" aria-multiline="true" aria-required="true" aria-labelledby="swPromptLabel" aria-describedby="swPromptHelp swPromptCount" data-placeholder="填写选中技能后自动填入的默认任务，可插入变量" spellcheck="true"></div><div id="swPromptCount" class="sw-prompt-count"></div><small id="swPromptHelp">浅蓝色变量可点击修改、删除，也可通过上方按钮插入。选中技能后整段填入业务端输入框，用户可以自由修改。</small></div></form>`;
-    const { host, close } = modal('基本信息', skill.reportTemplate?.name || skill.name, form, button('close', '取消', 'data-close') + button('save', '保存配置', 'id="swBasicSave"', 'primary-btn'), { drawer: true });
+    const { host, close } = modal('基本信息', skill.reportTemplate?.name || skill.name, form, button('close', '取消', 'data-close') + button('save', '保存配置', 'id="swBasicSave"', 'primary-btn'), { drawer: 'compact' });
     const prompt = promptEditor(host, skill);
     host.querySelector('#swBasicSave').onclick = () => {
       const formEl = host.querySelector('form');

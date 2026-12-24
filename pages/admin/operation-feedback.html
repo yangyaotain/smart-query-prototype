@@ -9,7 +9,10 @@
   <link rel="stylesheet" href="../../assets/css/knowledge-indicator.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/knowledge-example.css" />
   <link rel="stylesheet" href="../../assets/css/operation-feedback.css?v=20261223-actions" />
+  <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
+  <script defer src="../../assets/js/admin-tables.js"></script>
 </head>
 <body>
   <div class="admin-shell">
@@ -133,8 +136,7 @@
   </div>
 
   <div class="ki-drawer-mask hidden" id="ofDrawerMask"></div>
-  <aside class="ki-drawer of-drawer hidden" id="ofDrawer" aria-hidden="true">
-    <div class="ki-drawer-resize" id="ofDrawerResize" title="拖动调整宽度"></div>
+  <aside class="ki-drawer of-drawer hidden" id="ofDrawer" data-sq-drawer="standard" aria-hidden="true">
     <header class="ki-drawer-head">
       <div class="ki-drawer-title">
         <h3 id="ofDrawerTitle">反馈处理</h3>
@@ -149,7 +151,8 @@
     <footer class="ki-drawer-foot" id="ofDrawerFoot"></footer>
   </aside>
 
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
-  <script src="../../assets/js/operation-feedback.js?v=20261223-row-actions"></script>
+  <script src="../../assets/js/drawers.js?v=20261224"></script>
+  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/operation-feedback.js?v=20261224-drawers"></script>
 </body>
 </html>

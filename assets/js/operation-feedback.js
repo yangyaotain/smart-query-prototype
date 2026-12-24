@@ -440,30 +440,6 @@
       }
     });
 
-    bindDrawerResize();
-  }
-
-  function bindDrawerResize() {
-    var handle = $("ofDrawerResize");
-    var drawer = $("ofDrawer");
-    if (!handle || !drawer) return;
-    var resizing = false;
-    handle.addEventListener("mousedown", function () {
-      resizing = true;
-      document.body.style.cursor = "col-resize";
-      document.body.style.userSelect = "none";
-    });
-    document.addEventListener("mousemove", function (event) {
-      if (!resizing) return;
-      var nextWidth = Math.min(Math.max(window.innerWidth - event.clientX, 480), window.innerWidth * 0.9);
-      drawer.style.width = nextWidth + "px";
-    });
-    document.addEventListener("mouseup", function () {
-      if (!resizing) return;
-      resizing = false;
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    });
   }
 
   function switchTab(tab) {

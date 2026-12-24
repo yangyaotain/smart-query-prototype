@@ -216,6 +216,7 @@ function createReportUpdates(reports, getActiveId) {
   function close(returnFocus = false) {
     openId = null;
     drawer.classList.add('hidden');
+    el('Mask').classList.add('hidden');
     trigger.setAttribute('aria-expanded', 'false');
     if (returnFocus) trigger.focus();
   }
@@ -275,6 +276,7 @@ function createReportUpdates(reports, getActiveId) {
     if (!tasks[id]) start(id);
     openId = id;
     trigger.setAttribute('aria-expanded', 'true');
+    el('Mask').classList.remove('hidden');
     drawer.classList.remove('hidden');
     paintDrawer();
     drawer.querySelector('.close').focus();

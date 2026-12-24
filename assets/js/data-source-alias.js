@@ -102,7 +102,6 @@
   let openedSourceId = null;
   let pendingApply = null;
   let confirmReturnFocus = null;
-  let dragCleanup = null;
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
@@ -246,8 +245,11 @@
   }
   function treeNameHtml(state, row, group) {
     if (row.kind === 'field') {
-      return '<span class="dsa-tree-name dsa-field-name"><svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v12h5M15 6v12m-4-8h8m-8 4h8"/></svg>'
-        + '<span class="dsa-name">' + esc(row.name) + '</span></span>';
+      return '<span class="dsa-tree-name dsa-field-name">'
+        + '<svg class="btn-ico dsa-field-icon" viewBox="0 0 24 24" aria-hidden="true">'
+        + '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18m6-18v18" />'
+        + '<path fill="currentColor" fill-opacity=".28" stroke="none" d="M9 3h6v18H9z"/></svg>'
+        + '<span class="dsa-name" data-sq-tip data-tip="' + esc(row.name) + '">' + esc(row.name) + '</span></span>';
     }
     const expanded = !state.collapsedTables.has(row.tableName);
     const hasFields = group.fields.length > 0;
@@ -257,8 +259,10 @@
       + (hasFields ? '<button type="button" class="dsa-tree-toggle" id="dsAliasToggle' + row.id + '" data-alias-toggle="' + row.id
         + '" aria-expanded="' + expanded + '" aria-controls="' + controls + '" aria-label="' + esc(label) + '" data-sq-tip>'
         + '<svg class="btn-ico dsa-tree-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>' : '<span class="dsa-tree-name dsa-tree-no-fields">')
-      + '<svg class="btn-ico dsa-table-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>'
-      + '<span class="dsa-name">' + esc(row.name) + '</span>' + (hasFields ? '</button>' : '</span>')
+      + '<svg class="btn-ico dsa-table-icon" viewBox="0 0 24 24" aria-hidden="true">'
+      + '<rect x="2.5" y="3.5" width="19" height="17" rx="2.5"/><path d="M3 9h18M3 15h18M9 9v11m6-11v11"/>'
+      + '<path fill="currentColor" fill-opacity=".2" stroke="none" d="M3 9V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3z"/></svg>'
+      + '<span class="dsa-name"' + (hasFields ? '' : ' data-sq-tip data-tip="' + esc(row.name) + '"') + '>' + esc(row.name) + '</span>' + (hasFields ? '</button>' : '</span>')
       + '<span class="dm-analysis-meta dsa-field-count">'
       + (group.fields.length === group.totalFields ? group.totalFields + ' 个字段' : '匹配 ' + group.fields.length + ' / ' + group.totalFields + ' 个字段')
       + (!group.tableMatched ? ' · 所属表' : '') + '</span></div>';
@@ -285,10 +289,6 @@
 
   function renderResults(state) {
     updateSummary(state);
-    const heads = ['表名 / 字段名', '注释', '当前别名', '推荐别名', '状态', '推荐说明', '操作'];
-    const widths = ['22%', '12%', '11%', '17%', '10%', 'auto', '116px'];
-    el('dsAliasCols').innerHTML = widths.map(function (width) { return '<col style="width:' + width + ';" />'; }).join('');
-    el('dsAliasHead').innerHTML = '<tr>' + heads.map(function (title) { return '<th scope="col">' + title + '</th>'; }).join('') + '</tr>';
     const groups = filteredGroups(state);
     const pages = Math.max(1, Math.ceil(groups.length / pageSize));
     state.page = Math.min(state.page, pages);
@@ -296,7 +296,7 @@
     el('dsAliasRows').innerHTML = groups.slice(offset, offset + pageSize).map(function (group) {
       return renderRow(state, group.table, group) + group.fields.map(function (row) { return renderRow(state, row, group); }).join('');
     }).join('')
-      || '<tr><td class="dsa-empty" colspan="' + heads.length + '">'
+      || '<tr><td class="dsa-empty" colspan="7">'
       + (state.rows.length ? '没有符合查询条件的别名推荐，请调整筛选条件。' : '当前数据源暂无可分析的表和字段。') + '</td></tr>';
     el('dsAliasPageInfo').textContent = '共 ' + groups.length + ' 张表 · 匹配 ' + filteredRows(state).length
       + ' 项 · 每页 ' + pageSize + ' 张表 · 第 ' + state.page + ' / ' + pages + ' 页';
@@ -325,7 +325,6 @@
 
   function closeDrawer() {
     closeConfirm(false);
-    if (dragCleanup) dragCleanup();
     drawer.classList.add('hidden');
     el('dsAliasMask').classList.add('hidden');
     trigger.setAttribute('aria-expanded', 'false');
@@ -529,40 +528,6 @@
     }
   });
 
-  el('dsAliasResizer').addEventListener('pointerdown', function (event) {
-    if (event.button !== 0 || pendingApply) return;
-    if (dragCleanup) dragCleanup();
-    event.preventDefault();
-    const startX = event.clientX;
-    const startWidth = drawer.getBoundingClientRect().width;
-    const oldCursor = document.body.style.cursor;
-    const oldSelect = document.body.style.userSelect;
-    el('dsAliasResizer').classList.add('dragging');
-    document.body.style.cursor = 'ew-resize';
-    document.body.style.userSelect = 'none';
-    function move(moveEvent) {
-      const max = window.innerWidth * .92;
-      drawer.style.width = Math.min(max, Math.max(Math.min(900, max), startWidth + startX - moveEvent.clientX)) + 'px';
-    }
-    function finish() {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', finish);
-      document.removeEventListener('pointercancel', finish);
-      window.removeEventListener('blur', finish);
-      document.body.style.cursor = oldCursor;
-      document.body.style.userSelect = oldSelect;
-      el('dsAliasResizer').classList.remove('dragging');
-      dragCleanup = null;
-    }
-    dragCleanup = finish;
-    document.addEventListener('pointermove', move);
-    document.addEventListener('pointerup', finish);
-    document.addEventListener('pointercancel', finish);
-    window.addEventListener('blur', finish);
-  });
-  window.addEventListener('resize', function () {
-    if (drawer.style.width) drawer.style.width = Math.min(parseFloat(drawer.style.width), window.innerWidth * .92) + 'px';
-  });
   window.SmartQueryAliasUI = { refresh: refresh };
   refresh();
 })();

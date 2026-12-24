@@ -1,0 +1,159 @@
+/* 仅后台业务表格使用。复用原有滚动区和各模块的初始列宽。 */
+.sq-table-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #c6d2df transparent;
+}
+.sq-table-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.sq-table-scroll::-webkit-scrollbar-thumb { border-radius: 8px; background: #c6d2df; }
+.sq-table-scroll::-webkit-scrollbar-thumb:hover { background: #94a8c0; }
+.sq-table-scroll::-webkit-scrollbar-corner { background: transparent; }
+.admin-card-body > .sq-table-scroll,
+.dmd-section > .sq-table-scroll,
+.dmd-tab-pane > .sq-table-scroll,
+.dmd-tab-pane.sq-table-scroll,
+.sq-table-scroll:is(.of-table-wrap, .oi-table-wrap, .ks-table-wrap) { max-height: 65vh; }
+
+.sq-table-scroll > table.sq-admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-size-body, 13px);
+  color: #334155;
+  background: var(--card);
+}
+.sq-table-scroll > .sq-admin-table > thead > tr > th,
+.sq-table-scroll > .sq-admin-table > tbody > tr > td {
+  padding: 9px var(--sq-cell-x, 12px);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  font-size: var(--font-size-body, 13px);
+  overflow-wrap: anywhere;
+}
+.sq-table-scroll > .sq-admin-table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 42px;
+  padding-block: 7px;
+  background: var(--primary-panel-bg);
+  color: #47596f;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sq-table-scroll > .sq-admin-table > tbody > tr > td {
+  height: 48px;
+  transition: background-color .14s;
+}
+.sq-table-scroll > .sq-admin-table > tbody > tr:last-child > td { border-bottom: 0; }
+.sq-table-scroll > .sq-admin-table > tbody > tr:hover > td { background: var(--primary-hover-bg); }
+.sq-table-scroll > .sq-admin-table > tbody > tr:is(.is-active, .row-selected, [aria-selected="true"], :has(> td:first-child > input[type=checkbox]:checked)) > td {
+  background: var(--primary-soft);
+}
+.sq-table-scroll > .sq-admin-table > tbody > tr > td[colspan] {
+  padding-block: 30px;
+  text-align: center;
+  color: var(--muted);
+}
+.sq-table-scroll > .sq-admin-table > :is(thead, tbody) > tr > :is(th, td):has(> input[type=checkbox]) {
+  padding-inline: 6px;
+  text-align: center;
+}
+
+/* 列宽仅在需要时覆盖。取消调整后可继续按原有百分比、固定宽度和自动列排版。 */
+.sq-table-scroll > table.sq-admin-table.sq-sized {
+  table-layout: fixed;
+  width: var(--sq-table-width);
+  min-width: 0;
+}
+.sq-table-scroll > table.sq-sized > colgroup > col,
+.sq-table-scroll > table.sq-sized > thead > tr > th {
+  width: var(--sq-col-width) !important;
+}
+.sq-table-scroll > table.sq-sized > tbody > tr > td { width: auto; }
+.sq-col-grip {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.sq-col-grip::before {
+  content: "";
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 16px;
+  border-radius: 2px;
+  background: #d4dfed;
+}
+th:last-child > .sq-col-grip::before { background: transparent; }
+.sq-admin-table th > .sq-col-grip:is(:hover, :focus-visible, .is-dragging)::before {
+  background: var(--primary);
+  width: 2px;
+  height: 100%;
+}
+.sq-table-guide {
+  position: fixed;
+  z-index: 1000;
+  width: 1px;
+  pointer-events: none;
+  background: var(--primary);
+}
+body.sq-col-dragging, body.sq-col-dragging * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* 保证窄屏下的编辑控件、状态和整组行操作都有容纳空间。 */
+.ds-table-card .sq-admin-table { min-width: 984px; table-layout: fixed; }
+.dssc-table.sq-admin-table { min-width: 800px; }
+.dsr-table.sq-admin-table { min-width: 640px; }
+.sq-admin-table.dsr-table :is(td, th).col-status { text-align: left; }
+.sq-admin-table.dssc-table th:nth-child(2),
+.sq-admin-table.dssc-table th:last-child,
+.ds-table-card th:nth-child(2),
+.ds-table-card th:nth-child(3) { --sq-col-min: 112px; }
+.sq-admin-table.dm-analysis-table { --sq-cell-x: 9px; min-width: 800px; }
+.sq-admin-table:is(.ki-table, .at-models-table, .ik-table) { table-layout: fixed; }
+.sq-admin-table.ik-table th:nth-child(4) { --sq-col-min: 104px; }
+.sq-admin-table:is(.ki-table, .at-models-table, .ks-table) th:first-child { --sq-col-min: 122px; }
+.sq-admin-table.ki-table:not(.ki-analysis-table) th:nth-child(2) { --sq-col-min: 90px; }
+.sq-admin-table .ki-name-text { min-width: 0; }
+.sq-admin-table :is(.ki-formula, .ki-syn, .ki-desc, .at-formula-cell, .at-src-chip) { max-width: 100%; }
+.sq-admin-table .at-src-chip { height: auto; min-height: 22px; }
+.sq-admin-table.ki-analysis-table { --sq-cell-x: 9px; }
+.sq-admin-table.ki-analysis-table th:nth-child(2) { --sq-col-min: 84px; }
+.sq-admin-table.ki-analysis-table th:nth-child(6) { --sq-col-min: 114px; }
+.sq-admin-table.at-models-table { min-width: 760px; }
+.sq-admin-table.at-models-table th:nth-child(2) { --sq-col-min: 96px; }
+.sq-admin-table.oi-table { --sq-cell-x: 9px; }
+.sq-admin-table.ks-table th:nth-child(4) { --sq-col-min: 154px; }
+.sq-admin-table.ks-table th:nth-child(5) { --sq-col-min: 96px; }
+.sq-admin-table.ks-table th:last-child { --sq-col-min: 420px; }
+.ks-page .sq-admin-table.ks-table td:first-child,
+.ks-page .sq-admin-table .ks-skill-cell :is(strong, span),
+.sq-admin-table.ke-table .ke-clip { max-width: 100%; }
+.sq-admin-table:is(.dspv-table, .dmd-table) td:not(:has(.dmd-biz-cell)) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sq-admin-table.dmd-schema-table { --sq-cell-x: 8px; min-width: 730px; }
+.sq-admin-table.dmd-schema-table th:last-child { --sq-col-min: 290px; }
+.dmd-schema-wrap.sq-table-scroll .dmd-biz-tree-menu { left: auto; right: 0; }
+.sq-admin-table.dmd-fields-table { --sq-cell-x: 8px; table-layout: fixed; }
+.sq-admin-table.dmd-fields-table th:nth-child(2) { width: 32px; }
+.sq-admin-table.dmd-fields-table th:last-child { width: 44px; }
+.sq-admin-table.dmd-fields-table th:nth-child(odd) { --sq-col-min: 132px; }
+.sq-admin-table.dmd-fields-table .fld-sel { min-width: 0; max-width: 100%; }

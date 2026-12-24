@@ -1181,37 +1181,6 @@
 
 .dm-drawer.hidden { display: none !important; }
 
-.dm-drawer-resizer {
-  position: absolute;
-  left: -4px;
-  top: 0;
-  bottom: 0;
-  width: 8px;
-  cursor: ew-resize;
-  z-index: 2;
-  background: transparent;
-}
-
-.dm-drawer-resizer::after {
-  content: "";
-  position: absolute;
-  left: 3px;
-  top: 50%;
-  width: 2px;
-  height: 36px;
-  background: #cbd5e1;
-  border-radius: 2px;
-  transform: translateY(-50%);
-  opacity: 0;
-  transition: opacity .15s ease;
-}
-
-.dm-drawer-resizer:hover::after,
-.dm-drawer-resizer.dragging::after {
-  opacity: 1;
-  background: var(--primary);
-}
-
 .dm-drawer-head {
   flex: none;
   padding: 16px 20px;
