@@ -8,7 +8,8 @@
   <link rel="stylesheet" href="../../assets/css/admin.css" />
   <link rel="stylesheet" href="../../assets/css/sql-editor.css?v=20261223-actions" />
   <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261223-row-actions" />
-  <link rel="stylesheet" href="../../assets/css/knowledge-indicator.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/knowledge-indicator.css?v=20261228-documents" />
+  <link rel="stylesheet" href="../../assets/css/analysis-document.css" />
   <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
@@ -176,25 +177,15 @@
       <button data-sq-icon="close" data-sq-tip class="close" type="button" id="kiAnalysisClose" aria-label="关闭"></button>
     </header>
     <div class="dm-drawer-body dm-analysis-body">
-      <form class="ki-analysis-scope hidden" id="kiAnalysisScope">
-        <div class="kii-section">
-          <div class="kii-section-title" id="kiAnalysisSourceLabel">数据源 <span class="ki-analysis-required">*</span></div>
+      <form class="ki-analysis-scope sq-analysis-scope hidden" id="kiAnalysisScope">
+        <div class="sq-analysis-section">
+          <div class="sq-analysis-label" id="kiAnalysisSourceLabel">数据源 <span class="ki-analysis-required">*</span></div>
           <div id="kiAnalysisSourcePicker"></div>
         </div>
-        <div class="kii-section">
-          <div class="kii-section-title">业务口径文档 <span class="ki-analysis-muted">选填</span></div>
-          <div class="kii-dropzone ki-analysis-upload" id="kiAnalysisUpload">
-            <div class="kii-file-meta">
-              <div class="kii-file-name hidden" id="kiAnalysisFileName"></div>
-              <div class="kii-dropzone-text" id="kiAnalysisUploadHint">可拖入一份业务口径文档</div>
-              <div class="kii-file-size">支持 Word、PDF、TXT、Markdown，最大 20 MB</div>
-            </div>
-            <input type="file" id="kiAnalysisFile" accept=".doc,.docx,.pdf,.txt,.md" hidden />
-            <button data-sq-icon="upload" class="ghost-btn" type="button" id="kiAnalysisPickFile"><span id="kiAnalysisPickFileLabel">选择文档</span></button>
-            <button data-sq-icon="remove" class="ghost-btn hidden" type="button" id="kiAnalysisRemoveFile">移除文件</button>
-          </div>
-          <p class="ki-analysis-muted ki-analysis-hint">TXT / Markdown 可在同一行填写指标名称和统计时间字段，例如「销售额，按下单日期统计」。Word / PDF 使用示例口径演示。</p>
-          <p class="ki-analysis-file-error hidden" id="kiAnalysisFileError" role="alert"></p>
+        <div class="sq-analysis-section">
+          <div class="sq-analysis-label">业务口径文档 <span>选填</span></div>
+          <div id="kiAnalysisDocument"></div>
+          <p class="sq-analysis-hint">表格可按列填写指标名称、来源表、统计字段、聚合方式、统计时间、过滤条件和单位。文本可在同一行说明指标名称和统计口径。</p>
         </div>
       </form>
       <section class="dm-analysis-process hidden" id="kiAnalysisProcess" aria-labelledby="kiAnalysisProcessTitle">
@@ -356,6 +347,8 @@
   <script src="../../assets/js/common.js?v=20261224-drawers"></script>
   <script src="../../assets/js/indicator-store.js?v=20261118-chat-maintenance"></script>
   <script src="../../assets/js/sql-editor.js?v=20261223-actions"></script>
-  <script src="../../assets/js/knowledge-indicator.js?v=20261224-drawers"></script>
+  <script src="../../assets/vendor/docx-preview/jszip.min.js"></script>
+  <script src="../../assets/js/analysis-document.js"></script>
+  <script src="../../assets/js/knowledge-indicator.js?v=20261228-documents"></script>
 </body>
 </html>

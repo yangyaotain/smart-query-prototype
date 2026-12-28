@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../../assets/css/admin.css" />
   <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/data-source-alias.css?v=20261224-columns" />
+  <link rel="stylesheet" href="../../assets/css/analysis-document.css" />
   <style>
     /* ============================================================
      * 数据源管理页面 - 左侧目录树 + 右侧表列表
@@ -1357,14 +1358,29 @@
       <button data-sq-icon="close" data-sq-tip class="close" type="button" id="dsAliasClose" aria-label="关闭"></button>
     </header>
     <div class="dm-drawer-body dm-analysis-body">
-      <section id="dsAliasProcess" aria-label="别名分析进度">
+      <form class="sq-analysis-scope hidden" id="dsAliasScopeForm">
+        <div class="sq-analysis-section">
+          <div class="sq-analysis-label">数据源</div>
+          <div class="sq-analysis-source" id="dsAliasSource"></div>
+        </div>
+        <div class="sq-analysis-section">
+          <div class="sq-analysis-label">分析范围</div>
+          <div id="dsAliasRange"></div>
+        </div>
+        <div class="sq-analysis-section">
+          <div class="sq-analysis-label">业务参考文档 <span>选填</span></div>
+          <div id="dsAliasDocument"></div>
+          <p class="sq-analysis-hint">可上传数据字典或字段说明。匹配到表名、字段名时优先采用文档中的业务名称，其余按元数据推荐。</p>
+        </div>
+      </form>
+      <section class="hidden" id="dsAliasProcess" aria-label="别名分析进度">
         <div class="dm-analysis-timing">
           <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           <span>用时 <span id="dsAliasElapsed">0 秒</span></span>
         </div>
         <div class="dm-analysis-intro">
           <h4>AI 正在分析表和字段别名</h4>
-          <p>结合名称、注释及所属表的业务语境，推荐简洁、统一的中文别名。</p>
+          <p id="dsAliasProcessNote"></p>
         </div>
         <div class="dm-analysis-progress-head"><span>分析进度</span><strong id="dsAliasPct">0%</strong></div>
         <div class="dm-analyze-bar" id="dsAliasProgress" role="progressbar" aria-label="别名分析进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="dm-analyze-bar-fill" id="dsAliasFill"></div></div>
@@ -1408,6 +1424,10 @@
         </div>
       </section>
     </div>
+    <footer class="dm-analysis-pagination hidden" id="dsAliasScopeActions">
+      <button data-sq-icon="close" class="ghost-btn" type="button" id="dsAliasCancelScope">取消</button>
+      <button data-sq-icon="fileScan" class="primary-btn" type="submit" form="dsAliasScopeForm" id="dsAliasStart">开始分析</button>
+    </footer>
     <footer class="dm-analysis-pagination hidden" id="dsAliasPagination">
       <span id="dsAliasPageInfo" role="status"></span>
       <button data-sq-icon="prev" class="ghost-btn" type="button" id="dsAliasPrev">上一页</button>
@@ -3321,6 +3341,8 @@
       }
     };
   </script>
-  <script src="../../assets/js/data-source-alias.js?v=20261224-drawers"></script>
+  <script src="../../assets/vendor/docx-preview/jszip.min.js"></script>
+  <script src="../../assets/js/analysis-document.js"></script>
+  <script src="../../assets/js/data-source-alias.js?v=20261228-documents"></script>
 </body>
 </html>

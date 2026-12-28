@@ -333,7 +333,6 @@
 /* ---------- 自动指标分析 ---------- */
 #kiAnalysisButton.is-analyzing .btn-ico { animation: dmSpin 1.4s linear infinite; }
 
-.ki-analysis-scope { width: min(560px, 100%); }
 .ki-analysis-scope .ki-source-tree-pop {
   position: static;
   max-height: 210px;
@@ -341,24 +340,7 @@
   box-shadow: none;
 }
 
-.ki-analysis-required,
-.ki-analysis-file-error { color: #b91c1c; }
-.ki-analysis-muted { color: var(--muted); font-size: 12px; font-weight: 400; }
-.ki-analysis-hint,
-.ki-analysis-file-error { margin: 6px 0 0; line-height: 1.5; }
-.ki-analysis-file-error { font-size: 13px; }
-
-.ki-analysis-upload {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 12px;
-  cursor: default;
-}
-
-.ki-analysis-upload .kii-file-meta { flex: 1 1 140px; }
-.ki-analysis-upload .ghost-btn { white-space: nowrap; }
+.ki-analysis-required { color: #b91c1c; }
 #kiConfirmModal .btn-ico {
   width: 14px;
   height: 14px;

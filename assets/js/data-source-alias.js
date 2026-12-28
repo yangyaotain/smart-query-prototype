@@ -86,16 +86,58 @@
     return rows;
   }
 
+  async function matchDocument(state) {
+    const objects = new Map();
+    const matches = new Map();
+    state.rows.forEach(row => {
+      const name = row.name.toLowerCase();
+      if (row.kind === 'field') objects.set(row.tableName.toLowerCase() + '.' + name, row);
+      // 单独给出字段名时，只有在当前数据源内唯一才能采用。
+      objects.set(name, objects.has(name) ? null : row);
+    });
+    function suggest(key, alias, kind) {
+      const target = objects.get(key.toLowerCase());
+      if (!target || (kind && target.kind !== kind) || !alias || !validAlias(alias) || /^[-—]+$/.test(alias)) return;
+      matches.set(target, matches.has(target) && matches.get(target) !== alias ? '' : alias);
+    }
+    const result = await window.SQAnalysisDocument.read(state.file, (row, line) => {
+      if (row) {
+        if (row.table) suggest(row.table, row.tableAlias || (!row.field && row.alias), 'table');
+        if (row.field) suggest((row.table ? row.table + '.' : '') + row.field, row.fieldAlias || row.alias || row.fieldNote, 'field');
+        return;
+      }
+      const parts = line.replace(/[\x60*]/g, '').split(/\s*[,，:：=\t]\s*|\s+/, 4);
+      if (parts.length === 3) suggest(parts[0] + '.' + parts[1], parts[2]);
+      if (parts.length === 2) suggest(parts[0], parts[1]);
+    });
+    if (result.error) return result.error;
+    if (result.mock) {
+      const row = state.rows.find(item => item.name === 'sales_amount')
+        || state.rows.find(item => item.kind === 'table' && item.draft);
+      if (row) matches.set(row, row.kind === 'field' ? '实际成交金额' : row.draft + '信息');
+    }
+    let matched = 0;
+    matches.forEach((alias, row) => {
+      if (!alias) return;
+      row.draft = alias;
+      row.reason = '业务参考文档中的业务名称与' + (row.kind === 'field' ? '所属表及字段名' : '表名') + '匹配。';
+      matched++;
+    });
+    return matched ? '文档匹配 ' + matched + ' 项' : '未匹配到业务名称，已按元数据推荐';
+  }
+
   // ---- 视图与交互：复用管理端的分析抽屉、按钮、表格及状态样式 ----
   const data = window.SmartQueryAliasData;
   if (!data) return;
   const el = function (id) { return document.getElementById(id); };
   const drawer = el('dsAliasDrawer');
   const trigger = el('dsBtnAlias');
+  const scope = el('dsAliasScopeForm');
+  const upload = window.SQAnalysisDocument.mount('dsAlias');
   const states = new Map();
   const pageSize = 10;
   const steps = ['读取表、字段名称及注释', '识别业务含义和命名缩写', '生成中文别名并统一业务用语', '比对现有别名并生成推荐'];
-  const progress = [10, 34, 62, 86, 100];
+  const documentSteps = [steps[0], '解析业务参考文档', '匹配表、字段与文档中的业务名称', steps[2], steps[3]];
   const statusLabels = {
     new: ['新增', 'status-blue'], existing: ['已存在', 'status-ok'], modify: ['推荐修改', 'status-warn']
   };
@@ -134,13 +176,39 @@
     if (openedSourceId && (!source || source.id !== openedSourceId)) closeDrawer();
   }
 
+  function openScope() {
+    const source = data.sourceById(openedSourceId);
+    if (!source || currentState()?.running) return;
+    const count = source.tables.reduce((sum, table) => sum + data.fields(source.id, table.name).length, 0);
+    el('dsAliasTitle').textContent = '确认分析范围';
+    el('dsAliasScope').textContent = '根据当前数据源的元数据推荐表和字段别名，可补充业务参考文档。';
+    el('dsAliasSource').textContent = source.name;
+    el('dsAliasRange').textContent = '全部 ' + source.tables.length + ' 张表 / ' + count + ' 个字段 · 不受数据列表筛选影响';
+    upload.update(currentState()?.file || null);
+    ['dsAliasProcess', 'dsAliasResults', 'dsAliasPagination'].forEach(id => el(id).classList.add('hidden'));
+    scope.classList.remove('hidden');
+    el('dsAliasScopeActions').classList.remove('hidden');
+    el('dsAliasTitle').focus();
+  }
+
+  function cancelScope() {
+    const state = currentState();
+    if (!state) return closeDrawer();
+    upload.update(null);
+    render(state);
+    el('dsAliasAgain').focus();
+  }
+
   function beginAnalysis(source) {
     const state = {
       sourceId: source.id, sourceName: source.name, running: true, startedAt: performance.now(), elapsedMs: 0,
+      file: upload.file, steps: upload.file ? documentSteps : steps,
       step: 0, rows: collectRows(source, data.fields), collapsedTables: new Set(), page: 1,
       filters: { table: '', field: '', status: '' }
     };
     states.set(source.id, state);
+    let ready = !state.file;
+    if (state.file) matchDocument(state).then(note => { state.note = note; ready = true; });
     restoreFilters(state);
     refresh();
     render(state);
@@ -152,8 +220,8 @@
         return;
       }
       state.elapsedMs = performance.now() - state.startedAt;
-      state.step = Math.min(steps.length, Math.floor(state.elapsedMs / 900));
-      if (state.step === steps.length) {
+      state.step = Math.min(ready ? state.steps.length : 1, Math.floor(state.elapsedMs / 900));
+      if (state.step === state.steps.length) {
         state.running = false;
         clearInterval(timer);
         refresh();
@@ -164,19 +232,26 @@
   }
 
   function render(state) {
+    scope.classList.add('hidden');
+    el('dsAliasScopeActions').classList.add('hidden');
     const tableCount = state.rows.filter(function (row) { return row.kind === 'table'; }).length;
     el('dsAliasScope').textContent = state.sourceName + ' · 全部 ' + tableCount + ' 张表 / '
-      + (state.rows.length - tableCount) + ' 个字段 · 不受数据列表筛选影响';
+      + (state.rows.length - tableCount) + ' 个字段 · 不受数据列表筛选影响'
+      + (state.file ? ' · 参考文档 ' + state.file.name : '')
+      + (!state.running && state.note ? ' · ' + state.note : '');
     el('dsAliasTitle').textContent = state.running ? '自动填充别名' : '别名推荐';
     el('dsAliasProcess').classList.toggle('hidden', !state.running);
     el('dsAliasResults').classList.toggle('hidden', state.running);
     el('dsAliasPagination').classList.toggle('hidden', state.running);
     if (!state.running) { renderResults(state); return; }
+    el('dsAliasProcessNote').textContent = state.file ? '结合业务参考文档与当前数据源的表名、字段名和注释推荐别名。'
+      : '结合名称、注释及所属表的业务语境，推荐简洁、统一的中文别名。';
     el('dsAliasElapsed').textContent = elapsed(state.elapsedMs);
-    el('dsAliasPct').textContent = progress[state.step] + '%';
-    el('dsAliasFill').style.width = progress[state.step] + '%';
-    el('dsAliasProgress').setAttribute('aria-valuenow', progress[state.step]);
-    el('dsAliasSteps').innerHTML = steps.map(function (label, index) {
+    const percent = (state.file ? [10, 25, 48, 70, 90] : [10, 34, 62, 86])[state.step];
+    el('dsAliasPct').textContent = percent + '%';
+    el('dsAliasFill').style.width = percent + '%';
+    el('dsAliasProgress').setAttribute('aria-valuenow', percent);
+    el('dsAliasSteps').innerHTML = state.steps.map(function (label, index) {
       const done = index < state.step;
       const current = index === state.step;
       return '<li class="' + (done ? 'is-done' : current ? 'is-current' : '') + '"'
@@ -318,13 +393,15 @@
     drawer.classList.remove('hidden');
     trigger.setAttribute('aria-expanded', 'true');
     const state = states.get(source.id);
-    if (state) { restoreFilters(state); render(state); }
-    else beginAnalysis(source);
+    if (!state) return openScope();
+    restoreFilters(state);
+    render(state);
     el('dsAliasClose').focus();
   }
 
   function closeDrawer() {
     closeConfirm(false);
+    upload.update(null);
     drawer.classList.add('hidden');
     el('dsAliasMask').classList.add('hidden');
     trigger.setAttribute('aria-expanded', 'false');
@@ -439,9 +516,12 @@
     }
   });
   el('dsAliasStatus').addEventListener('change', query);
-  el('dsAliasAgain').addEventListener('click', function () {
+  el('dsAliasAgain').addEventListener('click', openScope);
+  el('dsAliasCancelScope').addEventListener('click', cancelScope);
+  scope.addEventListener('submit', function (event) {
+    event.preventDefault();
     const source = data.sourceById(openedSourceId);
-    if (source) beginAnalysis(source);
+    if (source && source.tables.length && !scope.classList.contains('hidden') && !currentState()?.running) beginAnalysis(source);
   });
   el('dsAliasApplyAll').addEventListener('click', function () {
     const state = currentState();
@@ -512,7 +592,9 @@
     const confirming = !el('dsAliasConfirm').classList.contains('hidden');
     if (event.key === 'Escape' && !event.isComposing) {
       event.preventDefault();
-      if (confirming) closeConfirm(true); else closeDrawer();
+      if (confirming) closeConfirm(true);
+      else if (!scope.classList.contains('hidden')) cancelScope();
+      else closeDrawer();
       return;
     }
     if (event.key !== 'Tab') return;

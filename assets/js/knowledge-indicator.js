@@ -2279,13 +2279,23 @@
     modify: { label: '推荐修改', style: 'status-warn' }
   };
   function collectIndicatorRecommendations(srcId, reference) {
-    var rules = indicatorAnalysisRules[srcId] || [];
+    var rules = (indicatorAnalysisRules[srcId] || []).slice();
+    if (reference) {
+      // 表格中的完整定义可补充原子指标，沿用当前数据源的字段校验和推荐逻辑。
+      const names = new Set(rules.concat(indicatorDerivedRules[srcId] || []).map(rule => rule[0]));
+      const extra = [];
+      reference.records.forEach(row => {
+        if (names.has(row.name) || !row.table || !row.field || !row.agg || !row.unit) return;
+        extra.push([row.name, row.table, row.field, row.agg, row.unit]);
+      });
+      rules = extra.concat(rules);
+    }
     var candidates = rules.flatMap(function ([name, table, field, agg, unit, timeField, defaultFilterSql]) {
       var fields = FIELDS_BY_TABLE[table] || [];
       if (!(TABLES_BY_SRC[srcId] || []).includes(table) || !fields.includes(field)) return [];
       var draft = {
         name: name, type: 'atom', srcId: srcId, table: table, field: field, agg: agg, unit: unit,
-        synonyms: indicatorAnalysisSynonyms[name] || '',
+        synonyms: Object.hasOwn(indicatorAnalysisSynonyms, name) ? indicatorAnalysisSynonyms[name] : '',
         modelRef: makeModelRef(srcId, table),
         timeField: fields.includes(timeField) ? timeField : '',
         defaultFilterSql: defaultFilterSql || '',
@@ -2306,16 +2316,53 @@
     return reference ? applyIndicatorDocumentRules(candidates, reference) : candidates;
   }
 
+  async function readIndicatorDocument(task) {
+    if (!task.file) return null;
+    const records = new Map();
+    const names = (indicatorAnalysisRules[task.srcId] || []).map(rule => rule[0]).sort((a, b) => b.length - a.length);
+    const tables = TABLES_BY_SRC[task.srcId] || [];
+    const result = await window.SQAnalysisDocument.read(task.file, (row, line) => {
+      if (!row) {
+        const name = names.find(value => line.includes(value));
+        if (name && !records.has(name)) records.set(name, { name, desc: line, plain: true });
+        return;
+      }
+      if (!row.name || row.name.length > 40 || records.has(row.name) || Object.keys(row).length === 1) return;
+      if (row.table) {
+        row.table = tables.find(table => table === row.table.toLowerCase() || tableLabel(table) === row.table);
+        if (!row.table) return;
+        if (row.field) {
+          const fields = FIELDS_BY_TABLE[row.table] || [];
+          row.field = fields.find(field => field === row.field.toLowerCase() || fieldLabel(field) === row.field);
+          if (!row.field) return;
+        }
+      }
+      if (row.agg) {
+        const option = AGG_OPTIONS.find(item => item.key !== CUSTOM_AGG_KEY
+          && [item.key, item.label, item.label.split('（')[1]?.replace('）', '')].includes(row.agg.toUpperCase()));
+        if (!option) return;
+        row.agg = option.key;
+      }
+      if (names.includes(row.name) || (row.table && row.field && row.agg && row.unit)) records.set(row.name, row);
+    });
+    if (result.error) {
+      task.note = result.error;
+      return null;
+    }
+    return { records, mock: result.mock };
+  }
+
   function applyIndicatorDocumentRules(candidates, reference) {
-    var lines = reference.text.split(/\r?\n/);
     var unmappedAtoms = new Set();
     return candidates.filter(function (candidate, index) {
       var draft = candidate.draft;
       if (draft.type === 'derived') {
         return !candidate.requiredAtoms.some(function (name) { return unmappedAtoms.has(name); });
       }
-      var fields = FIELDS_BY_TABLE[draft.table];
-      var line = (lines.find(function (text) { return text.includes(draft.name); }) || '').trim();
+      const row = reference.records.get(draft.name);
+      const table = row?.table || draft.table;
+      var fields = FIELDS_BY_TABLE[table] || [];
+      var line = row?.desc || '';
       if (reference.mock && index === 0) {
         var date = fields.find(function (field) { return fieldTag(field) === '时间'; });
         var parts = [draft.name];
@@ -2323,26 +2370,45 @@
         if (draft.agg === 'SUM') parts.push('仅统计正数');
         line = parts.length > 1 ? parts.join('，') : '';
       }
-      if (!line) return true;
-      var dateClause = line.match(/按([^，。；;、]{1,28}?)统计/);
+      if (!line && !row) return true;
+      const field = fields.find(key => row?.field ? [key, fieldLabel(key)].includes(row.field) : key === draft.field);
+      const agg = row?.agg || draft.agg;
+      var dateClause = row?.time ? ['', row.time] : line.match(/按([^，。；;、]{1,28}?)统计/);
       var timeField = fields.find(function (field) {
         return fieldTag(field) === '时间' && (dateClause
           ? [field, fieldLabel(field)].includes(dateClause[1].trim())
           : line.includes(field) || line.includes(fieldLabel(field)));
       });
-      var positive = /仅统计正数|大于\s*0(?![\d.])/.test(line);
-      if ((dateClause && !timeField) || (positive && draft.agg !== 'SUM') || (!timeField && !positive)) {
+      const filter = row?.filter || '';
+      var positive = /仅统计正数|大于\s*0(?![\d.])/.test(filter || line);
+      const validFilter = !filter || positive || filter.split(/\s+AND\s+/i).every(condition => {
+        const match = condition.match(/^(\w+)\s*(?:(?:>=|<=|<>|!=|=|>|<)\s*(?:-?\d+(?:\.\d+)?|'[^']*')|IS\s+(?:NOT\s+)?NULL)$/i);
+        return match && fields.includes(match[1]);
+      });
+      if (!field || !validFilter || (dateClause && !timeField) || (positive && agg !== 'SUM')
+        || (row?.plain && !timeField && !positive)) {
         unmappedAtoms.add(draft.name);
         return false;
       }
+      if (table !== draft.table || field !== draft.field) {
+        draft.defaultFilterSql = '';
+        draft.timeField = '';
+      }
+      draft.table = table;
+      draft.modelRef = makeModelRef(draft.srcId, table);
+      draft.field = field;
+      draft.agg = agg;
+      if (row?.unit) draft.unit = row.unit;
       if (timeField) draft.timeField = timeField;
+      if (filter && !positive) draft.defaultFilterSql = filter;
       var positiveCondition = draft.field + ' > 0';
       if (positive && !draft.defaultFilterSql.split('\nAND ').includes(positiveCondition)) {
         draft.defaultFilterSql = [draft.defaultFilterSql, positiveCondition].filter(Boolean).join('\nAND ');
       }
-      draft.desc = line.slice(0, 160);
-      candidate.hasDocumentRule = true;
-      candidate.reason += ' · ' + (reference.mock ? '文档示例口径' : '参考文档');
+      draft.desc = (line || ('对' + tableLabel(table) + '的' + fieldLabel(field) + '执行' + aggLabel(agg) + '。')).slice(0, 160);
+      candidate.hasDocumentRule = !!line;
+      candidate.documentMatched = true;
+      candidate.reason = '数据源 · ' + tableLabel(table) + ' / ' + fieldLabel(field) + ' · 业务口径文档';
       return true;
     });
   }
@@ -2499,10 +2565,9 @@
     var drawer = $('#kiAnalysisDrawer');
     var trigger = $('#kiAnalysisButton');
     var sourcePicker = $('#kiAnalysisSourcePicker');
-    var fileInput = $('#kiAnalysisFile');
-    var upload = $('#kiAnalysisUpload');
+    var upload = window.SQAnalysisDocument.mount('kiAnalysis');
     var filters = $('#kiAnalysisFilters');
-    var scopeDraft = { srcId: '', file: null };
+    var selectedSourceId = '';
     var run = null;
     var selectingScope = false;
     var pageSize = 10;
@@ -2519,41 +2584,22 @@
     }
 
     function renderScopeSource() {
-      sourcePicker.innerHTML = sourcePickerHTML(scopeDraft.srcId);
-      $('#kiAnalysisStart').disabled = !scopeDraft.srcId;
-    }
-
-    function updateFile(file, error) {
-      scopeDraft.file = file;
-      fileInput.value = '';
-      $('#kiAnalysisFileName').textContent = file ? file.name : '';
-      $('#kiAnalysisFileName').classList.toggle('hidden', !file);
-      $('#kiAnalysisUploadHint').classList.toggle('hidden', !!file);
-      $('#kiAnalysisRemoveFile').classList.toggle('hidden', !file);
-      $('#kiAnalysisPickFileLabel').textContent = file ? '替换文档' : '选择文档';
-      $('#kiAnalysisFileError').textContent = error || '';
-      $('#kiAnalysisFileError').classList.toggle('hidden', !error);
-    }
-
-    function chooseFile(file) {
-      if (!file) return;
-      var error = '';
-      if (!/\.(docx?|pdf|txt|md)$/i.test(file.name)) error = '请选择 Word、PDF、TXT 或 Markdown 文档。';
-      else if (!file.size || file.size > 20 * 1024 * 1024) error = '请选择非空且不超过 20 MB 的文档。';
-      updateFile(error ? scopeDraft.file : file, error);
+      sourcePicker.innerHTML = sourcePickerHTML(selectedSourceId);
+      $('#kiAnalysisStart').disabled = !selectedSourceId;
     }
 
     function openScope() {
       selectingScope = true;
-      scopeDraft.srcId = run ? run.srcId : '';
+      selectedSourceId = run ? run.srcId : '';
       renderScopeSource();
-      updateFile(run ? run.file : null);
+      upload.update(run ? run.file : null);
       openDrawerAnalysis();
       $('#kiAnalysisSourceTrigger').focus();
     }
 
     function closeScope() {
       selectingScope = false;
+      upload.update(null);
       if (run) {
         renderAnalysis();
         $('#kiAnalysisAgain').focus();
@@ -2569,6 +2615,7 @@
     }
 
     function closeDrawerAnalysis() {
+      upload.update(null);
       var openPicker = $('.ki-source-picker.is-open', drawer);
       if (openPicker) setPickerOpen(openPicker, false);
       selectingScope = false;
@@ -2583,8 +2630,11 @@
 
     function startAnalysis() {
       var task = {
-        srcId: scopeDraft.srcId,
-        file: scopeDraft.file,
+        srcId: selectedSourceId,
+        file: upload.file,
+        steps: upload.file
+          ? ['扫描数据源表与字段', '解析业务口径文档', '匹配文档口径与表字段', '生成指标口径与字段映射', '比对指标体系并生成推荐']
+          : ['扫描数据源表与字段', '识别可统计的字段与聚合方式', '生成指标口径与字段映射', '比对指标体系并生成推荐'],
         startedAt: performance.now(),
         step: 0,
         running: true,
@@ -2594,9 +2644,7 @@
         candidates: []
       };
       run = task;
-      var reference = task.file && (/\.(txt|md)$/i.test(task.file.name)
-        ? task.file.text().then(function (value) { return { text: value }; }).catch(function () { return null; })
-        : Promise.resolve({ text: '', mock: true }));
+      var reference = readIndicatorDocument(task);
       selectingScope = false;
       filters.reset();
       $('#kiAnalysisTableWrap').scrollTop = 0;
@@ -2609,13 +2657,17 @@
       }, 1000);
       function advance() {
         task.step += 1;
-        if (task.step < 4) {
+        if (task.step < task.steps.length) {
           renderAnalysis();
           setTimeout(advance, 850);
           return;
         }
-        Promise.resolve(reference).then(function (doc) {
+        reference.then(function (doc) {
           task.candidates = collectIndicatorRecommendations(task.srcId, doc);
+          if (doc) {
+            const count = task.candidates.filter(candidate => candidate.documentMatched).length;
+            task.note = count ? '文档匹配 ' + count + ' 项' : '未匹配到可用指标口径';
+          }
           task.running = false;
           task.elapsed = elapsedText(performance.now() - task.startedAt);
           clearInterval(timer);
@@ -2640,7 +2692,8 @@
       }
       $('#kiAnalysisTitle').textContent = run.running ? '自动指标分析' : '指标推荐';
       $('#kiAnalysisContext').textContent = dsPathName(run.srcId) + ' · ' + (TABLES_BY_SRC[run.srcId] || []).length + ' 张表'
-        + (run.file ? ' · 参考文档 ' + run.file.name : '');
+        + (run.file ? ' · 参考文档 ' + run.file.name : '')
+        + (!run.running && run.note ? ' · ' + run.note : '');
       $('#kiAnalysisProcess').classList.toggle('hidden', !run.running);
       $('#kiAnalysisResults').classList.toggle('hidden', run.running);
       $('#kiAnalysisPagination').classList.toggle('hidden', run.running);
@@ -2649,8 +2702,8 @@
         renderResults();
         return;
       }
-      var steps = ['扫描数据源表与字段', run.file ? '匹配文档口径与表字段' : '识别可统计的字段与聚合方式', '生成指标口径与字段映射', '比对指标体系并生成推荐'];
-      var progress = [10, 34, 62, 86, 96][run.step];
+      var steps = run.steps;
+      var progress = (run.file ? [10, 25, 48, 70, 90, 96] : [10, 34, 62, 86, 96])[run.step];
       $('#kiAnalysisProcessNote').textContent = run.file ? '结合参考文档与所选数据源生成候选指标。' : '根据所选数据源的表和字段生成候选指标。';
       $('#kiAnalysisElapsed').textContent = elapsedText(performance.now() - run.startedAt);
       $('#kiAnalysisPercent').textContent = progress + '%';
@@ -2778,7 +2831,7 @@
     $('#kiAnalysisCancelScope').addEventListener('click', closeScope);
     scope.addEventListener('submit', function (event) {
       event.preventDefault();
-      if (findSourceInTree(scopeDraft.srcId) && !(run && run.running)) startAnalysis();
+      if (selectingScope && findSourceInTree(selectedSourceId) && !(run && run.running)) startAnalysis();
     });
 
     sourcePicker.addEventListener('click', function (event) {
@@ -2791,38 +2844,19 @@
       if (domain) domain.parentElement.classList.toggle('is-collapsed');
       var source = event.target.closest('[data-src-id]');
       if (source) {
-        scopeDraft.srcId = source.dataset.srcId;
+        selectedSourceId = source.dataset.srcId;
         renderScopeSource();
         $('#kiAnalysisSourceTrigger').focus();
       }
     });
     sourcePicker.addEventListener('input', function (event) {
       var keyword = normalizePickerKw(event.target.value);
-      var results = sourceTreeHTML(scopeDraft.srcId, keyword);
+      var results = sourceTreeHTML(selectedSourceId, keyword);
       $('.ki-source-tree-list', sourcePicker).innerHTML = results;
       $('.ki-picker-empty', sourcePicker).classList.toggle('hidden', !!results);
     });
     sourcePicker.addEventListener('keydown', function (event) {
       if (event.target.matches('input') && event.key === 'Enter') event.preventDefault();
-    });
-    $('#kiAnalysisPickFile').addEventListener('click', function () { fileInput.click(); });
-    $('#kiAnalysisRemoveFile').addEventListener('click', function () {
-      updateFile(null);
-      $('#kiAnalysisPickFile').focus();
-    });
-    fileInput.addEventListener('change', function () { chooseFile(fileInput.files[0]); });
-    upload.addEventListener('dragover', function (event) {
-      event.preventDefault();
-      upload.classList.add('is-drag-over');
-    });
-    upload.addEventListener('dragleave', function (event) {
-      if (!upload.contains(event.relatedTarget)) upload.classList.remove('is-drag-over');
-    });
-    upload.addEventListener('drop', function (event) {
-      event.preventDefault();
-      upload.classList.remove('is-drag-over');
-      if (event.dataTransfer.files.length > 1) updateFile(scopeDraft.file, '每次分析可上传一份文档。');
-      else chooseFile(event.dataTransfer.files[0]);
     });
 
     function query(event) {

@@ -1,0 +1,30 @@
+/* 自动填充别名和自动指标分析共用范围表单，沿用指标导入区样式。 */
+.sq-analysis-scope { flex: none; width: min(560px, 100%); font-size: 13px; color: #334155; }
+.sq-analysis-section + .sq-analysis-section { margin-top: 18px; }
+.sq-analysis-label { margin-bottom: 8px; font-weight: 700; }
+.sq-analysis-label::before {
+  content: ""; display: inline-block; width: 3px; height: 13px; margin-right: 7px;
+  vertical-align: -2px; background: var(--primary); border-radius: 2px;
+}
+.sq-analysis-label span:not(.ki-analysis-required),
+.sq-analysis-hint { color: var(--muted); font-size: 12px; font-weight: 400; }
+.sq-analysis-source {
+  padding: 8px 12px; line-height: 18px; background: #f8fafc;
+  border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere;
+}
+.sq-analysis-upload {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px;
+  border: 1.5px dashed #cbd5e1; border-radius: 10px; background: #f8fafc;
+  transition: background .15s, border-color .15s; color: #475569; line-height: 1.6;
+}
+.sq-analysis-upload:is(:hover, :focus-within, .is-drag-over) {
+  background: var(--primary-hover-bg); border-color: var(--primary);
+}
+.sq-analysis-upload .ghost-btn { white-space: nowrap; }
+.sq-analysis-file { flex: 1 1 200px; min-width: 0; }
+.sq-analysis-file strong { color: var(--heading); overflow-wrap: anywhere; }
+.sq-analysis-limit { font-size: 12px; color: #64748b; }
+.sq-analysis-hint, .sq-analysis-error { margin: 6px 0 0; line-height: 1.6; }
+.sq-analysis-error { color: #b91c1c; }
+.dsa-drawer .dm-drawer-head > div { min-width: 0; overflow-wrap: anywhere; }
+.dsa-drawer .dm-drawer-head .close { flex: none; }
