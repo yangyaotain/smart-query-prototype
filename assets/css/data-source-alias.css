@@ -29,41 +29,15 @@
 .dsa-table th:last-child { --sq-col-min: 116px; }
 .dsa-table td { line-height: 1.6; overflow-wrap: anywhere; white-space: normal; }
 .dsa-table .dsa-empty { padding: 36px 16px; text-align: center; color: var(--muted); }
-.dsa-name {
-  display: block; min-width: 0; color: var(--heading); font-weight: 600;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
 .dsa-table-row > td { background: var(--primary-panel-bg); }
-.dsa-tree-name,
-.dsa-tree-toggle { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .dsa-tree-toggle {
   width: 100%; padding: 0; border: 0; border-radius: 4px; background: transparent;
   color: var(--heading); font: inherit; text-align: left; cursor: pointer;
 }
-.dsa-tree-toggle:hover .dsa-name { color: var(--primary); }
+.dsa-tree-toggle:hover .sq-model-text { color: var(--primary); }
 .dsa-tree-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-.dsa-tree-toggle .btn-ico,
-.dsa-tree-name .btn-ico { flex: none; }
-.dsa-table .btn-ico:is(.dsa-table-icon, .dsa-field-icon) { width: 16px; height: 16px; }
-.dsa-tree-chevron { color: var(--muted); transition: transform .15s ease; }
-.dsa-tree-toggle[aria-expanded="true"] .dsa-tree-chevron { transform: rotate(90deg); }
-.dsa-table-icon { color: var(--primary); }
 .dsa-field-count { margin: 3px 0 0 40px; }
 .dsa-tree-no-fields { padding-left: 19px; }
-.dsa-field-row > td:first-child { position: relative; }
-.dsa-field-row > td:first-child::before {
-  content: ""; position: absolute; left: calc(var(--sq-cell-x) + 26px);
-  top: -1px; height: calc(50% + 1px); width: 9px;
-  border-left: 1px solid var(--primary-border); border-bottom: 1px solid var(--primary-border);
-  border-bottom-left-radius: 4px; pointer-events: none;
-}
-.dsa-field-row:has(+ .dsa-field-row) > td:first-child::after {
-  content: ""; position: absolute; left: calc(var(--sq-cell-x) + 26px);
-  top: calc(50% - 4px); bottom: 0; border-left: 1px solid var(--primary-border); pointer-events: none;
-}
-.dsa-field-name { padding-left: 39px; }
-.dsa-field-icon { color: #7186a3; }
-.dsa-field-name .dsa-name { font-weight: 400; }
 .dsa-alias-input {
   width: 100%; min-width: 0; height: 32px; box-sizing: border-box;
   padding: 0 8px; border: 1px solid var(--line); border-radius: 8px;
@@ -85,5 +59,4 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #dsBtnAlias.is-analyzing .btn-ico { animation: none; }
-  .dsa-tree-chevron { transition: none; }
 }

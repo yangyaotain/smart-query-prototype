@@ -320,24 +320,19 @@
   }
   function treeNameHtml(state, row, group) {
     if (row.kind === 'field') {
-      return '<span class="dsa-tree-name dsa-field-name">'
-        + '<svg class="btn-ico dsa-field-icon" viewBox="0 0 24 24" aria-hidden="true">'
-        + '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18m6-18v18" />'
-        + '<path fill="currentColor" fill-opacity=".28" stroke="none" d="M9 3h6v18H9z"/></svg>'
-        + '<span class="dsa-name" data-sq-tip data-tip="' + esc(row.name) + '">' + esc(row.name) + '</span></span>';
+      return '<span class="sq-model-label">' + window.SQModelIcons.field
+        + '<span class="sq-model-text" data-sq-tip data-tip="' + esc(row.name) + '">' + esc(row.name) + '</span></span>';
     }
     const expanded = !state.collapsedTables.has(row.tableName);
     const hasFields = group.fields.length > 0;
     const controls = group.fields.map(function (field) { return 'dsAliasFieldRow' + field.id; }).join(' ');
     const label = (expanded ? '收起' : '展开') + row.name + ' 的字段';
     return '<div class="dsa-tree-table-name">'
-      + (hasFields ? '<button type="button" class="dsa-tree-toggle" id="dsAliasToggle' + row.id + '" data-alias-toggle="' + row.id
+      + (hasFields ? '<button type="button" class="sq-model-label dsa-tree-toggle" id="dsAliasToggle' + row.id + '" data-alias-toggle="' + row.id
         + '" aria-expanded="' + expanded + '" aria-controls="' + controls + '" aria-label="' + esc(label) + '" data-sq-tip>'
-        + '<svg class="btn-ico dsa-tree-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>' : '<span class="dsa-tree-name dsa-tree-no-fields">')
-      + '<svg class="btn-ico dsa-table-icon" viewBox="0 0 24 24" aria-hidden="true">'
-      + '<rect x="2.5" y="3.5" width="19" height="17" rx="2.5"/><path d="M3 9h18M3 15h18M9 9v11m6-11v11"/>'
-      + '<path fill="currentColor" fill-opacity=".2" stroke="none" d="M3 9V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3z"/></svg>'
-      + '<span class="dsa-name"' + (hasFields ? '' : ' data-sq-tip data-tip="' + esc(row.name) + '"') + '>' + esc(row.name) + '</span>' + (hasFields ? '</button>' : '</span>')
+        + window.SQModelIcons.chevron : '<span class="sq-model-label dsa-tree-no-fields">')
+      + window.SQModelIcons.table
+      + '<span class="sq-model-text"' + (hasFields ? '' : ' data-sq-tip data-tip="' + esc(row.name) + '"') + '>' + esc(row.name) + '</span>' + (hasFields ? '</button>' : '</span>')
       + '<span class="dm-analysis-meta dsa-field-count">'
       + (group.fields.length === group.totalFields ? group.totalFields + ' 个字段' : '匹配 ' + group.fields.length + ' / ' + group.totalFields + ' 个字段')
       + (!group.tableMatched ? ' · 所属表' : '') + '</span></div>';
@@ -352,7 +347,8 @@
     const aliasLabel = (row.kind === 'field' ? row.tableName + '.' : '') + row.name + ' 的推荐别名';
     return '<tr class="' + (isField ? 'dsa-field-row' : 'dsa-table-row') + (collapsed ? ' hidden' : '') + '" data-alias-row="' + row.id + '"'
       + (isField ? ' id="dsAliasFieldRow' + row.id + '"' : '') + '>'
-      + '<td>' + treeNameHtml(state, row, group) + '</td><td>' + esc(row.comment || '—') + '</td>'
+      + (isField ? '<td class="sq-model-child' + (group.fields.at(-1) === row ? ' sq-model-last' : '') + '">' : '<td>')
+      + treeNameHtml(state, row, group) + '</td><td>' + esc(row.comment || '—') + '</td>'
       + '<td class="dsa-current' + (status === 'modify' ? ' dsa-overwrite' : '') + '">' + esc(target.alias || '未设置') + '</td>'
       + '<td><input class="dsa-alias-input" data-alias-draft="' + row.id + '" maxlength="50" value="' + esc(row.draft)
       + '" placeholder="请输入推荐别名" aria-label="' + esc(aliasLabel) + '" aria-invalid="' + invalid + '" aria-describedby="dsAliasValidation' + row.id + '" />'

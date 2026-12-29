@@ -670,6 +670,38 @@
 .dm-analysis-meta { color: var(--muted); font-size: 12px; }
 .dm-analysis-diff { margin-top: 6px; color: #b45309; font-size: 12px; }
 .dm-analysis-direction { display: block; color: var(--primary); }
+
+/* 别名推荐、智能建模共用表字段层级。复选列不参与树线定位。 */
+.sq-model-label { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.sq-model-label .sq-model-text {
+  display: block; min-width: 0; color: var(--heading); font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sq-model-field ~ .sq-model-text { font-weight: 400; }
+.dm-analysis-drawer .btn-ico:is(.sq-model-table, .sq-model-field) {
+  width: 16px; height: 16px; flex: none;
+}
+.sq-model-table { color: var(--primary); }
+.sq-model-field { color: #7186a3; }
+.sq-model-chevron { flex: none; color: var(--muted); transition: transform .15s ease; }
+[aria-expanded="true"] > .sq-model-chevron { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .sq-model-chevron { transition: none; }
+}
+.sq-model-child { position: relative; }
+.sq-model-child .sq-model-label { padding-left: 39px; }
+.sq-model-child::before, .sq-model-child::after, .sq-model-continuation::before {
+  content: ""; position: absolute; left: calc(var(--sq-cell-x, 8px) + 26px);
+  border-left: 1px solid var(--primary-border); pointer-events: none;
+}
+.sq-model-child::before {
+  top: -1px; height: calc(50% + 1px); width: 9px;
+  border-bottom: 1px solid var(--primary-border); border-bottom-left-radius: 4px;
+}
+.sq-model-child::after { top: calc(50% - 4px); bottom: 0; }
+.sq-model-last::after { display: none; }
+.sq-model-continuation { position: relative; }
+.sq-model-continuation::before { top: -1px; bottom: -1px; }
 .dm-analysis-table .dm-analysis-empty { padding: 34px 12px; color: var(--muted); text-align: center; }
 
 .dm-analysis-drawer .btn-ico,

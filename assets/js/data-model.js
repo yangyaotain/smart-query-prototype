@@ -33,7 +33,7 @@
   }
 
   /** 关联关系节点位置：x/y 为节点左上角；fields 顺序决定字段在节点内 y 偏移 */
-  const DM_DATA = [
+  const DEFAULT_DATA = [
     {
       id: 'd_sales',
       name: '销售域',
@@ -54,7 +54,7 @@
                 f('customer_id', '客户ID', 'BIGINT', { fk: true, nn: true }),
                 f('product_id', '产品ID', 'BIGINT', { fk: true, nn: true }),
                 f('channel_id', '渠道ID', 'BIGINT', { fk: true }),
-                f('order_date', '订单日期', 'DATE', { nn: true }),
+                f('order_date', '订单日期', 'DATE', { nn: true, bizType: 'time', bizExtra: 'yyyy-MM-dd' }),
                 f('region', '销售区域', 'VARCHAR(32)'),
                 f('sales_amount', '销售金额', 'DECIMAL(12,2)'),
                 f('quantity', '数量', 'INT')
@@ -68,7 +68,7 @@
               ]
             },
             {
-              name: 'sales_order_item', alias: '订单明细', comment: '销售订单明细', type: 'fact', rows: 5400000,
+              name: 'sales_order_item', alias: '订单明细', comment: '销售订单明细', type: '', rows: 5400000,
               pos: { x: 420, y: 320 },
               fields: [
                 f('item_id', '明细ID', 'BIGINT', { pk: true, nn: true }),
@@ -85,7 +85,7 @@
               ]
             },
             {
-              name: 'customer', alias: '客户', comment: '客户主表', type: 'dim', rows: 86000,
+              name: 'customer', alias: '客户', comment: '客户主表', type: 'other', rows: 86000,
               pos: { x: 420, y: 80 },
               fields: [
                 f('customer_id', '客户ID', 'BIGINT', { pk: true, nn: true }),
@@ -106,7 +106,7 @@
               pos: { x: 780, y: 80 },
               fields: [
                 f('product_id', '产品ID', 'VARCHAR(16)', { pk: true, nn: true }),
-                f('product_name', '产品名称', 'VARCHAR(64)', { nn: true }),
+                f('product_name', '产品名称', 'VARCHAR(64)', { nn: true, bizType: 'dim_name' }),
                 f('category', '类目', 'VARCHAR(32)'),
                 f('unit_price', '标准单价', 'DECIMAL(12,2)')
               ],
@@ -134,7 +134,7 @@
               name: 'region_dim', alias: '销售区域', comment: '销售区域维度', type: 'dim', rows: 36,
               pos: { x: 1080, y: 200 },
               fields: [
-                f('region_code', '区域编码', 'VARCHAR(8)', { pk: true, nn: true }),
+                f('region_code', '区域编码', 'VARCHAR(8)', { pk: true, nn: true, bizType: 'dim_code' }),
                 f('region_name', '区域名称', 'VARCHAR(32)', { nn: true }),
                 f('manager', '区域负责人', 'VARCHAR(32)')
               ],
@@ -293,6 +293,8 @@
     }
   ];
 
+  const DM_DATA = JSON.parse(JSON.stringify(DEFAULT_DATA));
+
   // 初始化 inCanvas：默认只把"参与了关联关系"的表放上画布
   DM_DATA.forEach(function (d) {
     d.sources.forEach(function (s) {
@@ -407,7 +409,7 @@
       bridge: { key: 'bridge', label: '桥接表' },
       other: { key: 'other', label: '其它表' }
     };
-    return typeMap[type] || typeMap.other;
+    return typeMap[type] || { key: 'other', label: '未配置' };
   }
 
   function renderTree() {
@@ -497,7 +499,7 @@
     renderTree();
     renderHeader();
     renderTopology();
-    updateAnalysisButton();
+    DM.modelAssistant.updateButton();
   }
 
   // ===================================================================
@@ -2055,219 +2057,7 @@
     return { status: identical ? 'existing' : 'modify', candidate: candidate, current: current };
   }
 
-  var analysisStates = new Map();
-  var analysisDrawer = analysisElement('dmAnalysisDrawer');
-  var analysisPageSize = 10;
-  var analysisSteps = ['扫描数据表与字段', '匹配主键、外键和同名字段', '评估关联类型与字段兼容性', '比对当前模型并生成推荐'];
-  var analysisProgress = [10, 34, 62, 86];
-  var analysisStatus = {
-    existing: { text: '已存在', style: 'status-ok' },
-    new: { text: '新增', style: 'status-blue' },
-    modify: { text: '推荐修改', style: 'status-warn' }
-  };
-
-  function analysisElement(id) {
-    return document.getElementById(id);
-  }
-
-  function updateAnalysisButton() {
-    var state = analysisStates.get(window.__DM.activeSourceId);
-    var running = Boolean(state && state.running);
-    analysisElement('dmBtnAuto').classList.toggle('is-analyzing', running);
-    analysisElement('dmAutoLabel').textContent = running ? 'AI 分析中' : '自动关联分析';
-  }
-
-  function formatAnalysisElapsed(milliseconds) {
-    var seconds = Math.floor(milliseconds / 1000);
-    var minutes = Math.floor(seconds / 60);
-    return (minutes ? minutes + ' 分钟 ' : '') + (seconds % 60) + ' 秒';
-  }
-
-  function renderAnalysisElapsed(state) {
-    analysisElement('dmAnalysisElapsed').textContent = formatAnalysisElapsed(performance.now() - state.startedAt);
-  }
-
-  function beginRelationAnalysis(source) {
-    var state = { running: true, startedAt: performance.now(), step: 0, candidates: [], filters: {}, page: 1 };
-    analysisStates.set(source.id, state);
-    analysisElement('dmAnalysisFilters').reset();
-    analysisElement('dmAnalysisTableWrap').scrollTop = 0;
-    updateAnalysisButton();
-    renderAnalysis(source, state);
-
-    var elapsedTimer = setInterval(function () {
-      if (source.id === window.__DM.activeSourceId && !analysisDrawer.classList.contains('hidden')) {
-        renderAnalysisElapsed(state);
-      }
-    }, 1000);
-
-    function advance() {
-      state.step++;
-      if (state.step === analysisSteps.length) {
-        state.candidates = collectRelationCandidates(source);
-        state.elapsedMs = performance.now() - state.startedAt;
-        state.running = false;
-        clearInterval(elapsedTimer);
-      } else {
-        setTimeout(advance, 850);
-      }
-      if (source.id !== window.__DM.activeSourceId) return;
-      updateAnalysisButton();
-      if (!analysisDrawer.classList.contains('hidden')) renderAnalysis(source, state);
-    }
-    setTimeout(advance, 850);
-  }
-
-  function renderAnalysis(source, state) {
-    analysisElement('dmAnalysisTitle').textContent = state.running ? '自动关联分析' : '关联推荐';
-    analysisElement('dmAnalysisProcess').classList.toggle('hidden', !state.running);
-    analysisElement('dmAnalysisResults').classList.toggle('hidden', state.running);
-    analysisElement('dmAnalysisPagination').classList.toggle('hidden', state.running);
-    analysisElement('dmAnalysisSummary').classList.toggle('hidden', state.running);
-    analysisElement('dmAnalysisSource').textContent = source.name + ' · ' + source.tables.length + ' 张表';
-    if (!state.running) {
-      renderAnalysisResults(source, state);
-      return;
-    }
-
-    renderAnalysisElapsed(state);
-    var pct = analysisProgress[state.step] + '%';
-    analysisElement('dmAnalysisPct').textContent = pct;
-    analysisElement('dmAnalysisProgress').setAttribute('aria-valuenow', analysisProgress[state.step]);
-    analysisElement('dmAnalysisFill').style.width = pct;
-    analysisElement('dmAnalysisSteps').innerHTML = analysisSteps.map(function (label, index) {
-      var done = index < state.step;
-      var current = index === state.step;
-      var marker = done ? '✓' : index + 1;
-      var status = done ? '已完成' : current ? '进行中' : '待开始';
-      return '<li class="' + (done ? 'is-done' : current ? 'is-current' : '') + '"'
-        + (current ? ' aria-current="step"' : '') + '><span class="dm-analysis-step-marker" aria-hidden="true">'
-        + marker + '</span><span>' + label + '</span>'
-        + '<small class="dm-analysis-step-status">' + status + '</small></li>';
-    }).join('');
-  }
-
-  function analysisMatches(pattern, from, to) {
-    return !pattern || [from.name, from.alias, to.name, to.alias].some(function (value) {
-      return value && pattern.test(value);
-    });
-  }
-
-  function analysisRow(row, index, tablePattern, fieldPattern) {
-    var esc = window.__DM.escapeHTML;
-    var candidate = row.candidate;
-    var status = analysisStatus[row.status];
-    var current = row.current;
-    var diff = [];
-    if (row.status === 'modify') {
-      var reversed = current.from !== candidate.from;
-      if (reversed) diff.push('连接方向：' + current.from + ' → ' + current.to + ' 改为 ' + candidate.from + ' → ' + candidate.to);
-      if (current.join !== candidate.join) diff.push(current.join.toUpperCase() + ' JOIN → ' + candidate.join.toUpperCase() + ' JOIN');
-      if (mappingKey(current.mappings, reversed) !== mappingKey(candidate.mappings)) {
-        var currentMapping = (current.mappings || []).filter(function (mapping) {
-          return mapping.fromField || mapping.toField;
-        }).map(function (mapping) {
-          return (mapping.fromField || '未设置') + ' = ' + (mapping.toField || '未设置');
-        }).join('、');
-        diff.push('字段映射：' + (currentMapping || '未设置') + ' → ' + candidate.fromField.name + ' = ' + candidate.toField.name);
-      }
-    }
-
-    function label(item, pattern) {
-      return '<strong>' + keywordHighlight.html(item.name, pattern) + '</strong>'
-        + (item.alias ? '<span class="dm-analysis-meta">' + keywordHighlight.html(item.alias, pattern) + '</span>' : '');
-    }
-
-    var action = '—';
-    if (row.status !== 'existing') {
-      var modify = row.status === 'modify';
-      action = '<button type="button" class="sq-row-action" data-sq-icon="check" data-analysis-row="' + index + '">'
-        + (modify ? '应用修改' : '应用') + '</button>';
-    }
-    return '<tr><td>' + label(candidate.fromTable, tablePattern) + '<span class="dm-analysis-direction" aria-hidden="true">↓</span>'
-      + label(candidate.toTable, tablePattern) + '</td><td>' + label(candidate.fromField, fieldPattern)
-      + '<span class="dm-analysis-direction" aria-hidden="true">=</span>' + label(candidate.toField, fieldPattern)
-      + '</td><td><strong>' + esc(candidate.join.toUpperCase()) + ' JOIN</strong>'
-      + '<span class="dm-analysis-meta">' + esc(candidate.cardinality) + '</span></td>'
-      + '<td><span class="' + status.style + '">' + status.text + '</span></td>'
-      + '<td>' + esc(candidate.reason)
-      + (candidate.note ? '<span class="dm-analysis-meta">' + esc(candidate.note) + '</span>' : '')
-      + diff.map(function (line) { return '<span class="dm-analysis-diff">' + esc(line) + '</span>'; }).join('')
-      + '</td><td>' + action + '</td></tr>';
-  }
-
-  function renderAnalysisResults(source, state) {
-    var rows = state.candidates.map(function (candidate) { return compareRecommendation(source, candidate); });
-    var counts = { existing: 0, new: 0, modify: 0 };
-    rows.forEach(function (row) { counts[row.status]++; });
-    var actionable = counts.new + counts.modify;
-    analysisElement('dmApplyAll').disabled = !actionable;
-    analysisElement('dmApplyAllLabel').textContent = '全部应用' + (actionable ? '（' + actionable + '）' : '');
-    analysisElement('dmAnalysisSummary').textContent = ' · ' + rows.length + ' 条候选 · 已存在 ' + counts.existing
-      + ' · 新增 ' + counts.new + ' · 推荐修改 ' + counts.modify + ' · 用时 ' + formatAnalysisElapsed(state.elapsedMs);
-
-    var filters = state.filters;
-    var tablePattern = keywordHighlight.pattern(filters.table);
-    var fieldPattern = keywordHighlight.pattern(filters.field);
-    var visible = rows.filter(function (row) {
-      var candidate = row.candidate;
-      return analysisMatches(tablePattern, candidate.fromTable, candidate.toTable)
-        && analysisMatches(fieldPattern, candidate.fromField, candidate.toField)
-        && (!filters.status || filters.status === row.status);
-    });
-    var totalPages = Math.max(1, Math.ceil(visible.length / analysisPageSize));
-    state.page = Math.min(state.page, totalPages);
-    var offset = (state.page - 1) * analysisPageSize;
-    var message = rows.length ? '没有符合查询条件的推荐关系' : '当前数据源未发现可推荐的关联关系';
-    analysisElement('dmAnalysisRows').innerHTML = visible.slice(offset, offset + analysisPageSize).map(function (row) {
-      return analysisRow(row, state.candidates.indexOf(row.candidate), tablePattern, fieldPattern);
-    }).join('') || '<tr><td class="dm-analysis-empty" colspan="6">' + message + '</td></tr>';
-    analysisElement('dmAnalysisPageInfo').textContent = '共 ' + visible.length + ' 条'
-      + (totalPages > 1 ? ' · 第 ' + state.page + ' / ' + totalPages + ' 页' : '');
-    analysisElement('dmAnalysisPrev').disabled = state.page === 1;
-    analysisElement('dmAnalysisNext').disabled = state.page === totalPages;
-  }
-
-  function applyAnalysisRecommendations(source, state, candidates, bulk) {
-    var rows = candidates.map(function (candidate) { return compareRecommendation(source, candidate); });
-    var additions = rows.filter(function (row) { return row.status === 'new'; }).length;
-    var modifications = rows.filter(function (row) { return row.status === 'modify'; }).length;
-    if (!additions && !modifications) return;
-
-    function apply() {
-      if (window.__DM.activeSourceId !== source.id || analysisStates.get(source.id) !== state) return;
-      var added = 0;
-      var modified = 0;
-      candidates.forEach(function (candidate) {
-        var row = compareRecommendation(source, candidate);
-        if (row.status === 'existing') return;
-        writeRecommendedRelation(source, candidate, row.current);
-        if (row.status === 'new') added++;
-        else modified++;
-      });
-      renderTree();
-      renderHeader();
-      renderTopology();
-      renderAnalysisResults(source, state);
-      if (!analysisDrawer.contains(document.activeElement) || document.activeElement.disabled) {
-        analysisElement('dmAnalysisTitle').focus();
-      }
-      if (typeof showToast === 'function') showToast('应用完成：新增 ' + added + ' 条，修改 ' + modified + ' 条');
-    }
-
-    if (!modifications) {
-      apply();
-      return;
-    }
-    showDmConfirm({
-      title: bulk ? '确认全部应用' : '确认修改关联关系',
-      subtitle: bulk ? '应用本次分析的全部可用候选，包含筛选范围外的结果。' : '现有关联将更新为推荐配置。',
-      message: '本次将新增 <b>' + additions + '</b> 条、修改 <b>' + modifications + '</b> 条关联关系。',
-      okText: '确认应用',
-      danger: false,
-      onConfirm: apply
-    });
-  }
+  var analysisDrawer = document.getElementById('dmAnalysisDrawer');
 
   function keepAnalysisFocus(event, modal) {
     var controls = Array.from(modal.querySelectorAll('button:not(:disabled), input, select, [tabindex="0"]'))
@@ -2279,99 +2069,6 @@
       event.preventDefault();
       (event.shiftKey ? last : first).focus();
     }
-  }
-
-  window.__DM.autoAnalyze = function () {
-    var DM = window.__DM;
-    var found = DM.findSource(DM.activeSourceId);
-    if (!found) return;
-    var source = found.source;
-    var state = analysisStates.get(source.id);
-    var filters = state ? state.filters : {};
-    analysisElement('dmAnalysisTable').value = filters.table || '';
-    analysisElement('dmAnalysisField').value = filters.field || '';
-    analysisElement('dmAnalysisStatus').value = filters.status || '';
-    analysisElement('dmAnalysisMask').classList.remove('hidden');
-    analysisDrawer.classList.remove('hidden');
-    analysisElement('dmBtnAuto').setAttribute('aria-expanded', 'true');
-    if (state) renderAnalysis(source, state);
-    else beginRelationAnalysis(source);
-    analysisElement('dmAnalysisClose').focus();
-  };
-
-  function bindAnalysisDrawer() {
-    var mask = analysisElement('dmAnalysisMask');
-
-    function close() {
-      analysisDrawer.classList.add('hidden');
-      mask.classList.add('hidden');
-      var trigger = analysisElement('dmBtnAuto');
-      trigger.setAttribute('aria-expanded', 'false');
-      trigger.focus();
-    }
-
-    function withCurrentAnalysis(callback) {
-      var DM = window.__DM;
-      var state = analysisStates.get(DM.activeSourceId);
-      if (!state || state.running) return;
-      callback(DM.findSource(DM.activeSourceId).source, state);
-    }
-
-    function query(event) {
-      event.preventDefault();
-      withCurrentAnalysis(function (source, state) {
-        state.filters = {
-          table: analysisElement('dmAnalysisTable').value.trim(),
-          field: analysisElement('dmAnalysisField').value.trim(),
-          status: analysisElement('dmAnalysisStatus').value
-        };
-        state.page = 1;
-        analysisElement('dmAnalysisTableWrap').scrollTop = 0;
-        renderAnalysisResults(source, state);
-      });
-    }
-
-    mask.addEventListener('click', close);
-    analysisElement('dmAnalysisClose').addEventListener('click', close);
-    analysisElement('dmAnalysisFilters').addEventListener('submit', query);
-    analysisElement('dmAnalysisStatus').addEventListener('change', query);
-    analysisElement('dmAnalyzeAgain').addEventListener('click', function () {
-      withCurrentAnalysis(function (source) {
-        beginRelationAnalysis(source);
-        analysisElement('dmAnalysisClose').focus();
-      });
-    });
-    analysisElement('dmApplyAll').addEventListener('click', function () {
-      withCurrentAnalysis(function (source, state) {
-        applyAnalysisRecommendations(source, state, state.candidates, true);
-      });
-    });
-    analysisElement('dmAnalysisRows').addEventListener('click', function (event) {
-      var button = event.target.closest('[data-analysis-row]');
-      if (!button) return;
-      withCurrentAnalysis(function (source, state) {
-        applyAnalysisRecommendations(source, state, [state.candidates[Number(button.dataset.analysisRow)]], false);
-      });
-    });
-    ['dmAnalysisPrev', 'dmAnalysisNext'].forEach(function (id, index) {
-      analysisElement(id).addEventListener('click', function () {
-        withCurrentAnalysis(function (source, state) {
-          state.page += index === 0 ? -1 : 1;
-          analysisElement('dmAnalysisTableWrap').scrollTop = 0;
-          renderAnalysisResults(source, state);
-          if (analysisElement(id).disabled) analysisElement(index === 0 ? 'dmAnalysisNext' : 'dmAnalysisPrev').focus();
-        });
-      });
-    });
-    document.addEventListener('keydown', function (event) {
-      if (analysisDrawer.classList.contains('hidden') || !analysisElement('dmConfirmModal').classList.contains('hidden')) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        close();
-      } else if (event.key === 'Tab') {
-        keepAnalysisFocus(event, analysisDrawer);
-      }
-    });
   }
 
   // ===================================================================
@@ -2648,34 +2345,11 @@
       })[0];
       if (preferred) return preferred.ref;
 
-      var any = dims.filter(function (item) {
-        return dimMatches(item, keywordGroups[g]);
-      })[0];
-      if (any) return any.ref;
     }
     return '';
   }
 
-  function getDefaultFactBizType(fld) {
-    var raw = (fld.name + ' ' + (fld.alias || '') + ' ' + (fld.type || '')).toLowerCase();
-    var text = fld.name + ' ' + (fld.alias || '');
-    if (/date|time|日期|时间/.test(raw)) return /create|update|pay_time|applied|start|end|创建|更新|支付|生效|开始|结束/.test(raw) ? 'time' : 'stat_time';
-    if (fld.fk || /customer|product|channel|region|city|industry|segment|tag|客户|产品|渠道|区域|城市|行业|分群|标签/.test(raw)) return 'dimension';
-    if (/amount|price|qty|quantity|count|num|rate|sales|duration|金额|单价|数量|销量|销售|耗时|比率/.test(raw)) return 'measure';
-    if (fld.pk || /(^|_)id$|code$|编号|编码/.test(text.toLowerCase())) return 'dimension';
-    return 'dimension';
-  }
-
-  function getDefaultDimBizType(fld) {
-    var raw = (fld.name + ' ' + (fld.alias || '')).toLowerCase();
-    if (/parent|pid|父/.test(raw)) return 'parent_code';
-    if (/name|title|名称|名字/.test(raw)) return 'dim_name';
-    if (/(^|_)id$|code$|编码|编号/.test(raw)) return 'dim_code';
-    return 'dim_attr';
-  }
-
   function getDefaultBusinessExtra(table, fld, bizType) {
-    var raw = (fld.name + ' ' + (fld.alias || '')).toLowerCase();
     if (table.type === 'fact') {
       if (bizType === 'dimension') {
         return getDefaultDimensionRef(fld);
@@ -2689,23 +2363,21 @@
     return '';
   }
 
-  function ensureFieldBusinessMeta(table) {
-    if (!table || !table.fields) return;
-    var factKeys = FACT_FIELD_BIZ_OPTIONS.map(function (o) { return o.key; });
-    var dimKeys = DIM_FIELD_BIZ_OPTIONS.map(function (o) { return o.key; });
-    table.fields.forEach(function (fld) {
-      if (table.type === 'fact') {
-        if (factKeys.indexOf(fld.bizType) < 0) fld.bizType = getDefaultFactBizType(fld);
-        if (fld.bizType === 'dimension') {
-          if (!findDimensionByRef(fld.bizExtra)) fld.bizExtra = getDefaultBusinessExtra(table, fld, fld.bizType);
-        } else if (fld.bizExtra == null) {
-          fld.bizExtra = getDefaultBusinessExtra(table, fld, fld.bizType);
-        }
-      } else if (table.type === 'dim') {
-        if (dimKeys.indexOf(fld.bizType) < 0) fld.bizType = getDefaultDimBizType(fld);
-        fld.bizExtra = '';
-      } else {
-        fld.bizExtra = '';
+  // 查看表结构不写入默认值。类型切换前检查已有维度引用，切换时只保留兼容配置。
+  function dimensionInUse(source, table) {
+    var ref = makeDimensionRef(source.id, table.name);
+    return DM_DATA.some(domain => domain.sources.some(src => src.tables.some(t =>
+      t.fields.some(field => field.bizType === 'dimension' && field.bizExtra === ref))));
+  }
+
+  function changeTableType(table, type) {
+    if (table.type === type) return;
+    table.type = type;
+    var options = type === 'fact' ? FACT_FIELD_BIZ_OPTIONS : type === 'dim' ? DIM_FIELD_BIZ_OPTIONS : [];
+    table.fields.forEach(field => {
+      if (!options.some(option => option.key === field.bizType)) {
+        delete field.bizType;
+        delete field.bizExtra;
       }
     });
   }
@@ -2718,19 +2390,20 @@
     return null;
   }
 
-  function buildDimensionPicker(value, fieldName) {
+  function buildDimensionPicker(value, fieldName, candidates, localKey) {
     var DM = window.__DM;
-    var selected = findDimensionByRef(value);
+    var selected = candidates ? candidates.find(item => item.ref === value) : findDimensionByRef(value);
     var treeHtml = DM.DATA.map(function (domain) {
       var sourceHtml = domain.sources.map(function (source) {
         var tableHtml = (source.tables || []).filter(function (table) {
-          return table.type === 'dim';
+          return candidates ? candidates.some(item => item.table === table) : table.type === 'dim';
         }).map(function (table) {
           var ref = makeDimensionRef(source.id, table.name);
           var active = ref === value ? ' active' : '';
           var label = table.alias || table.name;
           return ''
             + '<button type="button" class="dmd-biz-tree-table' + active + '" data-role="biz-picker-option" data-field-name="' + DM.escapeHTML(fieldName) + '" data-kind="dimension" data-value="' + DM.escapeHTML(ref) + '" data-label="' + DM.escapeHTML(label) + '">'
+            +   (candidates ? window.SQModelIcons.table : '')
             +   '<span class="dmd-biz-tree-name">' + DM.escapeHTML(label) + '</span>'
             +   '<span class="dmd-biz-tree-code">' + DM.escapeHTML(table.name) + '</span>'
             + '</button>';
@@ -2757,11 +2430,14 @@
     return ''
       + '<div class="dmd-biz-picker-wrap" data-role="biz-picker" data-field-name="' + DM.escapeHTML(fieldName) + '" data-kind="dimension">'
       +   '<button type="button" class="dmd-biz-picker" data-role="biz-picker-trigger">'
-      +     '<span>' + DM.escapeHTML(selected ? (selected.table.alias || selected.table.name) : '请选择维度') + '</span>'
+      +     (candidates && selected ? window.SQModelIcons.table : '')
+      +     '<span>' + DM.escapeHTML(selected ? (selected.table.alias || selected.table.name) : localKey ? '本表标识' : '请选择维度') + '</span>'
       +     '<i></i>'
       +   '</button>'
       +   '<div class="dmd-biz-menu dmd-biz-tree-menu hidden">'
-      +     '<div class="dmd-biz-menu-title">来源数据模型</div>'
+      +     '<input class="dma-dim-search" type="search" placeholder="搜索维度表名称或别名" aria-label="搜索维度表" />'
+      +     '<div class="dmd-biz-menu-empty hidden" data-empty>没有匹配的维度表</div>'
+      +     (localKey ? '<button type="button" class="dmd-biz-tree-table dma-local-dim" data-role="biz-picker-option" data-field-name="' + DM.escapeHTML(fieldName) + '" data-label="本表标识" data-value="">本表标识</button>' : '')
       +     treeHtml
       +   '</div>'
       + '</div>';
@@ -2774,7 +2450,7 @@
       return '<span class="dmd-biz-muted">无需配置</span>';
     }
     if (fld.bizType === 'dimension') {
-      return buildDimensionPicker(fld.bizExtra, fieldName);
+      return buildDimensionPicker(fld.bizExtra, fieldName, null, fld.pk);
     }
     if (fld.bizType === 'stat_time' || fld.bizType === 'time') {
       var selected = fld.bizExtra || getDefaultBusinessExtra(table, fld, fld.bizType);
@@ -2788,22 +2464,30 @@
 
   function buildBusinessCell(table, fld) {
     var DM = window.__DM;
-    ensureFieldBusinessMeta(table);
+    var unset = '<option value="" disabled' + (!fld.bizType ? ' selected' : '') + '>未配置</option>';
     if (table.type === 'fact') {
       return ''
         + '<div class="dmd-biz-cell">'
-        +   '<select class="dmd-biz-select" data-role="field-biz-type" data-field-name="' + DM.escapeHTML(fld.name) + '">' + buildOptions(FACT_FIELD_BIZ_OPTIONS, fld.bizType) + '</select>'
+        +   '<select class="dmd-biz-select" data-role="field-biz-type" data-field-name="' + DM.escapeHTML(fld.name) + '">' + unset + buildOptions(FACT_FIELD_BIZ_OPTIONS, fld.bizType) + '</select>'
         +   '<span class="dmd-biz-extra" data-role="field-biz-extra-wrap">' + buildFactBusinessExtra(table, fld) + '</span>'
         + '</div>';
     }
     if (table.type === 'dim') {
       return ''
         + '<div class="dmd-biz-cell dmd-biz-cell-compact">'
-        +   '<select class="dmd-biz-select" data-role="field-biz-type" data-field-name="' + DM.escapeHTML(fld.name) + '">' + buildOptions(DIM_FIELD_BIZ_OPTIONS, fld.bizType) + '</select>'
+        +   '<select class="dmd-biz-select" data-role="field-biz-type" data-field-name="' + DM.escapeHTML(fld.name) + '">' + unset + buildOptions(DIM_FIELD_BIZ_OPTIONS, fld.bizType) + '</select>'
         + '</div>';
     }
     return '<span class="dmd-biz-disabled">--</span>';
   }
+
+  var TABLE_OPTIONS = ['fact', 'dim', 'bridge', 'other'].map(getTableTypeMeta);
+  window.__DM.modelTools = {
+    TABLE_OPTIONS, FACT_FIELD_BIZ_OPTIONS, DIM_FIELD_BIZ_OPTIONS, TIME_FORMATS, getTableTypeMeta,
+    optionLabel, buildOptions, buildDimensionPicker, getDimensionLabel, makeDimensionRef,
+    collectRelationCandidates, compareRecommendation, writeRecommendedRelation, mappingKey,
+    changeTableType, dimensionInUse, keepAnalysisFocus
+  };
 
   // ---- 表属性渲染 ----
   function renderTableDrawer(table) {
@@ -2816,23 +2500,15 @@
 
     titleEl.textContent = (table.alias ? table.alias + ' · ' : '') + table.name;
     subEl.textContent = '所属数据源：' + (found ? found.source.name : '-') + ' · ' + (table.comment || '');
-    ensureFieldBusinessMeta(table);
-
-    var TYPE_OPTIONS = [
-      { key: 'fact', label: '事实表' },
-      { key: 'dim', label: '维度表' },
-      { key: 'bridge', label: '桥接表' },
-      { key: 'other', label: '其它表' }
-    ];
-    var curType = table.type || 'fact';
-    table.type = curType;
+    var curType = table.type;
+    var TYPE_OPTIONS = (curType ? [] : [{ key: '', label: '未配置' }]).concat(TABLE_OPTIONS);
     var typeOptionsHtml = TYPE_OPTIONS.map(function (o) {
       return '<option value="' + o.key + '"' + (o.key === curType ? ' selected' : '') + '>' + o.label + '</option>';
     }).join('');
 
     var attrsHtml = ''
       + '<div class="dmd-section">'
-      +   '<h4>基本信息</h4>'
+      +   '<div class="dma-table-title"><h4>基本信息</h4><button type="button" class="ghost-btn" data-sq-icon="spark" data-model-table="' + DM.escapeHTML(table.name) + '">AI 推荐配置</button></div>'
       +   '<div class="dmd-meta-grid">'
       +     '<span class="lbl">表名</span><span class="val">' + DM.escapeHTML(table.name) + '</span>'
       +     '<span class="lbl">别名</span><span class="val">' + DM.escapeHTML(table.alias || '-') + '</span>'
@@ -2884,7 +2560,7 @@
       return '<tr>' + row.map(function (cell) {
         return '<td>' + DM.escapeHTML(cell == null ? '' : String(cell)) + '</td>';
       }).join('') + '</tr>';
-    }).join('') || '<tr><td colspan="' + table.fields.length + '" style="text-align:center;color:#9ca3af;padding:24px 0;">暂无样例数据</td></tr>';
+    }).join('') || '<tr><td colspan="' + table.fields.length + '" style="text-align:center;color:#9ca3af;padding:24px 0;">暂无预览数据</td></tr>';
 
     var previewHtml = ''
       + '<div class="dmd-tab-pane hidden" data-pane="preview">'
@@ -2897,6 +2573,7 @@
       + '</div>';
 
     bodyEl.innerHTML = attrsHtml + tabsHtml + schemaHtml + previewHtml;
+    DM.modelAssistant.updateButton();
   }
 
   // ---- 连线属性渲染：JOIN 类型 + 字段映射 ----
@@ -3225,14 +2902,21 @@
 
         var sel = e.target.closest && e.target.closest('select[data-role="table-type"]');
         if (!sel) return;
-        table.type = sel.value;
-        ensureFieldBusinessMeta(table);
-        renderTree();
-        renderTableDrawer(table);
-        if (typeof showToast === 'function') {
-          var labelMap = { fact: '事实表', dim: '维度表', bridge: '桥接表', other: '其它表' };
-          showToast('表类型已更新为 ' + (labelMap[sel.value] || sel.value));
+        var type = sel.value;
+        sel.value = table.type;
+        if (dimensionInUse(found.source, table)) return showToast('该维度表仍被字段引用，请先调整对应的维度配置');
+        var count = table.fields.filter(field => field.bizType).length;
+        function change() {
+          changeTableType(table, type);
+          renderTree();
+          renderTableDrawer(table);
+          showToast('表类型已更新为 ' + getTableTypeMeta(type).label);
         }
+        if (count) showDmConfirm({
+          title: '确认修改表类型', danger: false, okText: '确认修改',
+          message: '切换类型将清除 ' + count + ' 项不兼容的字段业务属性，请重新配置。', onConfirm: change
+        });
+        else change();
         return;
       });
 
@@ -3308,7 +2992,7 @@
   };
 
   // ===================================================================
-  // 顶部工具栏：搜索 / 自动关联分析 / 自动布局 / 新增关系
+  // 顶部工具栏：搜索 / AI 智能建模 / 自动布局 / 新增关系
   // ===================================================================
   document.addEventListener('input', function (e) {
     if (e.target && e.target.id === 'dmTableSearch') {
@@ -3362,7 +3046,7 @@
     if (DM.bindMinimap) DM.bindMinimap();
     if (DM.bindPan) DM.bindPan();
     if (DM.bindImportModal) DM.bindImportModal();
-    bindAnalysisDrawer();
+    DM.modelAssistant.bind();
   });
 
   document.addEventListener('click', function (e) {

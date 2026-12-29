@@ -6,7 +6,9 @@
   <title>数据模型管理 - 智能问数管理后台</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/admin.css" />
-  <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/data-model.css?v=20261229-icons" />
+  <link rel="stylesheet" href="../../assets/css/analysis-document.css" />
+  <link rel="stylesheet" href="../../assets/css/model-assistant.css?v=20261229-icons" />
   <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
   <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
@@ -63,7 +65,7 @@
               </div>
               <div class="dm-detail-actions">
                 <input id="dmTableSearch" class="dm-table-search" placeholder="搜索表名 / 别名" />
-                <button data-sq-icon="spark" class="primary-btn" type="button" id="dmBtnAuto" aria-haspopup="dialog" aria-controls="dmAnalysisDrawer" aria-expanded="false"><span id="dmAutoLabel">自动关联分析</span></button>
+                <button data-sq-icon="spark" class="primary-btn" type="button" id="dmBtnAuto" aria-haspopup="dialog" aria-controls="dmAnalysisDrawer" aria-expanded="false"><span id="dmAutoLabel">AI 智能建模</span></button>
                 <button data-sq-icon="layout" class="ghost-btn" type="button" id="dmBtnReset" title="自动布局">自动布局</button>
                 <button data-sq-icon="add" class="ghost-btn" type="button" id="dmBtnAddRel">新增关系</button>
                 <button data-sq-icon="upload" class="ghost-btn" type="button" id="dmBtnImport" title="从 Excel 导入关联关系">导入</button>
@@ -142,75 +144,96 @@
     </main>
   </div>
 
-  <!-- 自动关联分析右侧抽屉 -->
+  <!-- AI 智能建模 -->
   <div class="dm-drawer-mask dm-analysis-mask hidden" id="dmAnalysisMask"></div>
   <aside class="dm-drawer dm-analysis-drawer hidden" id="dmAnalysisDrawer" data-sq-drawer="wide" role="dialog" aria-modal="true" aria-labelledby="dmAnalysisTitle">
     <header class="dm-drawer-head">
       <div>
-        <h3 id="dmAnalysisTitle" tabindex="-1">自动关联分析</h3>
+        <h3 id="dmAnalysisTitle" tabindex="-1">AI 智能建模</h3>
         <p><span id="dmAnalysisSource"></span><span id="dmAnalysisSummary" class="hidden" role="status"></span></p>
       </div>
+      <button data-sq-icon="fileScan" class="ghost-btn hidden" type="button" id="dmAnalyzeAgain">重新分析</button>
       <button data-sq-icon="close" data-sq-tip class="close" type="button" id="dmAnalysisClose" aria-label="关闭"></button>
     </header>
     <div class="dm-drawer-body dm-analysis-body">
-      <section class="dm-analysis-process" id="dmAnalysisProcess" aria-labelledby="dmAnalysisProcessTitle">
-        <div class="dm-analysis-timing">
-          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span>用时 <span id="dmAnalysisElapsed">0 秒</span></span>
+      <form class="sq-analysis-scope" id="dmScope">
+        <div class="sq-analysis-section" id="dmRangeSection">
+          <div class="sq-analysis-label">分析范围</div>
+          <div class="dma-range">
+            <label><input type="radio" name="range" value="all" checked />全部数据表</label>
+            <label><input type="radio" name="range" value="some" />指定数据表</label>
+            <span class="sq-analysis-hint" id="dmScopeCount"></span>
+          </div>
+          <div id="dmTableOptions" class="hidden"></div>
         </div>
+        <div class="sq-analysis-section">
+          <div class="sq-analysis-label">分析内容</div>
+          <div class="dma-kinds">
+            <label><input type="checkbox" name="kind" value="type" checked /><span data-model-icon="table">表类型识别</span><small>根据业务用途和主外键结构识别事实表、维度表、桥接表及其它表。</small></label>
+            <label><input type="checkbox" name="kind" value="relation" checked /><span data-sq-icon="link">关联关系分析</span><small>匹配同一数据源内的关联字段，检查连接方式与重复统计风险。</small></label>
+            <label><input type="checkbox" name="kind" value="field" checked /><span data-model-icon="field">业务属性识别</span><small>识别字段用途，推荐对应维度表和时间格式。</small></label>
+          </div>
+        </div>
+        <div class="sq-analysis-section field">
+          <label class="sq-analysis-label" for="dmBusinessNote">业务说明 <span>选填</span></label>
+          <textarea id="dmBusinessNote" rows="4" maxlength="1000" placeholder="可补充表用途和统计口径，如销售订单以订单日期作为统计时间，销售金额作为度量。"></textarea>
+        </div>
+        <p id="dmScopeError" role="alert"></p>
+      </form>
+      <section class="dm-analysis-process hidden" id="dmAnalysisProcess" aria-labelledby="dmAnalysisProcessTitle">
         <div class="dm-analysis-intro">
-          <h4 id="dmAnalysisProcessTitle">AI 正在分析关联关系</h4>
-          <p>根据表结构和字段特征，生成关联推荐。</p>
+          <h4 id="dmAnalysisProcessTitle">AI 正在分析数据模型</h4>
+          <p id="dmProcessNote"></p>
         </div>
         <div class="dm-analysis-progress-head">
           <span>分析进度</span>
+          <span class="dm-analysis-timing">
+            <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span>用时 <span id="dmAnalysisElapsed">0 秒</span></span>
+          </span>
           <strong id="dmAnalysisPct">0%</strong>
         </div>
-        <div class="dm-analyze-bar" id="dmAnalysisProgress" role="progressbar" aria-label="关联分析进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="dm-analyze-bar" id="dmAnalysisProgress" role="progressbar" aria-label="建模分析进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div class="dm-analyze-bar-fill" id="dmAnalysisFill"></div>
         </div>
         <ol class="dm-analysis-steps" id="dmAnalysisSteps"></ol>
         <p class="dm-analysis-note">关闭抽屉后分析会继续，点击「AI 分析中」可查看进度。</p>
       </section>
       <section class="dm-analysis-results hidden" id="dmAnalysisResults" aria-labelledby="dmAnalysisTitle">
+        <div class="dmd-tabs" id="dmModelTabs" aria-label="推荐分类"></div>
         <form class="toolbar dm-analysis-filters" id="dmAnalysisFilters">
           <label>表名<input id="dmAnalysisTable" type="text" placeholder="表名或别名" /></label>
-          <label>字段名<input id="dmAnalysisField" type="text" placeholder="字段名或别名" /></label>
-          <label>关系状态
+          <label id="dmFieldFilter">字段名<input id="dmAnalysisField" type="text" placeholder="字段名或别名" /></label>
+          <label>状态
             <select id="dmAnalysisStatus">
               <option value="">全部</option>
-              <option value="existing">已存在</option>
-              <option value="new">新增</option>
+              <option value="new">待配置</option>
               <option value="modify">推荐修改</option>
+              <option value="review">待确认</option>
+              <option value="existing">已一致</option>
+              <option value="applied">已应用</option>
             </select>
           </label>
           <button data-sq-icon="search" class="ghost-btn" type="submit">查询</button>
-          <div class="dm-analysis-actions">
-            <button data-sq-icon="fileScan" class="ghost-btn" type="button" id="dmAnalyzeAgain">重新分析</button>
-            <button data-sq-icon="check" class="primary-btn" type="button" id="dmApplyAll"><span id="dmApplyAllLabel">全部应用</span></button>
-          </div>
         </form>
-        <div class="dm-analysis-table-wrap" id="dmAnalysisTableWrap" tabindex="0" role="region" aria-label="关联推荐列表">
-          <table class="data-table dm-analysis-table">
-            <thead>
-              <tr>
-                <th scope="col">源表 → 目标表</th>
-                <th scope="col">字段映射</th>
-                <th scope="col">关联类型</th>
-                <th scope="col">关系状态</th>
-                <th scope="col">推荐说明</th>
-                <th scope="col">操作</th>
-              </tr>
-            </thead>
-            <tbody id="dmAnalysisRows"></tbody>
-          </table>
-        </div>
+        <div class="dm-analysis-table-wrap" id="dmAnalysisTableWrap" tabindex="0" role="region" aria-label="建模推荐列表"></div>
+        <nav class="dm-analysis-pagination dma-pages" aria-label="建模推荐分页">
+          <span id="dmAnalysisPageInfo" role="status"></span>
+          <button data-sq-icon="prev" class="ghost-btn" type="button" id="dmAnalysisPrev">上一页</button>
+          <span id="dmPageNumber"></span>
+          <button data-sq-icon="next" class="ghost-btn" type="button" id="dmAnalysisNext">下一页</button>
+        </nav>
       </section>
+      <section id="dmModelPreview" class="hidden"></section>
     </div>
-    <footer class="dm-analysis-pagination hidden" id="dmAnalysisPagination">
-      <span id="dmAnalysisPageInfo" role="status"></span>
-      <button data-sq-icon="prev" class="ghost-btn" type="button" id="dmAnalysisPrev">上一页</button>
-      <button data-sq-icon="next" class="ghost-btn" type="button" id="dmAnalysisNext">下一页</button>
+    <footer class="dma-footer hidden" id="dmAnalysisPagination">
+      <span id="dmSelectedInfo" role="status"></span>
+      <button data-sq-icon="check" class="ghost-btn" type="button" id="dmApplyAll">全部应用</button>
+      <button data-sq-icon="check" class="primary-btn" type="button" id="dmApplySelected">应用所选</button>
+    </footer>
+    <footer class="dma-footer" id="dmScopeActions">
+      <button data-sq-icon="close" type="button" class="ghost-btn" id="dmScopeCancel">取消</button>
+      <button data-sq-icon="spark" type="submit" form="dmScope" class="primary-btn">开始分析</button>
     </footer>
   </aside>
 
@@ -225,7 +248,7 @@
       <button data-sq-icon="close" data-sq-tip type="button" class="close" data-act="cancel" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
-      <p id="dmConfirmMessage" style="margin:0;font-size:14px;color:#374151;line-height:1.7;">确定执行此操作吗？</p>
+      <div id="dmConfirmMessage" style="margin:0;font-size:14px;color:#374151;line-height:1.7;">确定执行此操作吗？</div>
     </div>
     <div class="modal-foot">
       <button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button>
@@ -318,6 +341,9 @@
 
   <script src="../../assets/js/drawers.js?v=20261224"></script>
   <script src="../../assets/js/common.js?v=20261224-drawers"></script>
-  <script src="../../assets/js/data-model.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/model-icons.js?v=20261229"></script>
+  <script src="../../assets/js/data-model.js?v=20261229-icons"></script>
+  <script src="../../assets/js/model-plan.js?v=20261229"></script>
+  <script src="../../assets/js/model-assistant.js?v=20261229-icons"></script>
 </body>
 </html>
