@@ -158,6 +158,14 @@
     return audited(write(item), copy ? "另存" : restore ? "版本恢复" : method === "version" ? "保存新版本" : "保存");
   }
 
+  function createReport(name, category, fileType, snapshot) {
+    const id = "r-query-" + uid();
+    const time = now();
+    return audited(write({ key: "report:" + id, id, name, category: category.name, categoryId: category.id,
+      kind: "report", fileType, generatedAt: snapshot.generatedAt, type: snapshot.type, expanded: true,
+      versions: [{ version: 1, revision: uid(), time, source: "智能问数", summary: "保存问数生成文件", snapshot }] }), "新增");
+  }
+
   function createBoard(id, name, category, snapshot, source, summary) {
     const time = now();
     if (snapshot.boardEngine === "component") {
@@ -203,5 +211,5 @@
     if (item) audited(item, "删除");
   }
 
-  global.AssetVersions = { register, read, current, list, historyReceipt, save, createBoard, saveComponent, restore, rename, remove };
+  global.AssetVersions = { register, read, current, list, historyReceipt, save, createReport, createBoard, saveComponent, restore, rename, remove };
 })(window);

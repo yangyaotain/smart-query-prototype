@@ -4168,53 +4168,39 @@ function resultTurn(button) {
   return questionTurns.get(button?.closest(".chat-message") || currentChatMessage);
 }
 
-function previewGeneratedFile(button) {
-  const hotline = resultTurn(button)?.hotline;
-  if (hotline) {
-    const { file, matrix } = HotlineQuery.describe(hotline);
-    if (!file) return showToast("当前结果不可预览，请核对数据和权限");
-    return QueryAttachments.preview({ name: file.name, type: "file", meta: file.meta,
-      generated: true, rows: matrix, note: file.summary }, button);
-  }
-  const file = getGeneratedFileForAction(button);
-  const preview = { name: file.name, type: "file", meta: file.meta + " · 内容摘要", generated: true };
-  if (file.previewRows) {
-    preview.note = file.summary;
-    preview.rows = file.previewRows;
-  } else if (file.previewText) {
-    preview.text = file.previewText;
-  } else if (file.type === "excel") {
-    preview.note = "2026 年 5 月 · 华东区销售明细 · 区域汇总";
-    preview.rows = [["城市", "销售额（万元）", "订单量（单）"], ["上海", "694", "3,780"],
-      ["杭州", "588", "3,165"], ["南京", "532", "2,845"], ["苏州", "460", "2,537"],
-      ["其他城市", "846", "4,553"], ["合计", "3,120", "16,880"]];
-  } else if (file.type === "ppt") {
-    preview.text = ["2026 年 6 月经营汇报", "一、华东区月度经营回顾",
-      "二、核心指标\n销售额 3,248 万元，环比增长 4.1%。成交 17,260 单，客单价 1,882 元。",
-      "三、区域表现\n上海、杭州、南京销售额合计 1,928 万元，占华东区的 59.4%。",
-      "四、下月计划\n跟进重点客户续约进度，按城市复核订单转化和库存周转情况。"].join("\n\n");
-  } else {
-    const profile = buildSkillReportProfile({ key: "monthly", prompt: HISTORY_SCENARIOS.template.question });
-    preview.text = [profile.title, "一、经营摘要", profile.tasks.summary, "二、核心指标", profile.tasks.overview,
-      "三、销售结构", profile.contributions.map(([label, rows]) => label + "　" + rows.map(r => r.join(" ")).join("、")).join("\n"),
-      "四、风险提示", ...profile.tasks.risks, "五、下月计划", ...profile.tasks.plans].join("\n\n");
-  }
-  QueryAttachments.preview(preview, button);
+let pendingReportFile = null;
+
+function fileSource(button) {
+  const turn = resultTurn(button);
+  const hotline = turn?.hotline;
+  const file = hotline ? HotlineQuery.describe(hotline).file : getGeneratedFileForAction(button);
+  return file ? { file, hotline, turn } : null;
 }
 
-function downloadGeneratedFile(button) {
-  const turn = resultTurn(button);
-  if (turn?.hotline) return HotlineQuery.download(turn.hotline, button, turn);
-  showToast(`“${getGeneratedFileForAction(button).name}”下载已开始`);
+function previewGeneratedFile(button) {
+  const source = fileSource(button);
+  if (!source) return showToast("当前结果不可预览，请核对数据和权限");
+  const { file, hotline } = source;
+  const resolve = () => {
+    const output = QueryFiles.describe(file, hotline);
+    return output?.name === file.name ? output : null;
+  };
+  QueryAttachments.openFilePage(file, resolve, () => downloadGeneratedFile(button, source));
+}
+
+function downloadGeneratedFile(button, source = fileSource(button)) {
+  if (!source) return showToast("当前结果不可下载，请核对数据和权限");
+  const { file, hotline, turn } = source;
+  if (hotline) return HotlineQuery.download(hotline, button, turn);
+  return QueryFiles.download(file, turn);
 }
 
 function saveGeneratedFileToReport(button) {
-  const hotline = resultTurn(button)?.hotline;
-  const profile = hotline ? HotlineQuery.describe(hotline).file : getGeneratedFileForAction(button);
-  if (!profile) return showToast("当前结果不可保存，请核对数据和权限");
+  const source = fileSource(button);
+  if (!source) return showToast("当前结果不可保存，请核对数据和权限");
   openSave("report");
-  const reportNameInput = document.getElementById("reportNewName");
-  if (reportNameInput) reportNameInput.value = profile.name.replace(/\.[^.]+$/, "");
+  pendingReportFile = source;
+  document.getElementById("reportNewName").value = source.file.name.replace(/\.[^.]+$/, "");
 }
 
 function exportTableData(button) {
@@ -6755,6 +6741,7 @@ function openSave(type, options = {}) {
 }
 
 function closeModal() {
+  pendingReportFile = null;
   modalMask.classList.add("hidden");
   saveModal.classList.add("hidden");
   feedbackModal.classList.add("hidden");
@@ -6832,6 +6819,15 @@ function saveSuccess() {
     if (!category) {
       showToast("请选择所属分类");
       return;
+    }
+    if (pendingReportFile) {
+      try {
+        QueryFiles.save(pendingReportFile, name, REPORT_SAVE_CATEGORIES.find(item => item.name === category));
+        syncAssetReferences();
+      } catch (error) {
+        showToast(error.message || "报告保存失败，请重试");
+        return;
+      }
     }
   }
   const successMessage = currentSaveType === "report"

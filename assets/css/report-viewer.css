@@ -1,0 +1,1388 @@
+.report-page-body .report-content-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.report-page-body article.report-page {
+  width: min(860px, 100%);
+  max-width: none;
+  margin: 0 auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform-origin: top center;
+}
+
+.report-page-body article.report-page .report-doc-page {
+  position: relative;
+  width: 100%;
+  min-height: 1180px;
+  padding: 64px 72px 78px;
+  background: #fff;
+  border: 1px solid #c6cbd2;
+  border-radius: 0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.16);
+  box-sizing: border-box;
+}
+
+.report-page-body article.report-page .report-page-number {
+  position: absolute;
+  left: 72px;
+  right: 72px;
+  bottom: 24px;
+  padding-top: 8px;
+  color: #94a3b8;
+  border-top: 1px solid #edf1f7;
+  font-size: 12px;
+  text-align: center;
+  user-select: none;
+}
+
+.report-page-body article.report-page h1 {
+  margin: 0 0 6px;
+  color: #17375e;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.report-page-body article.report-page h2 {
+  margin: 28px 0 10px;
+  color: #17375e;
+  font-size: 18px;
+  font-weight: 700;
+  padding-left: 10px;
+  border-left: 4px solid var(--primary);
+}
+
+.report-page-body article.report-page p {
+  margin: 8px 0;
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.report-page-body article.report-page .report-meta {
+  color: #6b7280;
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+
+.report-page-body article.report-page h3 {
+  margin: 18px 0 8px;
+  color: #1e3a5f;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.report-page-body article.report-page ul,
+.report-page-body article.report-page ol {
+  margin: 8px 0 8px 22px;
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.report-page-body article.report-page ul li,
+.report-page-body article.report-page ol li {
+  margin: 3px 0;
+}
+
+.report-page-body article.report-page blockquote {
+  margin: 12px 0;
+  padding: 10px 16px;
+  color: #475569;
+  background: var(--primary-panel-bg);
+  border-left: 3px solid var(--primary);
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1.85;
+}
+
+.report-page-body article.report-page blockquote strong {
+  color: var(--primary);
+}
+
+/* KPI 卡片行（用于报告概览） */
+.report-page-body article.report-page .kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.report-page-body article.report-page .kpi-row.cols-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.report-page-body article.report-page .kpi-card {
+  padding: 12px 14px;
+  background: linear-gradient(180deg, var(--primary-panel-bg), #fff);
+  border: 1px solid var(--primary-border-soft);
+  border-radius: 12px;
+}
+
+.report-page-body article.report-page .kpi-card .lbl {
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.report-page-body article.report-page .kpi-card .val {
+  margin-top: 4px;
+  color: #17375e;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.report-page-body article.report-page .kpi-card .delta {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.report-page-body article.report-page .kpi-card .delta.up {
+  color: #16a34a;
+}
+
+.report-page-body article.report-page .kpi-card .delta.down {
+  color: #dc2626;
+}
+
+.report-page-body article.report-page .kpi-card .delta.warn {
+  color: #d97706;
+}
+
+/* 数据表格 */
+.report-page-body article.report-page table.data-table {
+  width: 100%;
+  margin: 12px 0;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.report-page-body article.report-page table.data-table th,
+.report-page-body article.report-page table.data-table td {
+  padding: 9px 12px;
+  text-align: left;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.report-page-body article.report-page table.data-table th {
+  color: #475569;
+  background: var(--primary-panel-bg);
+  font-weight: 600;
+}
+
+.report-page-body article.report-page table.data-table td.num {
+  text-align: right;
+  color: #17375e;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-page-body article.report-page table.data-table tr:hover td {
+  background: #f9fbfd;
+}
+
+/* 标签行 */
+.report-page-body article.report-page .tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+
+.report-page-body article.report-page .tag-row .tag {
+  padding: 4px 10px;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 图表占位（带 ECharts 容器） */
+.report-page-body article.report-page .asset-preview {
+  margin: 14px 0;
+  height: 320px;
+  padding: 14px 16px 18px;
+  background: linear-gradient(180deg, #fbfdff, #fff);
+  border: 1px solid #e6eefb;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #475569;
+  font-size: 12.5px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.report-page-body article.report-page .asset-preview .ap-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.report-page-body article.report-page .asset-preview .ap-head .ap-tag {
+  padding: 2px 8px;
+  color: #fff;
+  background: var(--primary);
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.report-page-body article.report-page .asset-preview .ap-body,
+.report-page-body article.report-page .asset-preview .chart-canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.report-page-body .report-layout {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr);
+  gap: 0;
+  background: #d8dadd;
+}
+
+.report-page-body .report-doc-stage {
+  min-width: 0;
+  overflow: auto;
+  padding: 24px 34px 78px;
+  background: #d8dadd;
+}
+
+.report-page-body .context-card.section-nav {
+  align-self: stretch;
+  position: relative;
+  top: auto;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 14px 12px;
+  overflow: auto;
+  background: #eceff3;
+  border: 0;
+  border-right: 1px solid #c9cdd3;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.report-page-body .context-card.section-nav h4 {
+  margin: 0 0 10px;
+  color: #17375e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.report-page-body .context-card.section-nav .section-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  color: #475569;
+  font-size: 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.report-page-body .context-card.section-nav .section-link:hover {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.report-page-body .context-card.section-nav .section-link.active {
+  color: var(--primary);
+  background: var(--primary-soft);
+  font-weight: 600;
+}
+
+/* 报告内容与缩放工具栏 */
+.report-page-body .module-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.report-zoom-toolbar {
+  position: absolute;
+  right: 22px;
+  bottom: 14px;
+  z-index: 14;
+  min-width: 196px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #d9e4f0;
+  border-radius: 8px;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14);
+}
+
+.report-zoom-toolbar button {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #526579;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.report-zoom-toolbar button:not(.report-zoom-value) {
+  width: 24px;
+  padding: 0;
+}
+
+.report-zoom-toolbar button:hover:not(:disabled) {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: rgba(var(--primary-rgb), 0.24);
+}
+
+.report-zoom-toolbar button:disabled {
+  color: #b8c2ce;
+  cursor: not-allowed;
+}
+
+.report-zoom-toolbar svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.report-zoom-toolbar input[type="range"] {
+  width: 82px;
+  height: 4px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.report-zoom-value {
+  min-width: 60px;
+  padding: 0 6px;
+  color: #26384d !important;
+  background: #f7f9fc !important;
+  border-color: #e2e8f0 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Excel 预览信息栏 */
+.report-page-body .file-preview-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  min-height: 58px;
+  margin: -24px -34px 22px;
+  padding: 9px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: #334155;
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom: 1px solid #d7dde5;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(8px);
+}
+
+.report-page-body .file-preview-toolbar.hidden {
+  display: none;
+}
+
+.report-page-body .file-preview-identity {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.report-page-body .file-preview-type {
+  padding: 3px 7px;
+  color: #15803d;
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.report-page-body .file-preview-icon {
+  width: 28px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: #17864b;
+  border-radius: 5px 5px 7px 5px;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: inset -5px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+.report-page-body .file-preview-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.report-page-body .file-preview-copy strong {
+  max-width: 520px;
+  overflow: hidden;
+  color: #1e293b;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-page-body .file-preview-copy small,
+.report-page-body .file-preview-status {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.report-page-body .report-doc-stage.is-pdf-preview {
+  background: #555b63;
+}
+
+.report-page-body .report-layout.is-excel-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.report-page-body .report-layout.is-excel-layout .section-nav {
+  display: none;
+}
+
+.report-page-body .report-layout.is-pdf-layout .section-nav {
+  padding: 14px 12px 24px;
+  background: #3d434b;
+  border-right-color: #272c32;
+}
+
+.report-page-body .report-layout.is-pdf-layout .section-nav h4 {
+  color: #f8fafc;
+}
+
+.report-page-body .pdf-thumbnail {
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  color: #d7dde5;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.report-page-body .pdf-thumbnail:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.report-page-body .pdf-thumbnail.active {
+  color: #fff;
+  background: rgba(var(--primary-rgb), 0.24);
+  border-color: rgba(147, 197, 253, 0.72);
+}
+
+.report-page-body .pdf-thumb-sheet {
+  position: relative;
+  height: 92px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #fff;
+  border: 1px solid #c8cdd3;
+  box-shadow: 0 2px 7px rgba(15, 23, 42, 0.28);
+}
+
+.report-page-body .pdf-thumb-sheet::before {
+  content: "";
+  width: 58%;
+  height: 5px;
+  background: #275fa8;
+  border-radius: 1px;
+}
+
+.report-page-body .pdf-thumb-sheet i {
+  display: block;
+  height: 3px;
+  background: #d8dee6;
+  border-radius: 1px;
+}
+
+.report-page-body .pdf-thumb-sheet i:nth-child(2) { width: 84%; }
+.report-page-body .pdf-thumb-sheet i:nth-child(3) { width: 68%; }
+.report-page-body .pdf-thumb-sheet i:nth-child(4) {
+  width: 100%;
+  height: 22px;
+  margin-top: 3px;
+  background: linear-gradient(90deg, #dbeafe 0 22%, #bfdbfe 22% 48%, #93c5fd 48% 72%, #60a5fa 72%);
+}
+
+.report-page-body .pdf-thumb-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.report-page-body .pdf-thumb-copy strong {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.report-page-body .pdf-thumb-copy small {
+  color: #aeb7c2;
+  font-size: 11px;
+}
+
+.report-page-body article.report-page.preview-pdf {
+  width: min(840px, 100%);
+  gap: 22px;
+}
+
+.report-page-body article.report-page.preview-pdf .pdf-viewer-page {
+  position: relative;
+  width: 100%;
+  min-height: 1120px;
+  padding: 66px 70px 76px;
+  overflow: hidden;
+  color: #26364a;
+  background: #fff;
+  border: 1px solid #b6bbc2;
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.3);
+  box-sizing: border-box;
+}
+
+.report-page-body .pdf-page-head {
+  margin-bottom: 32px;
+  padding-bottom: 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 2px solid #245b99;
+}
+
+.report-page-body .pdf-page-head strong {
+  color: #163b68;
+  font-size: 21px;
+}
+
+.report-page-body .pdf-page-head span {
+  color: #7b8796;
+  font-size: 11px;
+}
+
+.report-page-body .pdf-cover-page {
+  padding-top: 118px !important;
+  background: linear-gradient(145deg, #f8fbff 0%, #fff 54%, #edf5ff 100%) !important;
+}
+
+.report-page-body .pdf-cover-brand {
+  display: inline-flex;
+  padding: 6px 12px;
+  color: #245b99;
+  background: #e8f1fb;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.report-page-body article.report-page.preview-pdf .pdf-cover-page h1 {
+  margin: 48px 0 18px;
+  color: #153b68;
+  font-size: 38px;
+  line-height: 1.35;
+  letter-spacing: 1px;
+}
+
+.report-page-body .pdf-cover-subtitle {
+  max-width: 580px;
+  color: #65758a;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.report-page-body .pdf-cover-rule {
+  width: 100%;
+  height: 6px;
+  margin: 52px 0 30px;
+  background: linear-gradient(90deg, #245b99 0 32%, #74a7dc 32% 52%, #dbeafe 52%);
+  border-radius: 999px;
+}
+
+.report-page-body .pdf-cover-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  color: #526176;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.report-page-body .pdf-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0 32px;
+}
+
+.report-page-body .pdf-kpi {
+  padding: 17px 14px;
+  background: #f5f9fd;
+  border: 1px solid #dce8f4;
+  border-radius: 8px;
+}
+
+.report-page-body .pdf-kpi span,
+.report-page-body .pdf-kpi small {
+  display: block;
+  color: #728096;
+  font-size: 11px;
+}
+
+.report-page-body .pdf-kpi strong {
+  display: block;
+  margin: 7px 0 5px;
+  color: #173f70;
+  font-size: 24px;
+}
+
+.report-page-body .pdf-kpi small {
+  color: #168449;
+}
+
+.report-page-body .pdf-static-chart {
+  margin: 22px 0;
+  padding: 20px;
+  background: #fafcff;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+}
+
+.report-page-body .pdf-static-chart h3 {
+  margin: 0 0 20px !important;
+  color: #334155 !important;
+  font-size: 14px !important;
+}
+
+.report-page-body .pdf-bar-row {
+  margin: 12px 0;
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) 55px;
+  align-items: center;
+  gap: 10px;
+  color: #526176;
+  font-size: 12px;
+}
+
+.report-page-body .pdf-bar-track {
+  height: 14px;
+  overflow: hidden;
+  background: #e9eef4;
+  border-radius: 3px;
+}
+
+.report-page-body .pdf-bar-track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #4f86c6, #7cb4e8);
+}
+
+.report-page-body .pdf-funnel {
+  margin: 26px auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-page-body .pdf-funnel-row {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: #3478bd;
+  clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.report-page-body .pdf-funnel-row:nth-child(2) { background: #4d8dcc; }
+.report-page-body .pdf-funnel-row:nth-child(3) { background: #68a2d8; }
+.report-page-body .pdf-funnel-row:nth-child(4) { background: #84b8e4; }
+
+.report-page-body .pdf-content-table {
+  width: 100%;
+  margin: 18px 0 26px;
+  border-collapse: collapse;
+  color: #405168;
+  font-size: 12px;
+}
+
+.report-page-body .pdf-content-table th,
+.report-page-body .pdf-content-table td {
+  padding: 11px 12px;
+  border: 1px solid #dce4ed;
+  text-align: left;
+}
+
+.report-page-body .pdf-content-table th {
+  color: #214d7d;
+  background: #edf4fb;
+  font-weight: 700;
+}
+
+.report-page-body .pdf-insight-list {
+  display: grid;
+  gap: 13px;
+  margin: 20px 0;
+}
+
+.report-page-body .pdf-insight-item {
+  padding: 15px 17px;
+  color: #475569;
+  background: #f8fafc;
+  border-left: 4px solid #4f86c6;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.report-page-body .pdf-page-foot {
+  position: absolute;
+  left: 70px;
+  right: 70px;
+  bottom: 28px;
+  padding-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  color: #9aa5b3;
+  border-top: 1px solid #e3e8ee;
+  font-size: 10px;
+}
+
+.report-page-body .report-layout.is-ppt-layout .pdf-thumb-sheet {
+  height: auto;
+  aspect-ratio: 16 / 9;
+  padding: 6px;
+  gap: 3px;
+}
+
+.report-page-body article.report-page.preview-ppt {
+  width: min(920px, 100%);
+  container-type: inline-size;
+}
+
+.report-page-body article.report-page.preview-ppt .pdf-viewer-page {
+  display: flex;
+  flex-direction: column;
+  min-height: min-content;
+  aspect-ratio: 16 / 9;
+  padding: clamp(20px, 2.5vw, 40px) clamp(24px, 3vw, 48px) 16px;
+  border-top: 5px solid #245b99;
+}
+
+.report-page-body .preview-ppt .pdf-page-head {
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+}
+
+.report-page-body .preview-ppt .pdf-page-head span {
+  color: #64748b;
+  letter-spacing: 0.08em;
+}
+
+.report-page-body .preview-ppt .pdf-page-foot {
+  position: static;
+  margin-top: auto;
+  gap: 12px;
+}
+
+.report-page-body .preview-ppt .pdf-kpi-grid {
+  margin: 0 0 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.report-page-body .preview-ppt .pdf-kpi {
+  padding: 8px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-page-body .preview-ppt .pdf-kpi strong {
+  font-size: 20px;
+}
+
+.report-page-body .preview-ppt .ppt-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.report-page-body .preview-ppt .ppt-panel {
+  min-width: 0;
+  padding: 12px 14px;
+  background: #f8fbff;
+  border: 1px solid #dce8f4;
+  border-radius: 8px;
+}
+
+.report-page-body .preview-ppt .ppt-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin-bottom: 8px;
+}
+
+.report-page-body article.report-page.preview-ppt .ppt-panel-head h3 {
+  margin: 0;
+}
+
+.report-page-body .preview-ppt .ppt-caption {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.report-page-body .preview-ppt .ppt-sales-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 156px;
+  color: #64748b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-page-body .preview-ppt .ppt-metric {
+  display: block;
+  color: #173f70;
+  font-size: 26px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-page-body .preview-ppt .ppt-track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  background: #e4edf7;
+  border-radius: 999px;
+}
+
+.report-page-body .preview-ppt .ppt-track i {
+  display: block;
+  height: 100%;
+  background: #4f86c6;
+  border-radius: inherit;
+}
+
+.report-page-body .preview-ppt .ppt-target .ppt-track {
+  margin: 12px 0 8px;
+  background: #ffedd5;
+}
+
+.report-page-body .preview-ppt .ppt-warning {
+  color: #92400e;
+  font-weight: 700;
+}
+
+.report-page-body .preview-ppt .pdf-kpi .ppt-warning {
+  color: #92400e;
+}
+
+.report-page-body .preview-ppt .ppt-channel-chart {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.report-page-body .preview-ppt .ppt-donut {
+  display: grid;
+  flex: none;
+  width: 92px;
+  aspect-ratio: 1;
+  place-items: center;
+  color: #173f70;
+  background: conic-gradient(#2864a9 0 40.6%, #dbe8f5 40.6% 100%);
+  border-radius: 50%;
+}
+
+.report-page-body .preview-ppt .ppt-donut b {
+  display: grid;
+  width: 70%;
+  aspect-ratio: 1;
+  place-items: center;
+  background: #f8fbff;
+  border-radius: 50%;
+  font-size: 15px;
+}
+
+.report-page-body .preview-ppt .ppt-channel-legend {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.report-page-body .preview-ppt .ppt-channel-legend span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  background: #2864a9;
+  border-radius: 2px;
+}
+
+.report-page-body .preview-ppt .ppt-channel-legend span + span::before {
+  background: #dbe8f5;
+}
+
+.report-page-body .preview-ppt .ppt-risk-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 37px;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  font-size: 12px;
+}
+
+.report-page-body .preview-ppt .ppt-risk-row .ppt-warning + .ppt-track i {
+  background: #c67b2a;
+}
+
+.report-page-body .preview-ppt .ppt-note {
+  display: block;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #dce8f4;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.report-page-body .preview-ppt .ppt-plan-goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  color: #1e3a5f;
+  background: #edf5ff;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.report-page-body .preview-ppt .ppt-plan-goal b {
+  color: #173f70;
+  font-size: 20px;
+}
+
+.report-page-body .preview-ppt .ppt-timeline {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px 4px;
+  table-layout: fixed;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.report-page-body .preview-ppt .ppt-timeline .ppt-timeline-edge {
+  width: 22%;
+}
+
+.report-page-body .preview-ppt .ppt-timeline th,
+.report-page-body .preview-ppt .ppt-timeline td {
+  padding: 6px 4px;
+  border-radius: 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.report-page-body .preview-ppt .ppt-timeline thead th,
+.report-page-body .preview-ppt .ppt-timeline tbody th {
+  color: #334155;
+  background: #f1f5f9;
+}
+
+.report-page-body .preview-ppt .ppt-timeline td {
+  color: #1e4f86;
+  background: #e8f1fb;
+}
+
+.report-page-body .preview-ppt .ppt-timeline td:last-child {
+  color: #173f70;
+  background: #f4f8fd;
+  font-weight: 700;
+}
+
+.report-page-body article.report-page.preview-ppt .ppt-cover {
+  color: #e0ebf8;
+  background: linear-gradient(135deg, #102742 0%, #174371 70%, #245b99 100%);
+  border-top-color: #72a9de;
+}
+
+.report-page-body .preview-ppt .ppt-cover-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 24px;
+  margin-top: auto;
+}
+
+.report-page-body article.report-page.preview-ppt .ppt-cover h1 {
+  margin: 14px 0 6px;
+  color: #fff;
+  font-size: clamp(24px, 2.7vw, 36px);
+  line-height: 1.25;
+}
+
+.report-page-body .preview-ppt .ppt-cover-chart {
+  padding: 12px 14px;
+  color: #e0ebf8;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.report-page-body .preview-ppt .ppt-cover-chart .ppt-metric {
+  margin: 4px 0;
+  color: #fff;
+}
+
+.report-page-body .preview-ppt .ppt-cover .pdf-page-foot {
+  color: #c9dbef;
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.report-page-body article.report-page.preview-ppt .ppt-takeaway {
+  margin: 10px 0;
+  padding: 6px 10px;
+  color: #163b68;
+  background: #eff6ff;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.report-page-body article.report-page.preview-ppt .ppt-cover .ppt-takeaway {
+  color: #e0ebf8;
+  background: transparent;
+  padding: 0;
+}
+
+@container (max-width: 560px) {
+  .report-page-body .preview-ppt .ppt-split,
+  .report-page-body .preview-ppt .ppt-cover-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-page-body .preview-ppt .pdf-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Excel 预览使用表格工作区，不套用 A4 报告纸张样式 */
+.report-page-body .report-doc-stage.is-excel-preview {
+  padding: 24px 26px 78px;
+  background: #f1f4f7;
+}
+
+.report-page-body .report-doc-stage.is-excel-preview .file-preview-toolbar {
+  margin: -24px -26px 18px;
+}
+
+.report-page-body article.report-page.preview-excel {
+  width: 100%;
+  min-width: 840px;
+  display: block;
+}
+
+.report-page-body .excel-preview-shell {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #ccd5df;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.report-page-body .excel-preview-formula {
+  height: 34px;
+  display: grid;
+  grid-template-columns: 72px 38px minmax(0, 1fr);
+  align-items: center;
+  background: #fbfcfd;
+  border-bottom: 1px solid #d8dee7;
+  color: #475569;
+  font-size: 12px;
+}
+
+.report-page-body .excel-name-box,
+.report-page-body .excel-fx,
+.report-page-body .excel-formula-box {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-right: 1px solid #d8dee7;
+}
+
+.report-page-body .excel-fx {
+  justify-content: center;
+  padding: 0;
+  color: #64748b;
+  font-weight: 700;
+  font-style: italic;
+}
+
+.report-page-body .excel-formula-box {
+  border-right: 0;
+}
+
+.report-page-body .excel-grid-wrap {
+  max-height: calc(100vh - 320px);
+  min-height: 430px;
+  overflow: auto;
+}
+
+.report-page-body table.excel-preview-grid {
+  width: 100%;
+  min-width: 920px;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #334155;
+  font-size: 12px;
+  table-layout: fixed;
+}
+
+.report-page-body table.excel-preview-grid th,
+.report-page-body table.excel-preview-grid td {
+  height: 30px;
+  padding: 5px 9px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-right: 1px solid #e2e7ed;
+  border-bottom: 1px solid #e2e7ed;
+  background: #fff;
+  text-align: left;
+}
+
+.report-page-body table.excel-preview-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 28px;
+  padding: 3px 8px;
+  color: #64748b;
+  background: #f2f4f7;
+  text-align: center;
+  font-weight: 500;
+}
+
+.report-page-body table.excel-preview-grid .excel-corner,
+.report-page-body table.excel-preview-grid .excel-row-number {
+  width: 44px;
+  color: #64748b;
+  background: #f2f4f7;
+  text-align: center;
+  font-weight: 500;
+}
+
+.report-page-body table.excel-preview-grid .excel-header-cell {
+  color: #0f5132;
+  background: #e9f5ee;
+  font-weight: 700;
+}
+
+.report-page-body table.excel-preview-grid tbody tr:nth-child(even) td:not(.excel-row-number) {
+  background: #fbfcfd;
+}
+
+.report-page-body table.excel-preview-grid tbody tr:hover td:not(.excel-row-number) {
+  background: #f0f8f3;
+}
+
+.report-page-body table.excel-preview-grid.no-gridlines th,
+.report-page-body table.excel-preview-grid.no-gridlines td {
+  border-color: transparent;
+}
+
+.report-page-body .excel-preview-charts {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  background: #f7f9f8;
+  border-top: 1px solid #d8dee7;
+}
+
+.report-page-body .excel-preview-chart {
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #d9e2dc;
+  border-radius: 8px;
+}
+
+.report-page-body .excel-preview-chart > strong {
+  color: #334155;
+  font-size: 12px;
+}
+
+.report-page-body .excel-preview-chart > div {
+  height: 142px;
+  margin-top: 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  border-left: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.report-page-body .excel-preview-chart i {
+  width: 30px;
+  min-height: 12px;
+  position: relative;
+  display: block;
+  background: linear-gradient(180deg, #47a96f, #168449);
+  border-radius: 4px 4px 0 0;
+}
+
+.report-page-body .excel-preview-chart i span {
+  position: absolute;
+  left: 50%;
+  bottom: -20px;
+  max-width: 54px;
+  overflow: hidden;
+  color: #64748b;
+  font-size: 9px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.report-page-body .excel-native-preview-shell {
+  position: relative;
+  height: max(500px, calc(100vh - 326px));
+  min-height: 500px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #ccd5df;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.report-page-body #excelNativePreview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.report-page-body .excel-native-preview-state {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  background: #f8fafc;
+  font-size: 12px;
+}
+
+.report-page-body .excel-native-preview-state.hidden {
+  display: none;
+}
+.report-viewer {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.report-viewer.hidden { display: none; }
+.attachment-file-root .attachment-preview-title { flex: 1; min-width: 0; }
+.attachment-file-root .attachment-preview-head { flex-wrap: nowrap; }
+.attachment-file-root .attachment-preview-title h3 { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.attachment-file-root .attachment-preview-actions { flex: none; }
+.attachment-file-root .file-preview-toolbar { display: none; }
+.report-page-body .workbook-tabs:not(:empty) {
+  display: flex;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  overflow-x: auto;
+  background: #f8fafc;
+  border: 1px solid #ccd5df;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+}
+.workbook-tabs button {
+  background: transparent;
+  color: #475569;
+  font-size: 13px;
+  white-space: nowrap;
+  padding: 8px 18px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.workbook-tabs button:hover { background: #edf3f7; }
+.workbook-tabs button[aria-selected="true"] { background: white; color: #16774b; border-bottom-color: currentColor; font-weight: 600; }
+.report-page-body .report-viewer .excel-preview-shell,
+.report-page-body .report-viewer .excel-native-preview-shell { border-radius: 6px 6px 0 0; }
+.report-page-body .attachment-file-root .excel-grid-wrap,
+.report-page-body .attachment-file-root .excel-native-preview-shell { height: calc(100dvh - 200px); min-height: 240px; max-height: none; }
+.report-page-body .report-viewer .excel-preview-grid td { user-select: text; }
+.report-page-body .report-viewer .excel-preview-grid td:focus { outline: 2px solid #217346; outline-offset: -2px; }
+.report-page-body .report-viewer .report-page .source-page { width: 100%; display: block; background: white; }
+.report-page-body .report-viewer .report-page .pdf-viewer-page.source-page { min-height: 0; height: auto; padding: 0; }
+.report-viewer .source-page img, .report-viewer .source-page canvas { width: 100%; display: block; }
+.report-viewer .slide-image { max-width: 100%; max-height: 310px; object-fit: contain; }
+.report-viewer .file-lines { line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }

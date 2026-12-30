@@ -221,14 +221,16 @@ window.HotlineQuery = (() => {
     return "Excel 工作簿 · " + (blob.size / 1024).toFixed(1) + " KB";
   }
 
-  async function download(data, trigger, turnData) {
-    const rights = access();
+  async function download(data, trigger, turnData, limit) {
+    const current = access();
+    const rights = limit ? { ...current, plain: current.plain && limit.plain,
+      fields: current.fields.filter(field => limit.fields.includes(field)) } : current;
     const { matrix, filename, sheetName, mode } = describe(data, rights);
     if (!filename) return showToast("当前结果不可导出，请核对数据和权限");
     trigger.disabled = true;
     try {
       const blob = await workbook(matrix, sheetName);
-      if (JSON.stringify(access()) !== JSON.stringify(rights)) return showToast("权限已变化，请重新查询");
+      if (JSON.stringify(access()) !== JSON.stringify(current)) return showToast("权限已变化，请重新查询");
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
       link.download = filename;

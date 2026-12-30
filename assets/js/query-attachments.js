@@ -114,6 +114,7 @@ window.QueryAttachments = (() => {
   });
 
   function preview(file, button, images = []) {
+    if (file.type !== "image") return openFilePage(file);
     activeFiles = file.type === "image" ? images : [file];
     activeIndex = Math.max(0, activeFiles.indexOf(file));
     returnFocus = button;
@@ -124,8 +125,13 @@ window.QueryAttachments = (() => {
     overlay.querySelector('[data-preview-action="close"]').focus();
   }
 
+  function requestFile(type) {
+    const token = new URLSearchParams(location.search).get("transfer");
+    window.opener.postMessage({ type, token }, location.origin === "null" ? "*" : location.origin);
+  }
+
   function close() {
-    if (isFilePage) { window.close(); return; }
+    if (isFilePage) return;
     if (overlay.classList.contains("hidden")) return;
     renderToken += 1;
     overlay.classList.add("hidden");
@@ -135,25 +141,27 @@ window.QueryAttachments = (() => {
     if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
   }
 
-  function openFilePage(file) {
+  function openFilePage(file, resolve, download) {
     // 在点击调用栈内同步开页，上传的 File 等新页就绪后再结构化传递。
     const token = `${Date.now()}-${++sequence}`;
-    const query = file.file ? `transfer=${encodeURIComponent(token)}` : `file=${encodeURIComponent(file.id)}`;
+    const query = file.file || resolve ? `transfer=${encodeURIComponent(token)}` : `file=${encodeURIComponent(file.id)}`;
     const page = overlay.dataset.filePreview || "query-attachment-preview.html";
     const tab = window.open(`${page}?${query}`, "_blank");
-    if (tab && file.file) {
+    if (tab && (file.file || resolve)) {
       for (const [key, entry] of previewTabs) if (entry.tab.closed) previewTabs.delete(key);
-      previewTabs.set(token, { tab, file });
+      previewTabs.set(token, { tab, file, resolve, download });
     }
     if (!tab && typeof showToast === "function") showToast("未能打开预览页，请允许本站打开新标签页后重试");
   }
 
   window.addEventListener("message", (event) => {
     const data = event.data;
-    if (!data || data.type !== "query-attachment-ready") return;
+    if (!data || !["query-attachment-ready", "query-file-download"].includes(data.type)) return;
     const entry = previewTabs.get(data.token);
     if (!entry || event.source !== entry.tab || event.origin !== window.location.origin) return;
-    entry.tab.postMessage({ type: "query-attachment-file", token: data.token, file: entry.file }, event.origin === "null" ? "*" : event.origin);
+    const current = entry.resolve ? entry.resolve() : entry.file;
+    if (data.type === "query-file-download" && current && entry.download) return entry.download();
+    entry.tab.postMessage({ type: "query-attachment-file", token: data.token, file: current }, event.origin === "null" ? "*" : event.origin);
   });
 
   function fallback(file, message) {
@@ -194,44 +202,6 @@ window.QueryAttachments = (() => {
     return scripts.get(path);
   }
 
-  async function readWorkbook(file) {
-    await loadScript("../../assets/vendor/docx-preview/jszip.min.js");
-    const zip = await JSZip.loadAsync(file.file);
-    const xml = async (path) => {
-      const item = zip.file(path);
-      if (!item) throw new Error("工作簿内容不完整");
-      const doc = new DOMParser().parseFromString(await item.async("string"), "application/xml");
-      if (doc.querySelector("parsererror")) throw new Error("工作簿内容无法读取");
-      return doc;
-    };
-    const workbook = await xml("xl/workbook.xml");
-    const sheet = workbook.getElementsByTagName("sheet")[0];
-    if (!sheet) throw new Error("工作簿没有工作表");
-    const rels = await xml("xl/_rels/workbook.xml.rels");
-    const rel = Array.from(rels.getElementsByTagName("Relationship")).find((item) => item.getAttribute("Id") === sheet.getAttribute("r:id"));
-    if (!rel) throw new Error("工作表无法定位");
-    const target = rel.getAttribute("Target");
-    const sheetPath = new URL(target, "https://workbook.local/xl/workbook.xml").pathname.slice(1);
-    const strings = zip.file("xl/sharedStrings.xml") ? Array.from((await xml("xl/sharedStrings.xml")).getElementsByTagName("si"), (item) => item.textContent) : [];
-    const doc = await xml(sheetPath);
-    const sourceRows = Array.from(doc.getElementsByTagName("row"));
-    const rows = sourceRows.slice(0, 201).map((row) => {
-      const values = [];
-      Array.from(row.getElementsByTagName("c")).forEach((cell) => {
-        const letters = (cell.getAttribute("r") || "A").replace(/\d/g, "");
-        const column = Array.from(letters).reduce((total, char) => total * 26 + char.charCodeAt(0) - 64, 0) - 1;
-        if (column < 0 || column > 99) return;
-        while (values.length <= column) values.push("");
-        const value = cell.getElementsByTagName("v")[0]?.textContent || "";
-        values[column] = cell.getAttribute("t") === "s" ? strings[Number(value)] || "" : cell.getAttribute("t") === "inlineStr" ? cell.getElementsByTagName("is")[0]?.textContent || "" : value;
-      });
-      return values;
-    });
-    const width = Math.max(0, ...rows.map((row) => row.length));
-    rows.forEach((row) => { while (row.length < width) row.push(""); });
-    return { rows, note: `${sheet.getAttribute("name")} · 只读预览 · 首张工作表，最多显示 200 行数据、100 列；数值按文件存储值展示` };
-  }
-
   async function renderPreview() {
     const file = activeFiles[activeIndex];
     if (!file) return;
@@ -243,8 +213,7 @@ window.QueryAttachments = (() => {
     document.getElementById("attachmentPreviewName").textContent = file.name;
     document.getElementById("attachmentPreviewMeta").textContent = `${file.meta || typeLabel(file)} · 只读预览`;
     const download = overlay.querySelector('[data-preview-action="download"]');
-    download.classList.toggle("hidden", Boolean(file.generated));
-    download.disabled = !file.url;
+    download.disabled = !file.url && !file.generated;
     tools?.classList.toggle("hidden", file.type !== "image");
     if (file.type === "image") {
       overlay.querySelector('[data-preview-action="previous"]').disabled = activeIndex === 0;
@@ -266,37 +235,21 @@ window.QueryAttachments = (() => {
     }
     content.innerHTML = '<div class="attachment-fallback"><p role="status">正在加载文件内容…</p></div>';
     try {
-      if (file.pages || file.slides) {
-        const pages = file.pages || file.slides;
-        content.innerHTML = `<div class="attachment-document-pages${file.slides ? " is-slides" : ""}">${pages.map((src, index) => `<figure><img src="${escape(src)}" alt="${escape(file.name)} 第 ${index + 1} 页" loading="lazy"/><figcaption>第 ${index + 1} / ${pages.length} 页</figcaption></figure>`).join("")}</div>`;
+      const ext = extension(file);
+      if (isFilePage && (file.generated || ["docx", "xlsx", "pptx", "pdf"].includes(ext))) {
+        await QueryDocument.show(file, loadScript);
         return;
       }
       if (typeof file.text === "string") {
         const pre = document.createElement("pre"); pre.className = "attachment-text"; pre.textContent = file.text; content.replaceChildren(pre); return;
       }
       if (file.rows) { renderTable(file.rows, file.note || "只读预览"); return; }
-      const ext = extension(file);
-      if (ext === "pdf" && file.url) {
-        content.innerHTML = `<iframe class="attachment-pdf-frame" title="${escape(file.name)}" src="${escape(file.url)}#view=FitH"></iframe>`;
-      } else if (["txt", "csv"].includes(ext) && file.file) {
+      if (["txt", "csv"].includes(ext) && file.file) {
         if (file.size > 10 * 1024 * 1024) { fallback(file, "文件较大，暂不提供在线文本预览。"); return; }
         const text = await file.file.text();
         if (token !== renderToken) return;
         if (ext === "csv") renderTable(parseCsv(text), "CSV · 只读预览 · 最多显示 200 行数据");
         else { const pre = document.createElement("pre"); pre.className = "attachment-text"; pre.textContent = text; content.replaceChildren(pre); }
-      } else if (ext === "xlsx" && file.file) {
-        if (file.size > 20 * 1024 * 1024) { fallback(file, "文件较大，暂不提供在线表格预览。"); return; }
-        const table = await readWorkbook(file);
-        if (token === renderToken) renderTable(table.rows, table.note);
-      } else if (ext === "docx" && file.file) {
-        if (file.size > 20 * 1024 * 1024) { fallback(file, "文件较大，暂不提供在线文档预览。"); return; }
-        await loadScript("../../assets/vendor/docx-preview/jszip.min.js");
-        await loadScript("../../assets/vendor/docx-preview/docx-preview.min.js");
-        if (token !== renderToken) return;
-        const stage = document.createElement("div");
-        stage.className = "attachment-word-content";
-        await docx.renderAsync(file.file, stage, undefined, { breakPages: true, ignoreWidth: true, renderAltChunks: false });
-        if (token === renderToken) content.replaceChildren(stage);
       } else fallback(file, "当前格式暂不支持在线预览。");
     } catch (error) {
       if (token === renderToken) fallback(file, "文件内容暂时无法预览，文件可能使用了暂不支持的格式或编码。");
@@ -314,13 +267,18 @@ window.QueryAttachments = (() => {
   }
 
   overlay.addEventListener("click", (event) => {
-    if (event.target === overlay) { close(); return; }
+    if (event.target === overlay && !isFilePage) { close(); return; }
     const button = event.target.closest("[data-preview-action]");
     if (!button || button.disabled) return;
     const action = button.dataset.previewAction;
     if (action === "close") close();
     else if (action === "download") {
       const file = activeFiles[activeIndex];
+      if (file?.generated) {
+        if (!window.opener || window.opener.closed) return showToast("原问数页面已关闭，请重新打开文件");
+        requestFile("query-file-download");
+        return;
+      }
       if (!file?.url) return;
       const anchor = document.createElement("a"); anchor.href = file.url; anchor.download = file.name; document.body.appendChild(anchor); anchor.click(); anchor.remove();
     } else if (action === "previous" || action === "next") { activeIndex += action === "previous" ? -1 : 1; renderPreview(); }
@@ -334,6 +292,7 @@ window.QueryAttachments = (() => {
       }
       return;
     }
+    if (isFilePage) return;
     if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); close(); }
     else if (event.key === "Tab" && !isFilePage) {
       const focusable = Array.from(overlay.querySelectorAll("button:not(:disabled), iframe")).filter((element) => element.getClientRects().length);
@@ -377,31 +336,39 @@ window.QueryAttachments = (() => {
     const params = new URLSearchParams(window.location.search);
     const transfer = params.get("transfer");
     const showFile = (file) => {
-      activeFiles = [register(file)]; activeIndex = 0;
+      activeFiles = [file]; activeIndex = 0;
+      const mark = document.getElementById("previewMark");
+      mark.className = "query-file-type is-" + extension(file);
+      mark.textContent = ({word:"W", excel:"X", ppt:"P", pdf:"PDF"})[String(file.format || typeLabel(file)).toLowerCase()] || typeLabel(file);
       document.title = `${file.name} - 文件预览`;
       renderPreview();
     };
     const missing = () => {
       document.getElementById("attachmentPreviewName").textContent = "文件暂时无法打开";
+      document.getElementById("reportViewer").classList.add("hidden");
+      content.classList.remove("hidden");
       overlay.querySelector('[data-preview-action="download"]').disabled = true;
       content.innerHTML = '<div class="attachment-fallback"><h4>未找到可预览的文件</h4><p>请返回智能问数，重新点击附件卡片打开。</p></div>';
     };
     if (transfer && window.opener) {
       const timeout = setTimeout(missing, 8000);
       window.addEventListener("message", (event) => {
-        if (event.source !== window.opener || event.origin !== window.location.origin || event.data?.type !== "query-attachment-file" || event.data.token !== transfer || !event.data.file?.file) return;
+        if (event.source !== window.opener || event.origin !== window.location.origin || event.data?.type !== "query-attachment-file" || event.data.token !== transfer) return;
         clearTimeout(timeout);
+        if (!event.data.file) return missing();
+        if (event.data.file.generated) return showFile(event.data.file);
+        if (!event.data.file.file) return missing();
         const received = { ...event.data.file, url: URL.createObjectURL(event.data.file.file) };
         const previous = files.get(received.id);
         if (previous?.file) URL.revokeObjectURL(previous.url);
         files.delete(received.id);
         showFile(received);
       });
-      window.opener.postMessage({ type: "query-attachment-ready", token: transfer }, window.location.origin === "null" ? "*" : window.location.origin);
+      requestFile("query-attachment-ready");
     } else {
       const file = files.get(params.get("file"));
       if (file?.type === "file") showFile(file); else missing();
     }
   }
-  return { add, preview, clearPending, restorePending, getPending: () => Array.from(pending.values()), get: (id) => files.get(id), renderMessage, close, scenarios, comparisonFile, parseCsv };
+  return { add, preview, openFilePage, clearPending, restorePending, getPending: () => Array.from(pending.values()), get: (id) => files.get(id), renderMessage, close, scenarios, comparisonFile, parseCsv };
 })();
