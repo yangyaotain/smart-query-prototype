@@ -944,6 +944,7 @@
 
         $("#sysLogoReset").addEventListener("click", resetLogo);
         $("#sysLogoSave").addEventListener("click", function () {
+          window.AuditTrail?.log("系统配置", "修改", "保存系统 Logo 配置");
           if (typeof showToast === "function") showToast("Logo 配置已保存");
         });
         $("#sysThemeReset").addEventListener("click", function () {
@@ -951,6 +952,7 @@
           if (typeof showToast === "function") showToast("已切换为蓝色科技风格，保存后全局生效");
         });
         $("#sysThemeSave").addEventListener("click", function () {
+          window.AuditTrail?.log("系统配置", "修改", "应用系统主题 " + themeMap[state.theme].name);
           if (typeof window.saveSmartQueryTheme === "function") {
             window.saveSmartQueryTheme(state.theme);
           }

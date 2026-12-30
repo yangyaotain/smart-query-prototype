@@ -162,6 +162,18 @@
           ["admin.role.rename", "重命名"],
           ["admin.role.delete", "删除角色"],
           ["admin.role.save", "保存权限"]
+        ]),
+        menu("admin.audit.op", "操作日志", [
+          ["admin.audit.op.search", "查询日志"], ["admin.audit.op.view", "查看详情"], ["admin.audit.op.export", "导出日志"]
+        ]),
+        menu("admin.audit.sql", "SQL 执行日志", [
+          ["admin.audit.sql.search", "查询日志"], ["admin.audit.sql.view", "查看详情"],
+          ["admin.audit.sql.full", "查看完整 SQL"], ["admin.audit.sql.export", "导出日志"],
+          ["admin.audit.sql.exportFull", "导出完整 SQL"]
+        ]),
+        menu("admin.audit.data", "数据访问日志", [
+          ["admin.audit.data.search", "查询日志"], ["admin.audit.data.view", "查看详情"],
+          ["admin.audit.data.fields", "查看字段明细"], ["admin.audit.data.export", "导出日志"]
         ])
       ]
     }
@@ -185,6 +197,7 @@
   }
 
   const topics = [
+    { id: "topic.hotline", name: "政务热线", desc: "市民诉求、工单办理、退回情况与服务评价", models: 1 },
     { id: "topic.sales", name: "销售分析", desc: "销售额、订单量、区域、渠道与商品销售表现", models: 4 },
     { id: "topic.customer", name: "客户分析", desc: "客户分层、复购、留存、行业与区域分布", models: 3 },
     { id: "topic.inventory", name: "库存分析", desc: "库存快照、周转、滞销、仓库与 SKU 结构", models: 3 },
@@ -456,6 +469,18 @@
     return { id, name, alias, type, tag: tag || "" };
   }
 
+  modelDomains.push({
+    id: "d_hotline", name: "政务服务域", sources: [{
+      id: "s_hotline", name: "政务热线业务库", type: "MySQL",
+      tables: [table("s_hotline.ticket", "ticket", "热线工单", "市民诉求及办理记录", "fact", [
+        field("s_hotline.ticket.id", "ticket_id", "工单编号", "VARCHAR(32)", "pk"),
+        field("s_hotline.ticket.name", "caller_name", "市民姓名", "VARCHAR(64)"),
+        field("s_hotline.ticket.phone", "caller_phone", "联系电话", "VARCHAR(32)"),
+        field("s_hotline.ticket.subject", "subject", "诉求事项", "VARCHAR(128)"),
+        field("s_hotline.ticket.status", "status", "办理状态", "VARCHAR(32)")
+      ])]
+    }]
+  });
   const modelTree = modelDomains.flatMap((domain) => domain.sources);
 
   const allFunctionIds = functionGroups.flatMap((group) => functionGroupIds(group));
@@ -511,24 +536,25 @@
   }
 
   let roleSeq = 4;
-  let roles = [
-    makeRole("r1", "业务分析师", "业务问数与分析权限", 18, businessFunctionIds, allTopicIds.slice(0, 4), allModelIds, ["dim.region", "dim.channel", "dim.customerLevel"]),
-    makeRole("r2", "运营管理员", "运营后台与业务端权限", 4, allFunctionIds, allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"]),
+  let roles;
+  const defaultRoles = () => [
+    makeRole("r1", "业务分析师", "业务问数与分析权限", 18, businessFunctionIds, allTopicIds.slice(0, 5), allModelIds, ["dim.region", "dim.channel", "dim.customerLevel"]),
+    makeRole("r2", "运营管理员", "运营后台与业务端权限", 4, allFunctionIds.filter(id => !id.startsWith("admin.audit.")), allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"]),
     makeRole("r3", "系统管理员", "系统配置与全域权限", 2, allFunctionIds, allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"])
   ];
-  const savedRoles = window.RolePermissionStore.read();
-  if (savedRoles?.length) {
-    roles = savedRoles.map((role) => ({
+  function restoreRoles() {
+    const savedRoles = window.RolePermissionStore.read();
+    roles = savedRoles?.length ? savedRoles.map((role) => ({
       ...role,
       functions: new Set(role.functions),
       topics: new Set(role.topics),
       models: new Set(role.models),
       dimensions: Object.fromEntries(Object.entries(role.dimensions).map(([id, config]) => [id, { ...config, selected: new Set(config.selected) }]))
-    }));
+    })) : defaultRoles();
     roleSeq = Math.max(3, ...roles.map((role) => Number(role.id.slice(1)) || 0)) + 1;
-  } else {
-    window.RolePermissionStore.write(roles);
+    if (!savedRoles?.length) window.RolePermissionStore.write(roles);
   }
+  restoreRoles();
 
   function saveRoleState(savedRole) {
     const previous = window.RolePermissionStore.read() || [];
@@ -560,6 +586,7 @@
       name,
       desc,
       users,
+      allowPlain: false,
       functions: new Set(functions),
       topics: new Set(topicPerms),
       models: new Set(models),
@@ -646,6 +673,36 @@
     if (activeTab === "theme") body.innerHTML = renderDataPermissionPanel(role, "theme", renderTopics(role));
     if (activeTab === "model") body.innerHTML = renderDataPermissionPanel(role, "model", renderModels(role));
     if (activeTab === "dimension") body.innerHTML = renderDataPermissionPanel(role, "dimension", renderDimension());
+    if (activeTab === "sensitive") body.innerHTML = renderSensitive(role.allowPlain === true);
+  }
+
+  function renderSensitive(plain) {
+    const preview = [
+      ["姓名", "林**", "林清禾"],
+      ["联系电话", "138****5629", "13826475629"],
+      ["身份证号", "440***********3216", "440305199204183216"],
+      ["银行卡号", "6222***********6832", "6222024819531766832"],
+      ["详细地址", "深圳市南山区****", "深圳市南山区青禾路梧桐里3栋602室"]
+    ];
+    return `
+      <section class="permission-enable-card">
+        <div><h3>允许敏感数据明文访问</h3>
+          <p>${plain
+            ? "在已授权的数据范围内，查询结果、报告、看板及导出文件中的敏感数据均以明文展示。"
+            : "系统自动识别敏感信息，对查询结果、报告、看板及导出文件中的敏感数据统一脱敏。"}</p></div>
+        <label class="permission-switch${plain ? " is-on" : ""}">
+          <input type="checkbox" role="switch" aria-label="允许敏感数据明文访问" data-perm-kind="sensitive" ${plain ? "checked" : ""}>
+          <span></span><em>${plain ? "已开启" : "未开启"}</em>
+        </label>
+      </section>
+      ${plain ? '<p class="plain-warning" role="alert">请核实角色成员的明文访问资格。导出数据仍需相应的导出权限。</p>' : ""}
+      <section class="sensitive-preview">
+        <h3>数据展示效果</h3>
+        <table class="data-table"><thead><tr><th>敏感信息类型</th><th>当前展示效果</th></tr></thead>
+          <tbody>${preview.map(row => `<tr><td>${row[0]}</td><td>${row[plain ? 2 : 1]}</td></tr>`).join("")}</tbody>
+        </table>
+        <p>此设置不扩大角色原有的数据访问范围，保存权限后生效。</p>
+      </section>`;
   }
 
   function renderDataPermissionPanel(role, kind, contentHTML) {
@@ -745,6 +802,7 @@
   }
 
   function renderFunctionGroup(role, group) {
+    const auditMenus = group.menus.filter(item => item.id.startsWith("admin.audit."));
     return [
       '<div class="function-group">',
       '<label class="function-group-head">',
@@ -753,7 +811,9 @@
       '<strong>' + escapeHTML(group.title) + '</strong>',
       '</label>',
       '<div class="function-menu-list">',
-      group.menus.map((item) => renderFunctionMenu(role, item)).join(""),
+      group.menus.filter(item => !auditMenus.includes(item)).map((item) => renderFunctionMenu(role, item)).join(""),
+      auditMenus.length ? '<label class="function-group-head"><span class="function-caret">' + chevronIconHTML() + '</span><input type="checkbox" data-perm-kind="function" data-perm-id="admin.audit"><strong>日志审计</strong></label>' : "",
+      auditMenus.map(item => renderFunctionMenu(role, item)).join(""),
       '</div>',
       '</div>'
     ].join("");
@@ -1086,6 +1146,7 @@
     const role = makeRole(id, "新建角色", "自定义权限角色", 0, [], [], []);
     roles.push(role);
     saveRoleState();
+    window.AuditTrail?.log("角色管理", "新增", "新增角色 " + role.name);
     activeRoleId = id;
     renderAll(id);
   }
@@ -1101,6 +1162,7 @@
     const role = roles.find((item) => item.id === roleId);
     if (!role) return;
     const nextName = input.value.trim() || role.name;
+    if (role.name !== nextName) window.AuditTrail?.log("角色管理", "修改", "重命名角色 " + role.name, {changes:[["角色名称",role.name,nextName]]});
     role.name = nextName;
     saveRoleState();
     renderAll();
@@ -1122,6 +1184,7 @@
       return;
     }
     const index = roles.findIndex((role) => role.id === deleteRoleId);
+    if (index >= 0) window.AuditTrail?.log("角色管理", "删除", "删除角色 " + roles[index].name);
     roles = roles.filter((role) => role.id !== deleteRoleId);
     saveRoleState();
     if (activeRoleId === deleteRoleId) {
@@ -1222,6 +1285,12 @@
   function togglePermission(kind, id, checked) {
     const role = currentRole();
     if (!role) return;
+    if (kind === "sensitive") {
+      role.allowPlain = checked;
+      renderPermission();
+      $("rolePermBody").querySelector('[data-perm-kind="sensitive"]').focus({ preventScroll: true });
+      return;
+    }
     if (kind === "permission-switch") {
       updateDataPermissionEnabled(role, id, checked);
       renderPermission();
@@ -1257,6 +1326,7 @@
   }
 
   function findFunctionBranchIds(id) {
+    if (id === "admin.audit") return allFunctionIds.filter(key => key.startsWith("admin.audit."));
     for (const block of functionBlocks) {
       if (block.id === id) return functionBlockIds(block);
     }
@@ -1504,17 +1574,68 @@
     if (dimDeleteConfirm) dimDeleteConfirm.addEventListener("click", confirmDimensionDelete);
 
     const saveBtn = $("savePermissionBtn");
-    if (saveBtn) {
-      saveBtn.addEventListener("click", () => {
-        const role = currentRole();
-        if (!role || !saveRoleState(role)) {
-          showToast("权限未能保存，请稍后重试");
-          return;
-        }
-        const enabled = role ? enabledDataPermissionLabels(role).join("、") : "";
-        showToast("已保存。当前按" + (enabled || "已开启权限") + "叠加收窄生效");
-      });
+    const modal = $("plainGrantModal");
+    let pendingGrant = null;
+    function closeGrant() {
+      pendingGrant = null;
+      hideModal("plainGrantMask");
+      hideModal("plainGrantModal");
+      saveBtn.focus();
     }
+    function save(role) {
+      const previous = window.RolePermissionStore.read()?.find(item => item.id === role.id);
+      if (!saveRoleState(role)) return showToast("权限未能保存，请稍后重试");
+      const labels = new Map(topics.map(t => [t.id,t.name]));
+      for (const source of modelTree) {
+        labels.set(source.id,source.name);
+        for (const table of source.tables) {
+          labels.set(table.id,source.name + " / " + table.alias);
+          for (const f of table.fields) labels.set(f.id,table.alias + " / " + f.alias);
+        }
+      }
+      for (const dim of dimensionCatalog) {
+        labels.set(dim.id,dim.name);
+        for (const v of dim.values || flattenDimensionNodes(dim.tree)) labels.set(v.id,v.name);
+      }
+      window.AuditStore?.authorization(previous, role, functionGroups, labels);
+      window.setupAdminSidebar();
+      showToast("已保存「" + role.name + "」的权限，敏感数据将" + (role.allowPlain ? "明文展示" : "自动脱敏"));
+    }
+    saveBtn.addEventListener("click", () => {
+      const role = currentRole();
+      if (!role) return;
+      const saved = window.RolePermissionStore.read()?.find(item => item.id === role.id);
+      if (!role.allowPlain || saved?.allowPlain === true) return save(role);
+      pendingGrant = role;
+      $("plainGrantScope").textContent = role.name + " · 关联 " + role.users + " 人";
+      showModal("plainGrantMask");
+      showModal("plainGrantModal");
+      $("plainGrantCancel").focus();
+    });
+    $("plainGrantConfirm").addEventListener("click", () => {
+      const role = pendingGrant;
+      closeGrant();
+      if (role && role === currentRole()) save(role);
+    });
+    $("plainGrantClose").addEventListener("click", closeGrant);
+    $("plainGrantCancel").addEventListener("click", closeGrant);
+    $("plainGrantMask").addEventListener("click", closeGrant);
+    window.addEventListener("pageshow", event => {
+      if (!event.persisted || window.RolePermissionStore.read() !== null) return;
+      if (pendingGrant) closeGrant();
+      restoreRoles();
+      activeRoleId = currentRole().id;
+      renderAll();
+    });
+    modal.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeGrant();
+      if (event.key !== "Tab") return;
+      const edge = event.shiftKey ? "plainGrantClose" : "plainGrantConfirm";
+      if (event.target.id === edge) {
+        event.preventDefault();
+        $(event.shiftKey ? "plainGrantConfirm" : "plainGrantClose").focus();
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", () => {

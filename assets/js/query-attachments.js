@@ -110,6 +110,10 @@ window.QueryAttachments = (() => {
     const group = button.closest(".question-attachments, .attachment-preview-list");
     const images = Array.from(group?.querySelectorAll("[data-attachment-id]") || [])
       .map((item) => files.get(item.dataset.attachmentId)).filter((item) => item?.type === "image");
+    preview(file, button, images);
+  });
+
+  function preview(file, button, images = []) {
     activeFiles = file.type === "image" ? images : [file];
     activeIndex = Math.max(0, activeFiles.indexOf(file));
     returnFocus = button;
@@ -118,7 +122,7 @@ window.QueryAttachments = (() => {
     overlay.classList.remove("hidden");
     renderPreview();
     overlay.querySelector('[data-preview-action="close"]').focus();
-  });
+  }
 
   function close() {
     if (isFilePage) { window.close(); return; }
@@ -239,6 +243,7 @@ window.QueryAttachments = (() => {
     document.getElementById("attachmentPreviewName").textContent = file.name;
     document.getElementById("attachmentPreviewMeta").textContent = `${file.meta || typeLabel(file)} · 只读预览`;
     const download = overlay.querySelector('[data-preview-action="download"]');
+    download.classList.toggle("hidden", Boolean(file.generated));
     download.disabled = !file.url;
     tools?.classList.toggle("hidden", file.type !== "image");
     if (file.type === "image") {
@@ -323,7 +328,7 @@ window.QueryAttachments = (() => {
   });
   document.addEventListener("keydown", (event) => {
     if (overlay.classList.contains("hidden")) {
-      if (["Enter", " "].includes(event.key) && event.target.matches('[data-attachment-history], [data-attachment-id][role="button"]')) {
+      if (["Enter", " "].includes(event.key) && event.target.matches('[data-attachment-id][role="button"]')) {
         event.preventDefault();
         event.target.click();
       }
@@ -364,7 +369,7 @@ window.QueryAttachments = (() => {
     attachmentFormats: { mode: "qa", question: "请整理这些销售经营资料和采购报告，分别列出每份附件的内容。", answerTitle: "经营资料附件概览", context: context([pdf, spreadsheet, word, ppt, txt]), attachmentSummary: "已按附件整理：\nPDF：二季度销售经营分析报告，包含经营概览、区域表现与建议。\nExcel：二季度区域销售明细，可查看各月销售额和目标完成率。\nWord：华润建材科技月度采购快报，包含采购成交、节资及相关指标。\nPPT：三页销售经营汇报，展示总览、区域对比和明细。\nTXT：销售分析要点，汇总关键数字和关注建议。\n点击任一文件卡片，在新标签页查看对应内容。" },
     attachmentImages: { mode: "qa", question: "根据这三张销售看板截图，分析二季度各区域的业绩差异，指出需要关注的区域。", answerTitle: "二季度区域销售差异分析", context: context(images), attachmentSummary: "二季度销售额合计 26,600 万元，目标完成率 100.8%。\n华东销售额 9,218 万元，占比 34.7%，目标完成率 108.4%，是主要增长贡献区域；华南完成率 101.4%，整体稳定。\n华北和西部的目标完成率分别为 95.3% 和 92.9%，建议优先关注西部的目标缺口，并跟进华北重点客户的订单转化。" },
     attachmentPdf: { mode: "qa", question: "请解读这份二季度销售经营分析报告，概括经营表现和需要关注的问题。", answerTitle: "二季度销售经营报告解读", context: context([pdf]), attachmentSummary: "报告显示，二季度销售额为 26,600 万元，整体达到季度目标，6 月销售额较 4 月增长 10.9%。\n区域表现存在分化：华东、华南超额完成目标；华北缺口 300 万元，西部缺口 318 万元。\n建议优先跟进西部的渠道转化和华北重点客户订单，同时复用华东成熟客户的经营方式。具体数据可点击上方 PDF 核对。" },
-    attachmentMixed: { mode: "qa", question: "对照销售明细和经营报告，核对二季度各区域销售额与目标完成情况是否一致。", answerTitle: "销售明细与经营报告核对", context: context([spreadsheet, pdf]), attachmentSummary: "已按季度、区域和金额单位核对两个附件，销售额及目标完成率一致。\n华东 9,218 万元、华南 7,100 万元、华北 6,100 万元、西部 4,182 万元，合计 26,600 万元。\n整体目标完成率 100.8%；华北、西部仍有目标缺口。以上为固定示例数据，可分别打开 Excel 和 PDF 查看原始明细与报告。" }
+    attachmentMixed: { mode: "qa", question: "对照销售明细和经营报告，核对二季度各区域销售额与目标完成情况是否一致。", answerTitle: "销售明细与经营报告核对", context: context([spreadsheet, pdf]), attachmentSummary: "已按季度、区域和金额单位核对两个附件，销售额及目标完成率一致。\n华东 9,218 万元、华南 7,100 万元、华北 6,100 万元、西部 4,182 万元，合计 26,600 万元。\n整体目标完成率 100.8%；华北、西部仍有目标缺口。可分别打开 Excel 和 PDF 查看原始明细与报告。" }
   };
   const comparisonRows = [["月份", "2025年销售额（万元）"], ["1月", "1860"], ["2月", "1930"], ["3月", "2050"], ["4月", "2180"], ["5月", "2260"], ["6月", "2360"], ["合计", "12640"]];
   const comparisonFile = register({ id: "sample-comparison-xlsx", type: "file", name: "2025年1-6月华东区销售明细.xlsx", meta: "Excel · 5.2 KB", url: "../../assets/docs/query-attachments/east-sales-2025.xlsx", rows: comparisonRows, note: "同期销售汇总 · 只读预览 · 2025 年 1-6 月 · 金额单位：万元" });
@@ -398,5 +403,5 @@ window.QueryAttachments = (() => {
       if (file?.type === "file") showFile(file); else missing();
     }
   }
-  return { add, clearPending, restorePending, getPending: () => Array.from(pending.values()), get: (id) => files.get(id), renderMessage, close, scenarios, comparisonFile, parseCsv };
+  return { add, preview, clearPending, restorePending, getPending: () => Array.from(pending.values()), get: (id) => files.get(id), renderMessage, close, scenarios, comparisonFile, parseCsv };
 })();

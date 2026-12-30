@@ -40,6 +40,20 @@
       font-variant-numeric: tabular-nums;
       line-height: 1.5;
     }
+    .answer-time { display: block; margin: 6px 0 0 4px; }
+    .result-body .answer-action-bar {
+      margin-top: 16px;
+      padding: 14px 0 0;
+      border-top: 1px dashed var(--line);
+    }
+    .result-body .answer-action-left, .generated-file-actions { flex-wrap: wrap; }
+    .answer-end .hotline-actions { margin: 0 0 0 auto; justify-content: flex-end; pointer-events: auto; }
+    .generated-file-card { flex-wrap: wrap; }
+    .generated-file-actions { max-width: 100%; margin-left: auto; }
+    #historyList .history-clock { font-variant-numeric: tabular-nums; margin-left: auto; }
+    #historyList .history-item > span { align-items: center; }
+    #historyList .feedback-status { flex: none; }
+    #feedbackModal .hotline-question { max-height: 9em; overflow: auto; }
     .question-stack:has(.question-edit) { width: min(100%, 520px); }
     .question-edit {
       display: grid;
@@ -73,6 +87,7 @@
     .query-send-controls { flex-wrap: nowrap; }
     .query-send-controls button:disabled, .question-actions button:disabled { opacity: .5; cursor: default; }
   </style>
+  <link rel="stylesheet" href="../../assets/css/hotline-query.css?v=20261230" />
   <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
@@ -112,126 +127,138 @@
       </div>
       <div id="historyList" class="history-list">
         <div class="group-title">今天</div>
-        <div class="history-item active pinned" onclick="loadHistoryScenario('normal', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="近6个月华东区销售额趋势如何？">近6个月华东区销售额趋势如何？</strong>
-          <span><em>普通问数</em><em>置顶 · 08:40</em></span>
+        <div class="history-item pinned" role="button" tabindex="0" data-scenario="normal" onclick="loadHistoryScenario('normal', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="近 6 个月华东区销售额趋势如何？">近 6 个月华东区销售额趋势如何？</strong>
+          <span><em>销售分析 · 普通问数</em><em class="history-clock">08:40:37</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-scheduled-history data-scheduled-task="task-sales-daily" data-scheduled-conversation="conversation-sales-config" onclick="loadHistoryScenario('scheduledTaskEdit', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" data-hotline-history role="button" tabindex="0" data-scenario="hotlineList" onclick="loadHistoryScenario('hotlineList', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="市民诉求清单导出">市民诉求清单导出</strong>
+          <span><em>政务热线 · 工单明细</em><em class="history-clock">10:36:28</em></span>
+        </div>
+        <div class="history-item" data-hotline-history role="button" tabindex="0" data-scenario="hotlineIndex" onclick="loadHistoryScenario('hotlineIndex', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="上个月的市民幸福指数是多少？">上个月的市民幸福指数是多少？</strong>
+          <span><em>政务热线 · 指标查询</em><em class="history-clock">10:24:16</em></span>
+        </div>
+        <div class="history-item" data-hotline-history role="button" tabindex="0" data-scenario="hotlineRate" onclick="loadHistoryScenario('hotlineRate', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="滨河街道退回话务员工单占比">滨河街道退回话务员工单占比</strong>
+          <span><em>政务热线 · 指标查询</em><em class="history-clock">10:12:39</em></span>
+        </div>
+        <div class="history-item" data-scheduled-history data-scheduled-task="task-sales-daily" data-scheduled-conversation="conversation-sales-config" role="button" tabindex="0" data-scenario="scheduledTaskEdit" onclick="loadHistoryScenario('scheduledTaskEdit', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="调整华东区销售简报的执行安排">调整华东区销售简报的执行安排</strong>
-          <span><em>定时任务 · 配置修改</em><em>09:22</em></span>
+          <span><em>定时任务 · 配置修改</em><em class="history-clock">09:22:28</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-scheduled-history data-scheduled-task="task-sales-daily" data-scheduled-conversation="conversation-sales-1" onclick="loadHistoryScenario('scheduledTaskSuccess', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" data-scheduled-history data-scheduled-task="task-sales-daily" data-scheduled-conversation="conversation-sales-1" role="button" tabindex="0" data-scenario="scheduledTaskSuccess" onclick="loadHistoryScenario('scheduledTaskSuccess', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="华东区每日销售简报">华东区每日销售简报</strong>
-          <span><em>定时任务 · 执行成功</em><em>09:00</em></span>
+          <span><em>定时任务 · 执行成功</em><em class="history-clock">09:00:08</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-scheduled-history data-scheduled-task="task-weekday-customer" data-scheduled-conversation="conversation-task-weekday-customer-run-customer-1" onclick="loadHistoryScenario('scheduledTaskFailed', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" data-scheduled-history data-scheduled-task="task-weekday-customer" data-scheduled-conversation="conversation-task-weekday-customer-run-customer-1" role="button" tabindex="0" data-scenario="scheduledTaskFailed" onclick="loadHistoryScenario('scheduledTaskFailed', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="重点客户流失风险监测">重点客户流失风险监测</strong>
-          <span><em>定时任务 · 执行失败</em><em>08:30</em></span>
+          <span><em>定时任务 · 执行失败</em><em class="history-clock">08:30:42</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-indicator-history onclick="loadHistoryScenario('indicatorCreate', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="新增指标：平台服务费合计">新增指标：平台服务费合计</strong>
-          <span><em>自然语言维护 · 新增指标</em><em>09:40</em></span>
+        <div class="history-item" data-indicator-history role="button" tabindex="0" data-scenario="indicatorCreate" onclick="loadHistoryScenario('indicatorCreate', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="新增平台服务费合计指标">新增平台服务费合计指标</strong>
+          <span><em>指标维护 · 新增</em><em class="history-clock">09:40:25</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-indicator-history onclick="loadHistoryScenario('indicatorEdit', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="多轮修改：非招服务费口径">多轮修改：非招服务费口径</strong>
-          <span><em>自然语言维护 · 连续修改 3 轮</em><em>09:38</em></span>
+        <div class="history-item" data-indicator-history role="button" tabindex="0" data-scenario="indicatorEdit" onclick="loadHistoryScenario('indicatorEdit', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="调整非招服务费统计口径">调整非招服务费统计口径</strong>
+          <span><em>指标维护 · 修改</em><em class="history-clock">09:38:49</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-indicator-history onclick="loadHistoryScenario('indicatorDelete', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="删除指标：确认与影响核对">删除指标：确认与影响核对</strong>
-          <span><em>自然语言维护 · 删除确认与取消</em><em>09:36</em></span>
+        <div class="history-item" data-indicator-history role="button" tabindex="0" data-scenario="indicatorDelete" onclick="loadHistoryScenario('indicatorDelete', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="删除招标成交金额指标">删除招标成交金额指标</strong>
+          <span><em>指标维护 · 删除</em><em class="history-clock">09:36:17</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-indicator-history onclick="loadHistoryScenario('indicatorDependency', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="删除拦截：指标仍被其他指标引用">删除拦截：指标仍被其他指标引用</strong>
-          <span><em>自然语言维护 · 依赖拦截</em><em>09:34</em></span>
+        <div class="history-item" data-indicator-history role="button" tabindex="0" data-scenario="indicatorDependency" onclick="loadHistoryScenario('indicatorDependency', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="核查非招服务费的指标依赖">核查非招服务费的指标依赖</strong>
+          <span><em>指标维护 · 引用核查</em><em class="history-clock">09:34:35</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-attachment-history onclick="loadHistoryScenario('attachmentFormats', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="查看五种格式的经营资料附件">查看五种格式的经营资料附件</strong>
-          <span><em>PDF / Excel / Word / PPT / TXT</em><em>09:25</em></span>
+        <div class="history-item" data-attachment-history role="button" tabindex="0" data-scenario="attachmentFormats" onclick="loadHistoryScenario('attachmentFormats', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="整理销售经营资料与采购报告">整理销售经营资料与采购报告</strong>
+          <span><em>附件分析 · 资料整理</em><em class="history-clock">09:25:53</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-attachment-history onclick="loadHistoryScenario('attachmentImages', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" data-attachment-history role="button" tabindex="0" data-scenario="attachmentImages" onclick="loadHistoryScenario('attachmentImages', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="根据销售看板截图分析区域差异">根据销售看板截图分析区域差异</strong>
-          <span><em>图片分析 · 3 张图片</em><em>09:20</em></span>
+          <span><em>附件分析 · 图片解读</em><em class="history-clock">09:20:11</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-attachment-history onclick="loadHistoryScenario('attachmentPdf', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" data-attachment-history role="button" tabindex="0" data-scenario="attachmentPdf" onclick="loadHistoryScenario('attachmentPdf', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="解读二季度销售经营分析报告">解读二季度销售经营分析报告</strong>
-          <span><em>PDF 附件分析</em><em>09:15</em></span>
+          <span><em>附件分析 · 报告解读</em><em class="history-clock">09:15:32</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-attachment-history onclick="loadHistoryScenario('attachmentMixed', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="对比销售明细与经营报告">对比销售明细与经营报告</strong>
-          <span><em>Excel + PDF 核对</em><em>09:10</em></span>
+        <div class="history-item" data-attachment-history role="button" tabindex="0" data-scenario="attachmentMixed" onclick="loadHistoryScenario('attachmentMixed', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="核对二季度销售明细与经营报告">核对二季度销售明细与经营报告</strong>
+          <span><em>附件分析 · 文件核对</em><em class="history-clock">09:10:58</em></span>
         </div>
-        <div class="history-item" role="button" tabindex="0" data-query-confirmation-history onclick="loadHistoryScenario('revenueThemeConfirmation', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" data-query-confirmation-history role="button" tabindex="0" data-scenario="revenueThemeConfirmation" onclick="loadHistoryScenario('revenueThemeConfirmation', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="近 6 个月的收入趋势如何？">近 6 个月的收入趋势如何？</strong>
-          <span><em>全部主题 · 08:41</em><em class="feedback-status pending" data-confirmation-status>待确认</em></span>
+          <span><em>全部主题</em><em class="feedback-status pending" data-confirmation-status>待确认</em><em class="history-clock">08:41:22</em></span>
         </div>
-        <div class="history-item" id="salesConfirmationHistory" role="button" tabindex="0" data-query-confirmation-history onclick="loadHistoryScenario('salesConfirmation', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" id="salesConfirmationHistory" data-query-confirmation-history role="button" tabindex="0" data-scenario="salesConfirmation" onclick="loadHistoryScenario('salesConfirmation', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="华东区销售额趋势 · 口径确认">华东区销售额趋势 · 口径确认</strong>
-          <span><em>普通问数 · 08:39</em><em class="feedback-status pending" data-confirmation-status>待确认</em></span>
+          <span><em>普通问数</em><em class="feedback-status pending" data-confirmation-status>待确认</em><em class="history-clock">08:39:44</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('guidedSales', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="华东区销售额：连续引导与纠正">华东区销售额：连续引导与纠正</strong>
-          <span><em>思考中引导</em><em>08:38</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="guidedSales" onclick="loadHistoryScenario('guidedSales', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="上半年华东区各城市销售额分析">上半年华东区各城市销售额分析</strong>
+          <span><em>销售分析 · 条件调整</em><em class="history-clock">08:38:19</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('free', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="再按城市拆分看看">再按城市拆分看看</strong>
-          <span><em>自由追问</em><em>08:36</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="free" onclick="loadHistoryScenario('free', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="华东区近 6 个月销售额按城市拆分">华东区近 6 个月销售额按城市拆分</strong>
+          <span><em>销售分析 · 追问</em><em class="history-clock">08:36:54</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('interpret', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="对这6个月的销售趋势进行整体解读">对这6个月的销售趋势进行整体解读</strong>
-          <span><em>数据解读</em><em>08:31</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="interpret" onclick="loadHistoryScenario('interpret', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="解读上半年华东区销售趋势">解读上半年华东区销售趋势</strong>
+          <span><em>销售分析 · 数据解读</em><em class="history-clock">08:31:28</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('attribution', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="4月销售额为什么增长明显？">4月销售额为什么增长明显？</strong>
-          <span><em>归因分析</em><em>08:25</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="attribution" onclick="loadHistoryScenario('attribution', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="4 月销售额为什么增长明显？">4 月销售额为什么增长明显？</strong>
+          <span><em>归因分析</em><em class="history-clock">08:25:43</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('trend', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="预测未来3个月的销售趋势">预测未来3个月的销售趋势</strong>
-          <span><em>趋势分析</em><em>08:18</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="trend" onclick="loadHistoryScenario('trend', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="预测华东区第三季度销售趋势">预测华东区第三季度销售趋势</strong>
+          <span><em>销售分析 · 趋势预测</em><em class="history-clock">08:18:59</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('boardReferenceAnalysis', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" role="button" tabindex="0" data-scenario="boardReferenceAnalysis" onclick="loadHistoryScenario('boardReferenceAnalysis', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="分析销售经营总览看板的目标完成和区域差异">分析销售经营总览看板的目标完成和区域差异</strong>
-          <span><em>看板引用分析</em><em>08:12</em></span>
+          <span><em>看板引用分析</em><em class="history-clock">08:12:32</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('boardRevision', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" role="button" tabindex="0" data-scenario="boardRevision" onclick="loadHistoryScenario('boardRevision', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="调整华东区看板的目标卡片、布局和渠道标签">调整华东区看板的目标卡片、布局和渠道标签</strong>
-          <span><em>看板编辑 · 3轮</em><em>08:09</em></span>
+          <span><em>看板编辑 · 3 轮</em><em class="history-clock">08:09:36</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('reportReferenceAnalysis', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" role="button" tabindex="0" data-scenario="reportReferenceAnalysis" onclick="loadHistoryScenario('reportReferenceAnalysis', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="分析二季度销售复盘报告的主要结论和风险">分析二季度销售复盘报告的主要结论和风险</strong>
-          <span><em>报告引用分析</em><em>08:06</em></span>
+          <span><em>报告引用分析</em><em class="history-clock">08:06:18</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('reportRevision', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" role="button" tabindex="0" data-scenario="reportRevision" onclick="loadHistoryScenario('reportRevision', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="补充二季度报告的库存风险与改进建议">补充二季度报告的库存风险与改进建议</strong>
-          <span><em>报告编辑 · 2轮</em><em>07:58</em></span>
+          <span><em>报告编辑 · 2 轮</em><em class="history-clock">07:58:46</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('reportAppend', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="将华东销售建议存为 V13，再更新当前版本">将华东销售建议存为 V13，再更新当前版本</strong>
-          <span><em>报告版本 · 3轮</em><em>07:50</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="reportAppend" onclick="loadHistoryScenario('reportAppend', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="补充二季度销售复盘报告的经营建议">补充二季度销售复盘报告的经营建议</strong>
+          <span><em>报告编辑 · 版本更新</em><em class="history-clock">07:50:54</em></span>
         </div>
         <div class="group-title">昨天</div>
-        <div class="history-item" onclick="loadHistoryScenario('comparison', this)" oncontextmenu="openSideMenu(event, 'history')">
+        <div class="history-item" role="button" tabindex="0" data-scenario="comparison" data-previous-day onclick="loadHistoryScenario('comparison', this)" oncontextmenu="openSideMenu(event, 'history')">
           <strong title="与去年同期数据进行对比分析">与去年同期数据进行对比分析</strong>
-          <span><em>对比分析</em><em>昨天 16:42</em></span>
+          <span><em>对比分析</em><em class="history-clock">16:42:43</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('template', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="按销售月报模板分析5月份经营情况">按销售月报模板分析5月份经营情况</strong>
-          <span><em>模板分析</em><em>昨天 15:26</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="template" data-previous-day onclick="loadHistoryScenario('template', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="按销售月报模板分析 5 月经营情况">按销售月报模板分析 5 月经营情况</strong>
+          <span><em>模板分析</em><em class="history-clock">15:26:29</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('file', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="请生成5月份销售分析月报Word文件">请生成5月份销售分析月报Word文件</strong>
-          <span><em>Word 文件结果</em><em>昨天 14:10</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="file" data-previous-day onclick="loadHistoryScenario('file', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="生成 5 月销售分析月报（Word）">生成 5 月销售分析月报（Word）</strong>
+          <span><em>文件生成 · Word</em><em class="history-clock">14:10:47</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('filePdf', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="请生成5月份销售分析月报PDF文件">请生成5月份销售分析月报PDF文件</strong>
-          <span><em>PDF 文件结果</em><em>昨天 13:52</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="filePdf" data-previous-day onclick="loadHistoryScenario('filePdf', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="生成 5 月销售分析月报（PDF）">生成 5 月销售分析月报（PDF）</strong>
+          <span><em>文件生成 · PDF</em><em class="history-clock">13:52:36</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('fileExcel', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="请生成5月份销售明细Excel文件">请生成5月份销售明细Excel文件</strong>
-          <span><em>Excel 文件结果</em><em>昨天 13:35</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="fileExcel" data-previous-day onclick="loadHistoryScenario('fileExcel', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="导出 5 月销售明细（Excel）">导出 5 月销售明细（Excel）</strong>
+          <span><em>文件生成 · Excel</em><em class="history-clock">13:35:14</em></span>
         </div>
-        <div class="history-item" onclick="loadHistoryScenario('filePpt', this)" oncontextmenu="openSideMenu(event, 'history')">
-          <strong title="请生成6月经营汇报PPT">请生成6月经营汇报PPT</strong>
-          <span><em>PPT 文件结果</em><em>昨天 13:18</em></span>
+        <div class="history-item" role="button" tabindex="0" data-scenario="filePpt" data-previous-day onclick="loadHistoryScenario('filePpt', this)" oncontextmenu="openSideMenu(event, 'history')">
+          <strong title="生成 6 月经营汇报（PPT）">生成 6 月经营汇报（PPT）</strong>
+          <span><em>文件生成 · PPT</em><em class="history-clock">13:18:52</em></span>
         </div>
       </div>
       <div id="favoriteList" class="history-list feedback-list hidden">
@@ -277,7 +304,7 @@
           <div class="chat-message current-chat-message">
             <div class="user-bubble">
               <div class="question-stack">
-                <div id="userQuestionBubble" class="bubble user"><div class="question-text">近6个月华东区销售额趋势如何？</div></div>
+                <div id="userQuestionBubble" class="bubble user"><div class="question-text">近 6 个月华东区销售额趋势如何？</div></div>
                 <div class="question-actions">
                   <time class="message-time hidden"></time>
                   <button class="answer-action-btn" type="button" data-question-action="copy" data-tip="复制问题" aria-label="复制问题">
@@ -326,12 +353,13 @@
                 <article id="resultCard" class="result-card hidden">
                   <div class="result-head">
                     <div class="result-title">
-                      <h2 id="resultTitle">华东区近6个月销售额趋势分析</h2>
-                      <p>分析主题：销售分析 · 查询时间：2026-04-28 08:43 · 数据更新时间：2026-04-28 08:00</p>
+                      <h2 id="resultTitle">华东区近 6 个月销售额趋势分析</h2>
+                      <p>销售分析 · 华东区</p>
                     </div>
                   </div>
                   <div class="result-body">
                     <section id="indicatorChatResult" class="indicator-chat hidden" aria-label="指标维护结果"></section>
+                    <section id="hotlineResult" class="hotline-result hidden" aria-label="政务热线查询结果"></section>
                     <section id="scheduledTaskChatResult" class="indicator-chat hidden" aria-label="定时任务配置修改"></section>
                     <section id="scheduledExecutionResult" class="analysis-section scheduled-execution-result hidden" aria-label="定时任务执行结果"></section>
                     <section id="insightBox" class="insight-box">
@@ -351,12 +379,12 @@
                         <table>
                           <thead><tr><th>月份</th><th class="num">销售额（万元）</th><th class="num">环比增长</th><th class="num">订单量</th><th class="num">客单价</th></tr></thead>
                           <tbody>
-                            <tr><td>1月</td><td class="num">2180</td><td class="num">-</td><td class="num">12,430</td><td class="num">1,754</td></tr>
-                            <tr><td>2月</td><td class="num">2360</td><td class="num up">+8.3%</td><td class="num">13,180</td><td class="num">1,790</td></tr>
-                            <tr><td>3月</td><td class="num">2510</td><td class="num up">+6.4%</td><td class="num">14,050</td><td class="num">1,786</td></tr>
-                            <tr><td>4月</td><td class="num">2890</td><td class="num up">+15.1%</td><td class="num">15,920</td><td class="num">1,815</td></tr>
-                            <tr><td>5月</td><td class="num">3120</td><td class="num up">+8.0%</td><td class="num">16,880</td><td class="num">1,848</td></tr>
-                            <tr><td>6月</td><td class="num">3248</td><td class="num up">+4.1%</td><td class="num">17,260</td><td class="num">1,882</td></tr>
+                            <tr><td>1月</td><td class="num">2,180</td><td class="num">-</td><td class="num">12,430</td><td class="num">1,754</td></tr>
+                            <tr><td>2月</td><td class="num">2,360</td><td class="num up">+8.3%</td><td class="num">13,180</td><td class="num">1,791</td></tr>
+                            <tr><td>3月</td><td class="num">2,510</td><td class="num up">+6.4%</td><td class="num">14,050</td><td class="num">1,786</td></tr>
+                            <tr><td>4月</td><td class="num">2,890</td><td class="num up">+15.1%</td><td class="num">15,920</td><td class="num">1,815</td></tr>
+                            <tr><td>5月</td><td class="num">3,120</td><td class="num up">+8.0%</td><td class="num">16,880</td><td class="num">1,848</td></tr>
+                            <tr><td>6月</td><td class="num">3,248</td><td class="num up">+4.1%</td><td class="num">17,260</td><td class="num">1,882</td></tr>
                           </tbody>
                         </table>
                       </div>
@@ -383,18 +411,6 @@
                       </div>
                     </section>
                     <div id="answerActionBar" class="answer-action-bar hidden">
-                      <div class="answer-action-left">
-                        <span class="answer-action-title">这个回答准确吗？</span>
-                        <button class="answer-action-btn" type="button" data-tip="喜欢" data-vote="like" onclick="setAnswerVote('like')" aria-label="喜欢">
-                          <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"></path></svg>
-                        </button>
-                        <button class="answer-action-btn" type="button" data-tip="不喜欢" data-vote="dislike" onclick="setAnswerVote('dislike')" aria-label="不喜欢">
-                          <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"></path></svg>
-                        </button>
-                        <button class="answer-action-btn" type="button" data-tip="反馈" onclick="openFeedback()" aria-label="反馈">
-                          <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>
-                        </button>
-                      </div>
                       <div class="answer-action-right">
                         <button data-sq-icon="save" class="action-dropdown-btn" type="button" onclick="saveCurrentResultAsBoard(this)"><span>保存看板</span></button>
                         <button data-sq-icon="download" class="action-dropdown-btn" type="button" onclick="toggleExport(event)"><span>导出</span>
@@ -505,18 +521,6 @@
                         </ul>
                       </div>
                       <div id="trendFooter" class="analysis-report-foot">
-                        <div class="answer-action-left report-foot-feedback">
-                          <span class="answer-action-title">这个回答准确吗？</span>
-                          <button class="answer-action-btn" type="button" data-tip="喜欢" data-vote="like" onclick="setAnswerVote('like')" aria-label="喜欢">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"></path></svg>
-                          </button>
-                          <button class="answer-action-btn" type="button" data-tip="不喜欢" data-vote="dislike" onclick="setAnswerVote('dislike')" aria-label="不喜欢">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"></path></svg>
-                          </button>
-                          <button class="answer-action-btn" type="button" data-tip="反馈" onclick="openFeedback()" aria-label="反馈">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>
-                          </button>
-                        </div>
                         <div class="answer-action-right">
                           <button data-sq-icon="save" class="action-dropdown-btn" type="button" onclick="saveCurrentResultAsBoard(this)"><span>保存看板</span></button>
                           <button data-sq-icon="download" class="action-dropdown-btn" type="button" onclick="toggleExport(event)"><span>导出</span>
@@ -606,18 +610,6 @@
                         </ul>
                       </div>
                       <div id="attributionFooter" class="analysis-report-foot">
-                        <div class="answer-action-left report-foot-feedback">
-                          <span class="answer-action-title">这个回答准确吗？</span>
-                          <button class="answer-action-btn" type="button" data-tip="喜欢" data-vote="like" onclick="setAnswerVote('like')" aria-label="喜欢">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"></path></svg>
-                          </button>
-                          <button class="answer-action-btn" type="button" data-tip="不喜欢" data-vote="dislike" onclick="setAnswerVote('dislike')" aria-label="不喜欢">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"></path></svg>
-                          </button>
-                          <button class="answer-action-btn" type="button" data-tip="反馈" onclick="openFeedback()" aria-label="反馈">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>
-                          </button>
-                        </div>
                         <div class="answer-action-right">
                           <button data-sq-icon="save" class="action-dropdown-btn" type="button" onclick="saveCurrentResultAsBoard(this)"><span>保存看板</span></button>
                           <button data-sq-icon="download" class="action-dropdown-btn" type="button" onclick="toggleExport(event)"><span>导出</span>
@@ -676,18 +668,6 @@
                         </ul>
                       </div>
                       <div id="reportFooter" class="analysis-report-foot">
-                        <div class="answer-action-left report-foot-feedback">
-                          <span class="answer-action-title">这个回答准确吗？</span>
-                          <button class="answer-action-btn" type="button" data-tip="喜欢" data-vote="like" onclick="setAnswerVote('like')" aria-label="喜欢">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"></path></svg>
-                          </button>
-                          <button class="answer-action-btn" type="button" data-tip="不喜欢" data-vote="dislike" onclick="setAnswerVote('dislike')" aria-label="不喜欢">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"></path></svg>
-                          </button>
-                          <button class="answer-action-btn" type="button" data-tip="反馈" onclick="openFeedback()" aria-label="反馈">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>
-                          </button>
-                        </div>
                         <div class="answer-action-right">
                           <button data-sq-icon="save" class="action-dropdown-btn" type="button" onclick="saveCurrentResultAsBoard(this)"><span>保存看板</span></button>
                           <button data-sq-icon="download" class="action-dropdown-btn" type="button" onclick="toggleExport(event)"><span>导出</span>
@@ -714,7 +694,7 @@
                             </svg>
                           </span>
                           <span class="comparison-upload-name">2025年1-6月华东区销售明细.xlsx</span>
-                          <span class="comparison-upload-meta">约 7.5 万行 · 2.4 MB</span>
+                          <span class="comparison-upload-meta">6 个月 · 5.2 KB</span>
                           <span class="comparison-upload-status"><span class="comparison-upload-dot"></span>已解析</span>
                         </div>
                         <p id="comparisonOverview"></p>
@@ -763,9 +743,9 @@
                               </tr>
                               <tr>
                                 <td><strong>客单价</strong><span class="comparison-row-unit">元</span></td>
-                                <td class="num">1,619</td>
+                                <td class="num">1,618</td>
                                 <td class="num group-b">1,818</td>
-                                <td class="num diff up">+199</td>
+                                <td class="num diff up">+200</td>
                                 <td class="num diff up">+12.3% ▲</td>
                                 <td><span class="comparison-tag-info">结构改善</span></td>
                               </tr>
@@ -864,18 +844,6 @@
                         </ul>
                       </div>
                       <div id="comparisonFooter" class="analysis-report-foot">
-                        <div class="answer-action-left report-foot-feedback">
-                          <span class="answer-action-title">这个回答准确吗？</span>
-                          <button class="answer-action-btn" type="button" data-tip="喜欢" data-vote="like" onclick="setAnswerVote('like')" aria-label="喜欢">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"></path></svg>
-                          </button>
-                          <button class="answer-action-btn" type="button" data-tip="不喜欢" data-vote="dislike" onclick="setAnswerVote('dislike')" aria-label="不喜欢">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"></path></svg>
-                          </button>
-                          <button class="answer-action-btn" type="button" data-tip="反馈" onclick="openFeedback()" aria-label="反馈">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>
-                          </button>
-                        </div>
                         <div class="answer-action-right">
                           <button data-sq-icon="save" class="action-dropdown-btn" type="button" onclick="saveCurrentResultAsBoard(this)"><span>保存看板</span></button>
                           <button data-sq-icon="download" class="action-dropdown-btn" type="button" onclick="toggleExport(event)"><span>导出</span>
@@ -1015,18 +983,6 @@
                         </div>
                       </div>
                       <div id="templateFooter" class="analysis-report-foot">
-                        <div class="answer-action-left report-foot-feedback">
-                          <span class="answer-action-title">这个回答准确吗？</span>
-                          <button class="answer-action-btn" type="button" data-tip="喜欢" data-vote="like" onclick="setAnswerVote('like')" aria-label="喜欢">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"></path></svg>
-                          </button>
-                          <button class="answer-action-btn" type="button" data-tip="不喜欢" data-vote="dislike" onclick="setAnswerVote('dislike')" aria-label="不喜欢">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"></path></svg>
-                          </button>
-                          <button class="answer-action-btn" type="button" data-tip="反馈" onclick="openFeedback()" aria-label="反馈">
-                            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>
-                          </button>
-                        </div>
                         <div class="answer-action-right">
                           <button data-sq-icon="save" class="action-dropdown-btn" type="button" onclick="saveCurrentResultAsBoard(this)"><span>保存看板</span></button>
                           <button data-sq-icon="download" class="action-dropdown-btn" type="button" onclick="toggleExport(event)"><span>导出</span>
@@ -1138,25 +1094,29 @@
                         </div>
                         <span id="generatedFileStatus" class="generated-file-status is-generating"><i></i><span>生成中</span></span>
                         <div id="generatedFileActions" class="generated-file-actions hidden">
-                          <button data-sq-icon="download" class="action-dropdown-btn" type="button" onclick="downloadGeneratedFile()"><span>下载</span></button>
-                          <button data-sq-icon="save" class="action-dropdown-btn primary" type="button" onclick="saveGeneratedFileToReport()"><span>保存报告</span></button>
+                          <button data-sq-icon="view" class="action-dropdown-btn hidden" type="button" data-generated-preview onclick="previewGeneratedFile(this)"><span>预览</span></button>
+                          <button data-sq-icon="download" class="action-dropdown-btn" type="button" onclick="downloadGeneratedFile(this)"><span>下载</span></button>
+                          <button data-sq-icon="save" class="action-dropdown-btn primary" type="button" onclick="saveGeneratedFileToReport(this)"><span>保存报告</span></button>
                         </div>
                       </article>
-                      <div class="file-result-feedback">
+                    </section>
+                    <div class="answer-action-bar answer-end hidden">
+                      <div class="answer-action-left">
                         <span class="answer-action-title">这个回答准确吗？</span>
-                        <button class="answer-action-btn" type="button" data-tip="喜欢" data-vote="like" onclick="setAnswerVote('like')" aria-label="喜欢">
+                        <button class="answer-action-btn" type="button" data-sq-tip data-vote="like" aria-pressed="false" aria-label="喜欢">
                           <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"></path><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"></path></svg>
                         </button>
-                        <button class="answer-action-btn" type="button" data-tip="不喜欢" data-vote="dislike" onclick="setAnswerVote('dislike')" aria-label="不喜欢">
+                        <button class="answer-action-btn" type="button" data-sq-tip data-vote="dislike" aria-pressed="false" aria-label="不喜欢">
                           <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"></path><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88z"></path></svg>
                         </button>
-                        <button class="answer-action-btn" type="button" data-tip="反馈" onclick="openFeedback()" aria-label="反馈">
+                        <button class="answer-action-btn" type="button" data-sq-tip data-answer-feedback aria-label="反馈">
                           <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>
                         </button>
                       </div>
-                    </section>
+                    </div>
                   </div>
                 </article>
+                <time class="message-time answer-time hidden"></time>
               </div>
             </div>
           </div>
@@ -1174,7 +1134,7 @@
             <span>基于当前销售分析主题</span>
           </div>
           <div class="prompt-suggestion-list">
-            <button class="suggest-item" onclick="runSuggestedQuestion('近6个月华东区销售额趋势如何？')">
+            <button class="suggest-item" onclick="runSuggestedQuestion('近 6 个月华东区销售额趋势如何？')">
               <span class="suggest-ic suggest-ic-trend">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M3 17l5-6 4 3 4-7 5 6"/>
@@ -1183,7 +1143,7 @@
                   <circle cx="16" cy="7" r="1.4" fill="currentColor" stroke="none"/>
                 </svg>
               </span>
-              <span class="suggest-text">近6个月华东区销售额趋势如何？</span>
+              <span class="suggest-text">近 6 个月华东区销售额趋势如何？</span>
               <svg class="suggest-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
             </button>
             <button class="suggest-item" onclick="runSuggestedQuestion('本月各渠道订单转化率对比')">
@@ -1445,7 +1405,7 @@
         <div class="form-grid" id="reportSaveNewForm">
           <div class="field full">
             <label>报告名称</label>
-            <input id="reportNewName" value="华东区近6个月销售额趋势分析" />
+            <input id="reportNewName" value="华东区近 6 个月销售额趋势分析" />
           </div>
           <div class="field full">
             <label>所属分类</label>
@@ -1472,10 +1432,11 @@
   <section id="feedbackModal" class="modal hidden">
     <div class="modal-head"><div><h3>问题反馈</h3><p>反馈将进入管理后台运营管理的问题反馈</p></div><button data-sq-icon="close" data-sq-tip class="close" onclick="closeModal()" aria-label="关闭"></button></div>
     <div class="modal-body">
-      <div class="field"><label>反馈类型</label><select><option>数据不准确</option><option>理解错问题</option><option>图表不合适</option><option>结论不合理</option></select></div>
-      <div class="field"><label>反馈说明</label><textarea>4月增长原因需要进一步核查，建议补充渠道活动说明。</textarea></div>
+      <p class="hotline-question hidden"></p>
+      <div class="field"><label>反馈类型</label><select><option>数据不准确</option><option>理解错问题</option><option>图表不合适</option><option>结论不合理</option><option hidden>指标缺失</option></select></div>
+      <div class="field"><label>反馈说明</label><textarea></textarea></div>
     </div>
-    <div class="modal-foot"><button data-sq-icon="close" class="ghost-btn" onclick="closeModal()">取消</button><button data-sq-icon="send" class="primary-btn" onclick="goTo('../admin/operation-feedback.html')">提交反馈</button></div>
+    <div class="modal-foot"><button data-sq-icon="close" class="ghost-btn" onclick="closeModal()">取消</button><button data-sq-icon="send" class="primary-btn" onclick="submitQueryFeedback()">提交反馈</button></div>
   </section>
 
   <section id="deleteModal" class="modal small hidden">
@@ -1487,7 +1448,7 @@
       <button data-sq-icon="close" data-sq-tip class="close" onclick="closeModal()" aria-label="关闭"></button>
     </div>
     <div class="modal-body">
-      <div class="ai-tip">确定要删除「<span id="deleteTitle">近6个月华东区销售额趋势如何？</span>」吗？</div>
+      <div class="ai-tip">确定要删除「<span id="deleteTitle">近 6 个月华东区销售额趋势如何？</span>」吗？</div>
     </div>
     <div class="modal-foot">
       <button data-sq-icon="close" class="ghost-btn" onclick="closeModal()">取消</button>
@@ -1592,7 +1553,7 @@
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261118"></script>
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/common.js?v=20261230-history"></script>
   <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
   <script src="../../assets/js/report-excel-data.js?v=20261218"></script>
   <script src="../../assets/js/report-defaults.js?v=20261218"></script>
@@ -1602,9 +1563,9 @@
     <script src="../../assets/js/analysis-theme.js?v=20261224-drawers"></script>
     <script src="../../assets/js/skill-workflow-store.js?v=20261127-unified-analysis"></script>
   <script src="../../assets/js/skill-picker.js?v=20260914-skill-copy"></script>
-  <script src="../../assets/js/scheduled-task-store.js?v=20261127-task-chat"></script>
+  <script src="../../assets/js/scheduled-task-store.js?v=20261230-history"></script>
   <script src="../../assets/js/scheduled-task-form.js?v=20261224-drawers"></script>
-  <script src="../../assets/js/scheduled-task-chat.js?v=20261223-actions"></script>
+  <script src="../../assets/js/scheduled-task-chat.js?v=20261230-history"></script>
   <script src="../../assets/js/report-reference.js?v=20261218"></script>
   <template id="questionEditTemplate">
     <form class="question-edit">
@@ -1617,9 +1578,14 @@
     </form>
   </template>
   <script src="../../assets/js/indicator-store.js?v=20261118-chat-maintenance"></script>
-  <script src="../../assets/js/smart-query-context.js?v=20261118-natural-dialogue"></script>
-  <script src="../../assets/js/query-attachments.js?v=20261223-buttons"></script>
-  <script src="../../assets/js/indicator-chat.js?v=20261118-natural-dialogue"></script>
-  <script src="../../assets/js/smart-query.js?v=20261223-buttons"></script>
+  <script src="../../assets/vendor/docx-preview/jszip.min.js"></script>
+  <script src="../../assets/js/hotline-feedback.js?v=20261230-history"></script>
+  <script src="../../assets/js/audit-store.js"></script>
+  <script src="../../assets/js/hotline-query.js?v=20261230-history"></script>
+  <script src="../../assets/js/smart-query-context.js?v=20261230-hotline"></script>
+  <script src="../../assets/js/query-attachments.js?v=20261230-history"></script>
+  <script src="../../assets/js/indicator-chat.js?v=20261230-history"></script>
+  <script src="../../assets/js/query-history.js?v=20261230"></script>
+  <script src="../../assets/js/smart-query.js?v=20261230-history"></script>
 </body>
 </html>

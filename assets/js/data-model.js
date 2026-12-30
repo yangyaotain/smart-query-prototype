@@ -2882,6 +2882,12 @@
         var tabBtn = e.target.closest && e.target.closest('.dmd-tab');
         if (tabBtn) {
           var key = tabBtn.getAttribute('data-tab');
+          if (key === 'preview' && !tabBtn.classList.contains('active')) {
+            const dm = window.__DM;
+            const source = dm.findSource(dm.activeSourceId)?.source;
+            const table = source && dm.findTable(source, dm.selection.id);
+            if (table) window.AuditStore?.preview(source, table.name, table, '数据模型');
+          }
           var tabs = drawerBody.querySelectorAll('.dmd-tab');
           var panes = drawerBody.querySelectorAll('.dmd-tab-pane');
           tabs.forEach(function (b) { b.classList.toggle('active', b === tabBtn); });

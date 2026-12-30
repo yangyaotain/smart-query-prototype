@@ -115,7 +115,9 @@ const skillPicker = document.getElementById("skillPicker");
 let activeSideItem = null;
 let pendingUpload = null;
 let selectedChartMenuAction = "";
-let answerVote = "";
+const answerEnd = resultCard.querySelector(".answer-end");
+const ratingControls = answerEnd.querySelector(".answer-action-left");
+const answerTime = currentChatMessage.querySelector(".answer-time");
 let pendingFollowupContext = null;
 let thinkingElapsedSeconds = 0;
 let thinkingElapsedTimer = null;
@@ -128,7 +130,7 @@ let activeConversationItem = null;
 let conversationChanged = false;
 let replayingHistory = false;
 let currentAnswerMode = "qa";
-let currentQuestionText = "近6个月华东区销售额趋势如何？";
+let currentQuestionText = "近 6 个月华东区销售额趋势如何？";
 let currentAnswerTitle = "华东区近6个月销售额趋势分析";
 let selectedSkillKey = "general";
 let activeSkillRun = null;
@@ -336,7 +338,7 @@ const trendForecastData = [
 ];
 
 const suggestionPool = [
-  "近6个月华东区销售额趋势如何？",
+  "近 6 个月华东区销售额趋势如何？",
   "本月各渠道订单转化率对比",
   "本季度销售目标完成情况怎么样？",
   "华东区销售额同比增长多少？",
@@ -361,7 +363,8 @@ const themeDescMap = {
   "客户分析": "覆盖新增客户、复购率、客户价值分层、流失预警等客户经营主题。",
   "库存分析": "覆盖库存金额、周转天数、滞销品识别、缺货风险和补货建议。",
   "财务分析": "覆盖收入、毛利率、费用结构、预算执行与利润贡献分析。",
-  "经营概览": "整合销售、客户、库存和财务指标，形成经营全景与关键风险预警。"
+  "经营概览": "整合销售、客户、库存和财务指标，形成经营全景与关键风险预警。",
+  "政务热线": "按月查询市民诉求工单、办理情况和热线服务评价。"
 };
 
 const themeOptionNames = Object.keys(themeDescMap);
@@ -402,7 +405,7 @@ const trendThinkingSteps = [
 ];
 
 const comparisonThinkingSteps = [
-  ["读取上传文件", "解析 2025 年 1-6 月华东区销售明细（约 7.5 万行），提取销售额、订单量、客单价等字段。"],
+  ["读取上传文件", "读取附件中 2025 年上半年的月度销售额，核对月份和金额单位。"],
   ["校验数据口径", "对齐时间字段、区域、币种与销售口径，确保两期数据可比。"],
   ["对齐同比维度", "与当前 2026 年同期数据按月份、区域、渠道、产品维度逐一对齐。"],
   ["计算同比差异", "对销售额、订单量、客单价、复购率、退货率、毛利率等核心指标计算同比变化。"],
@@ -540,20 +543,20 @@ function revisionHistory(key) {
   let prior = board ? { ...snapshot, sourceVersion: base.version, baseRevision: base.revision }
     : { ...base, ...snapshot, reportId: base.id, label: "报告" };
   const questions = board ? [
-    ["08:07", "把《华东区销售趋势分析》里的目标完成率卡片突出显示，标清距离目标还差多少。"],
-    ["08:08", "保留刚才的卡片，把区域销售对比移到月度趋势图下方。"],
-    ["08:09", "再给渠道销售占比加上数据标签，把这三处调整合在一起给我看。"]
+    "把《华东区销售趋势分析》里的目标完成率卡片突出显示，标清距离目标还差多少。",
+    "保留刚才的卡片，把区域销售对比移到月度趋势图下方。",
+    "再给渠道销售占比加上数据标签，把这三处调整合在一起给我看。"
   ] : [
-    ["07:56", "请重新整理《二季度销售复盘报告》第四章，说明库存周转放缓的风险。"],
-    ["07:58", "再把库存风险的改进措施补充到第五章，和第四章的调整一起给我看。"]
+    "请重新整理《二季度销售复盘报告》第四章，说明库存周转放缓的风险。",
+    "再把库存风险的改进措施补充到第五章，和第四章的调整一起给我看。"
   ];
-  const turns = questions.map(([sentAt, question], index) => {
+  const turns = questions.map((question, index) => {
     const result = board ? { boardDraft: createBoardDraft(reference, question, prior) }
       : buildReportModificationResult(reference, question, false, prior);
     prior = result.boardDraft || result.reportDraft;
     result.superseded = index < questions.length - 1;
     if (result.superseded && !board) result.details = ["本轮修改已合并到后续草稿，未单独保存。"];
-    return { question, sentAt, mode: "reference", reference, result,
+    return { question, mode: "reference", reference, result,
       answerTitle: reference.name + " · 第 " + (index + 1) + " 轮调整" };
   });
   const final = turns.at(-1).result;
@@ -565,7 +568,10 @@ function revisionHistory(key) {
   return turns;
 }
 
-const QUERY_CONFIRMATION_MONTHS = ["5月", "6月", "7月", "8月", "9月", "10月"];
+const firstHalfSales = {
+  question: "2026 年上半年华东区销售额趋势如何？", mode: "qa",
+  salesScope: { period: "six-months", fixed: true, byCity: false, tableOnly: false }
+};
 const REVENUE_THEME_QUESTION = "近 6 个月的收入趋势如何？";
 const QUERY_CONFIRMATIONS = {
   sales: {
@@ -587,6 +593,7 @@ const QUERY_CONFIRMATIONS = {
 };
 
 const HISTORY_SCENARIOS = {
+  ...Object.fromEntries(Object.entries(HotlineQuery.history).map(([key, turns]) => [key, { hotlineHistory: turns }])),
   scheduledTaskSuccess: { scheduledHistory: "success" },
   scheduledTaskFailed: { scheduledHistory: "failed" },
   scheduledTaskEdit: { scheduledHistory: "edit" },
@@ -595,43 +602,40 @@ const HISTORY_SCENARIOS = {
   indicatorEdit: { indicatorHistory: "edit" },
   indicatorDelete: { indicatorHistory: "delete" },
   indicatorDependency: { indicatorHistory: "dependency" },
-  normal: { question: "近6个月华东区销售额趋势如何？", mode: "qa" },
+  normal: { question: "近 6 个月华东区销售额趋势如何？", mode: "qa" },
   salesConfirmation: {
-    question: "近6个月华东区销售额趋势如何？",
+    question: "近 6 个月华东区销售额趋势如何？",
     mode: "qa",
-    sentAt: "08:39",
     confirmation: { status: "pending" }
   },
   revenueThemeConfirmation: {
     question: REVENUE_THEME_QUESTION,
     mode: "qa",
-    sentAt: "08:41",
     context: { themes: themeOptionNames, references: [], attachments: [], followup: null },
     confirmation: { kind: "theme", status: "pending" }
   },
   guidedSales: {
-    question: "近6个月华东区销售额趋势如何？",
-    mode: "qa",
-    sentAt: "08:37:50",
+    ...firstHalfSales,
     guides: [
-      { text: "时间改成只看今年 6 月。", sentAt: "08:37:57" },
-      { text: "按城市拆分，只展示表格。", sentAt: "08:38:04" },
-      { text: "时间改回近 6 个月，保留按城市拆分和表格。", sentAt: "08:38:11" }
+      { text: "先只看 2026 年 6 月。" },
+      { text: "按城市拆分，只展示表格。" },
+      { text: "时间改回 2026 年上半年，保留按城市拆分和表格。" }
     ]
   },
-  free: { question: "再按城市拆分看看", mode: "qa", followup: true },
-  interpret: { question: "对这6个月的销售趋势进行整体解读", mode: "analysis", followup: true },
-  attribution: { question: "4月销售额为什么增长明显？", mode: "attribution", followup: true },
-  trend: { question: "预测未来3个月的销售趋势", mode: "trend", followup: true },
+  free: { question: "再按城市拆分看看。", mode: "qa", followup: true, salesScope: { period: "six-months", byCity: true } },
+  interpret: { question: "请整体解读上半年华东区的销售趋势。", answerTitle: "华东区上半年销售趋势解读", mode: "analysis", followup: true },
+  attribution: { question: "4 月销售额为什么增长明显？", answerTitle: "华东区 4 月销售额增长原因", mode: "attribution", followup: true },
+  trend: { question: "基于上半年的数据，预测第三季度各月销售额。", answerTitle: "华东区第三季度销售预测", mode: "trend", followup: true },
   comparison: {
-    question: "与去年同期数据进行对比分析",
+    question: "与附件中 2025 年同期的销售额对比，分析变化原因。",
+    answerTitle: "华东区上半年销售额同比分析",
     mode: "comparison",
     followup: true,
     attachment: QueryAttachments.comparisonFile
   },
-  template: { question: "按销售月报模板分析5月份经营情况", mode: "template", followup: true },
+  template: { question: "按销售月报模板分析 2026 年 5 月的经营情况。", answerTitle: "2026 年 5 月销售分析月报", mode: "template", followup: true },
   file: {
-    question: "请生成5月份销售分析月报Word文件",
+    question: "请生成 2026 年 5 月销售分析月报，保存为 Word 文件。",
     mode: "file",
     answerTitle: "2026年5月销售分析月报",
     artifact: {
@@ -643,7 +647,7 @@ const HISTORY_SCENARIOS = {
     }
   },
   filePdf: {
-    question: "请生成5月份销售分析月报PDF文件",
+    question: "请生成 2026 年 5 月销售分析月报，保存为 PDF 文件。",
     mode: "file",
     answerTitle: "2026年5月销售分析月报",
     artifact: {
@@ -655,7 +659,7 @@ const HISTORY_SCENARIOS = {
     }
   },
   filePpt: {
-    question: "请生成6月经营汇报PPT",
+    question: "请生成 2026 年 6 月经营汇报 PPT。",
     mode: "file",
     answerTitle: "2026年6月经营汇报",
     artifact: {
@@ -668,7 +672,7 @@ const HISTORY_SCENARIOS = {
     }
   },
   fileExcel: {
-    question: "请生成5月份销售明细Excel文件",
+    question: "请将 2026 年 5 月销售明细导出为 Excel 文件。",
     mode: "file",
     answerTitle: "2026年5月销售分析明细",
     artifact: {
@@ -715,10 +719,10 @@ const HISTORY_SCENARIOS = {
   reportRevision: { revisionHistory: true },
   reportAppend: {
     turns: [
-      { question: "近6个月华东区销售额趋势如何？", mode: "qa", sentAt: "07:46" },
+      firstHalfSales,
       {
         question: "把华东区的增长经验补到《二季度销售复盘报告》第五章，保留原来的 V12。",
-        mode: "reference", sentAt: "07:48", answerTitle: "将华东区增长经验写入经营建议",
+        mode: "reference", answerTitle: "将华东区增长经验写入经营建议",
         reference: { ...reportHistoryRef, meta: "销售经营 / Word · 引用版本 V12" },
         result: {
           badge: "对话添加报告", title: "已保存为新版本 V13", savedKey: "report:r1",
@@ -730,7 +734,7 @@ const HISTORY_SCENARIOS = {
       },
       {
         question: "再把推广建议写具体些，列出线上促销、大客户运营和仓配优化，直接更新 V13。",
-        mode: "reference", sentAt: "07:50", answerTitle: "细化华东区经营经验的推广措施",
+        mode: "reference", answerTitle: "细化华东区经营经验的推广措施",
         reference: reportHistoryRef,
         result: {
           badge: "引用修改报告", title: "已更新当前版本 V13", savedKey: "report:r1",
@@ -745,10 +749,10 @@ const HISTORY_SCENARIOS = {
 };
 
 const analysisReportTasks = [
-  { id: "reportCoreConclusion", text: "华东区近6个月销售额保持持续增长，6月达到3248万元，较1月提升49.0%。4月后增长速度明显加快，整体趋势稳定向上。", block: 0 },
-  { id: "reportMetric1", text: "销售额：1月 2180 万提升至 6月 3248 万，规模增长清晰。", block: 1 },
-  { id: "reportMetric2", text: "环比：4月环比 +15.1% 为阶段最高，5月、6月仍维持正增长。", block: 1 },
-  { id: "reportMetric3", text: "量价：订单量与客单价同步上升，说明增长具备结构性支撑。", block: 1 },
+  { id: "reportCoreConclusion", text: "上半年华东区销售额合计 16,308 万元。6 月销售额为 3,248 万元，较 1 月增长 49.0%。4 月增速最高，此后两个月销售额继续增长，增速逐月放缓。", block: 0 },
+  { id: "reportMetric1", text: "1 月销售额为 2,180 万元，6 月增至 3,248 万元，增加 1,068 万元。", block: 1 },
+  { id: "reportMetric2", text: "4 月环比增长 15.1%，5 月和 6 月增幅分别回落至 8.0% 和 4.1%。", block: 1 },
+  { id: "reportMetric3", text: "订单量从 12,430 单增至 17,260 单，客单价从 1,754 元升至 1,882 元。", block: 1 },
   { id: "reportExternal1", text: "营销活动：4月促销活动提升转化效率，对新增销售贡献明显。", block: 2 },
   { id: "reportExternal2", text: "渠道变化：线上渠道贡献提升，加速整体销售规模放大。", block: 2 },
   { id: "reportExternal3", text: "季节因素：二季度需求回暖，与销售增速抬升阶段一致。", block: 2 },
@@ -758,21 +762,21 @@ const analysisReportTasks = [
 ];
 
 const attributionReportTasks = [
-  { id: "attributionCoreConclusion", text: "4月华东区销售额 2890 万元，环比 +15.1%，显著超出近 6 个月平均环比增速（+6.7%）+8.4pct，属于结构性异常增长。增量 380 万元主要来自线上渠道大促 + 重点客户集中下单 + 高端新品首销。", block: 0, embedChart: true },
+  { id: "attributionCoreConclusion", text: "4 月华东区销售额为 2,890 万元，较 3 月增加 380 万元，环比增长 15.1%。线上渠道和大客户直销分别贡献 160 万元和 95 万元，合计占增量的 67.1%。", block: 0, embedChart: true },
   { id: "attributionDriver1", text: "4·25 线上大促：活动期间 GMV 同比 +38%，线上渠道占比由 35% 提升至 42%。", block: 2 },
   { id: "attributionDriver2", text: "A 系列高端新品上市：4 月首销贡献订单 110 万元，单价高于均值 28%，拉升整体客单价。", block: 2 },
-  { id: "attributionDriver3", text: "大客户集中放量：客户 X、Y 的季度采购在 4 月统一落账，单月增量 95 万元。", block: 2 },
+  { id: "attributionDriver3", text: "上海伟业和杭州凯越的季度采购在 4 月集中入账，带动大客户直销增加 95 万元。", block: 2 },
   { id: "attributionDriver4", text: "履约能力提升：4 月平均交付周期由 6 天缩短至 4 天，订单兑付率显著改善。", block: 2 },
-  { id: "attributionSustain1", text: "大客户订单一次性：X、Y 为季度集中采购，5 月预计回落 60~80 万元。", block: 3 },
-  { id: "attributionSustain2", text: "大促效应不可持续：4·25 大促拉动集中在 4 月，5 月需求会回归常态。", block: 3 },
+  { id: "attributionSustain1", text: "两家重点客户均按季度集中采购，后续月份的订单可能回落。", block: 3 },
+  { id: "attributionSustain2", text: "4 月促销带来的增量主要集中在活动期间，5 月和 6 月的增速已放缓。", block: 3 },
   { id: "attributionSustain3", text: "新品后劲较强：A 系列在 5、6 月仍有补货预期，月均贡献 80~100 万元。", block: 3 },
-  { id: "attributionAction1", text: "5 月剔除促销影响后跟踪线上自然销，评估真实需求增量。", block: 4 },
-  { id: "attributionAction2", text: "与 X、Y 协商分月供货节奏，平滑大客户波动。", block: 4 },
+  { id: "attributionAction1", text: "单独跟踪促销期以外的线上销售额，核对日常需求变化。", block: 4 },
+  { id: "attributionAction2", text: "与上海伟业、杭州凯越协商分月供货，降低集中采购对月度业绩的影响。", block: 4 },
   { id: "attributionAction3", text: "提前为 A 系列新品备货 + 营销侧重，承接 5、6 月需求。", block: 4 }
 ];
 
 const trendReportTasks = [
-  { id: "trendOverview", text: "近 6 个月销售额从 1 月 2180 万元持续增长到 6 月 3248 万元（+49.0%）。基于历史趋势 + 季节性 + 业务节奏修正，未来 3 个月（7-9 月）预计为 3380、3520、3680 万元，环比保持 +4~4.5%，第三季度合计 10580 万元，同比 +28.1%。", block: 0, embedChart: true },
+  { id: "trendOverview", text: "按上半年销售趋势推算，第三季度销售额预计为 10,580 万元。7 月至 9 月分别预计为 3,380 万元、3,520 万元和 3,680 万元，月度增幅在 4.1% 至 4.5% 之间。", block: 0, embedChart: true },
   { id: "trendModelIntro", text: "预测以近 6 个月销售时序为底层数据，采用 Holt-Winters 三参数指数平滑（α=0.62、β=0.18、γ=0.30），叠加 4·25 大促与 9 月双节季节性修正，并按业务规则对新品上市与大客户节奏进行权重调整。", block: 2 },
   { id: "trendRiskUp1", text: "9 月双节叠加旺季，节奏与活动有望进一步放大销售增速。", block: 3 },
   { id: "trendRiskUp2", text: "A 系列高端新品渠道铺货持续扩张，对客单价具备拉升空间。", block: 3 },
@@ -786,7 +790,7 @@ const trendReportTasks = [
 ];
 
 const comparisonReportTasks = [
-  { id: "comparisonOverview", text: "基于上传的 2025 年 1-6 月华东区销售明细（约 7.5 万行）与当前查询的 2026 年同期数据进行同比对比：销售额 16,308 万 vs 12,640 万，同比 +29.0%；订单量 +14.9%、客单价 +12.3%；复购率 +4.2pp、退货率 -0.9pp、毛利率 +2.3pp。规模拉动 + 量价齐升 + 客户粘性改善 + 盈利质量提升，四重驱动支撑同期业绩高质量增长。", block: 0, embedChart: true },
+  { id: "comparisonOverview", text: "2026 年上半年华东区销售额为 16,308 万元，较附件中的上年同期增加 3,668 万元，同比增长 29.0%。结合销售分析主题中的同期数据，订单量和客单价分别增长 14.9% 和 12.3%，复购率提高 4.2 个百分点。", block: 0, embedChart: true },
   { id: "comparisonDriverM1", text: "2026 年新增 4·25 大促与 6·18 升级 2 场年中活动，新增订单贡献占总增量的 21%。", block: 3 },
   { id: "comparisonDriverM2", text: "直播带货 GMV 占比由 2025 年的 5% 提升至 2026 年的 12%，是新增量的主要来源。", block: 3 },
   { id: "comparisonDriverC1", text: "线上自营渠道占比由 2025 年的 35% 提升至 2026 年的 41%，规模效应放大。", block: 3 },
@@ -794,7 +798,7 @@ const comparisonReportTasks = [
   { id: "comparisonDriverS1", text: "高端系列与主推新品上量，带动客单价同比 +12.3%，结构升级显著。", block: 3 },
   { id: "comparisonDriverS2", text: "户外 / 出行品类同比 +28%，与销售结构改善方向吻合。", block: 3 },
   { id: "comparisonAction1", text: "沿用 2026 营销节奏与渠道组合，巩固已验证的 +29% 同比增速与高 ROI 模式。", block: 4 },
-  { id: "comparisonAction2", text: "识别 2026 高增长贡献区域，反向复制到 2025 同期表现偏弱的城市与渠道。", block: 4 },
+  { id: "comparisonAction2", text: "对比各城市的渠道结构，优先在增速较低的城市核查重点客户的复购情况。", block: 4 },
   { id: "comparisonAction3", text: "周度跟踪销售额、客单价、退货率三项核心指标，同比波动 ±5% 触发预警与干预。", block: 4 }
 ];
 
@@ -918,6 +922,7 @@ function openSideMenu(event, type) {
   hideChartContextMenu();
 
   const menu = type === "favorite" ? favoriteContextMenu : historyContextMenu;
+  if (type === "history") menu.querySelector("[data-sq-icon=pin]").textContent = activeSideItem.classList.contains("pinned") ? "取消置顶" : "置顶";
   menu.style.left = `${event.clientX}px`;
   menu.style.top = `${event.clientY}px`;
   menu.classList.remove("hidden");
@@ -933,7 +938,12 @@ function sideMenuAction(action) {
     openDeleteConfirm();
     return;
   }
-  showToast(`${action}操作已模拟`);
+  if (action === "置顶" && activeSideItem?.closest("#historyList")) {
+    activeSideItem.classList.toggle("pinned");
+    refreshHistoryList();
+    return;
+  }
+  if (action === "查看反馈") activeSideItem?.click();
 }
 
 function startEditSideTitle() {
@@ -996,6 +1006,7 @@ function confirmDelete() {
       resetChat();
     }
     activeSideItem.remove();
+    refreshHistoryList();
     activeSideItem = null;
   }
   closeModal();
@@ -1847,7 +1858,7 @@ function buildSpecialAnalysisFileProfile(run) {
   return {
     type: "word",
     name: `${reportName}.docx`,
-    meta: "Word 文档 · 示例报告",
+    meta: "Word 文档 · 专项分析",
     title: `${title}已生成`,
     generatingTitle: `正在生成${title}`,
     summary: `已${scope ? `根据${scope}的业务数据` : "根据本次分析要求"}生成${title}。${skill?.desc || "报告包含专项分析结论与改进建议。"}`,
@@ -1891,9 +1902,9 @@ function buildSkillReportProfile(run) {
     const charts = results.filter((r) => r.part.type === 'chart').slice(0, 3);
     const analyses = results.filter((r) => r.part.type === 'analysis');
     return {
-      title, section1: '一、报告内容摘要', section2: '二、内容生成进度', section2Intro: '根据已确认的内容配置执行，结果使用示例数据演示。',
+      title, section1: '一、报告内容摘要', section2: '二、内容生成进度', section2Intro: '按已确认的内容配置生成指标、图表与分析。',
       section3: '三、模板图表数据', section3Intro: '按模板绑定的分类和数值字段展示查询结果。', section4: '四、模板分析内容', planTitle: '后续分析',
-      kpis: metrics.map(({ part, result }) => [part.name, result.text, '', '原模板指标', '示例数据']),
+      kpis: metrics.map(({ part, result }) => [part.name, result.text, '', '原模板指标', '已生成']),
       progress: Object.entries({ metric: '指标', chart: '图表', analysis: '分析模块' }).map(([type, name]) => { const group = results.filter((r) => r.part.type === type); return [name, `${group.length ? Math.round(group.filter((r) => r.result.ok).length / group.length * 100) : 100}%`, '100%']; }),
       contributions: charts.map(({ part, result }) => { const max = Math.max(...result.rows.map((row) => row.value), 1); return [part.name, result.rows.map((row) => [row.category, String(row.value), `${row.value / max * 100}%`])]; }),
       tasks: {
@@ -1902,7 +1913,7 @@ function buildSkillReportProfile(run) {
         risks: [1, 2, 3].map((i) => analyses[i]?.result.text || '当前模板没有更多对应分析内容。'),
         plans: [4, 5, 6].map((i) => analyses[i]?.result.text || '当前模板没有更多对应分析内容。')
       },
-      steps: [['读取技能模板', '读取原 Word 模板、内容位置及已确认配置。'], ['识别查询参数', bindings ? '绑定本次查询参数：' + bindings : '按已确认的 SQL 配置准备查询。'], ['执行指标与图表查询', '按每个内容项的 SQL 获取示例结果并生成图表。'], ['生成模块分析', '依据引用数据和各模块提示词生成分析文字。'], ['回填模板内容', '按绑定位置回填内容，保留原 Word 样式与版式。']]
+      steps: [['读取技能模板', '读取原 Word 模板、内容位置及已确认配置。'], ['识别查询参数', bindings ? '绑定本次查询参数：' + bindings : '按已确认的 SQL 配置准备查询。'], ['执行指标与图表查询', '按每个内容项的 SQL 获取查询结果并生成图表。'], ['生成模块分析', '依据引用数据和各模块提示词生成分析文字。'], ['回填模板内容', '按绑定位置回填内容，保留原 Word 样式与版式。']]
     };
   }
   if (run.key === "campaign") {
@@ -1964,14 +1975,20 @@ function buildSkillReportProfile(run) {
     };
   }
 
-  const period = "本月";
+  const may = /2026\s*年\s*5\s*月/.test(run.prompt);
+  const period = may ? "2026 年 5 月" : "本月";
   return {
-    title,
+    title: may ? "华东区 2026 年 5 月销售分析月报" : title,
     section1: "一、月度业绩概述", section2: "二、核心指标完成情况", section2Intro: "按月度目标对齐，跟踪 5 项核心指标的完成度，颜色越深完成度越高。", section3: "三、区域与渠道贡献", section3Intro: `${period}区域、渠道、产品三个维度 TOP 贡献排名。`, section4: "四、风险预警与下月计划", planTitle: "下月计划",
-    kpis: [["销售额", "3,248", "万元", "目标 3,100 万 · 完成 104.8%", "同比 +31.2%"], ["订单量", "4.36", "万单", "目标 4.20 万单 · 完成 103.8%", "同比 +26.4%"], ["客单价", "745", "元", "目标 738 元 · 完成 100.9%", "同比 +3.9%"], ["毛利率", "32.6", "%", "目标 31.5% · 高 1.1pp", "环比 +0.5pp"]],
-    progress: [["销售额完成率", "104.8%", "100%"], ["订单量完成率", "103.8%", "100%"], ["客单价完成率", "100.9%", "100%"], ["毛利率完成率", "103.5%", "100%"], ["复购率完成率", "106.4%", "100%"]],
+    kpis: may ? [
+      ["销售额", "3,120", "万元", "目标 3,100 万 · 完成 100.6%", "同比 +38.1%"],
+      ["订单量", "16,880", "单", "目标 16,500 单 · 完成 102.3%", "环比 +6.0%"],
+      ["客单价", "1,848", "元", "目标 1,820 元 · 完成 101.5%", "环比 +1.8%"],
+      ["毛利率", "32.6", "%", "目标 31.5% · 高 1.1 个百分点", "环比 +0.5 个百分点"]
+    ] : [["销售额", "3,248", "万元", "目标 3,100 万 · 完成 104.8%", "同比 +31.2%"], ["订单量", "4.36", "万单", "目标 4.20 万单 · 完成 103.8%", "同比 +26.4%"], ["客单价", "745", "元", "目标 738 元 · 完成 100.9%", "同比 +3.9%"], ["毛利率", "32.6", "%", "目标 31.5% · 高 1.1pp", "环比 +0.5pp"]],
+    progress: [["销售额完成率", may ? "100.6%" : "104.8%", "100%"], ["订单量完成率", may ? "102.3%" : "103.8%", "100%"], ["客单价完成率", may ? "101.5%" : "100.9%", "100%"], ["毛利率完成率", "103.5%", "100%"], ["复购率完成率", "106.4%", "100%"]],
     contributions: [["区域贡献 TOP3", [["上海", "32.8%"], ["苏州", "21.4%"], ["杭州", "15.7%"]]], ["渠道贡献 TOP3", [["线上自营", "42.1%"], ["线下门店", "35.9%"], ["经销商", "22.0%"]]], ["产品贡献 TOP3", [["智能设备", "39.1%"], ["配件类", "27.9%"], ["服务类", "17.2%"]]]],
-    tasks: { summary: `${period}经营表现稳健：销售额 3,248 万元，月度目标完成率 104.8%，同比增长 31.2%；订单量、客单价和毛利率均达到目标，整体延续高质量增长态势。`, overview: `${period}销售额 3,248 万元，同比 +31.2%、环比 +4.5%；订单量 4.36 万单，同比 +26.4%；客单价 745 元，同比 +3.9%；毛利率 32.6%，较目标高 1.1 个百分点。华东重点城市和线上自营仍是主要增长来源。`, risks: ["二三线城市客单价增速放缓，需要关注价格敏感型客户的转化变化。", "经销商库存周转放慢至 39 天，应主动调整发货和促销节奏。", "智能配件品类退货率小幅上升，需复盘商品质量和详情表达。"], plans: ["延续重点城市增长节奏，补充二线城市新客获取活动。", "优化经销商库存结构，将库存周转控制在 36 天以内。", "升级会员分层运营，推动下月复购率再提升 1 个百分点。"] },
+    tasks: { summary: may ? "5 月华东区销售额为 3,120 万元，完成目标的 100.6%，同比增长 38.1%。订单量、客单价和毛利率均达到目标。" : `${period}经营表现稳健：销售额 3,248 万元，月度目标完成率 104.8%，同比增长 31.2%；订单量、客单价和毛利率均达到目标，整体延续高质量增长态势。`, overview: may ? "较 4 月增加 230 万元，环比增长 8.0%。本月共成交 16,880 单，客单价为 1,848 元。毛利率为 32.6%，比目标高 1.1 个百分点。" : `${period}销售额 3,248 万元，同比 +31.2%、环比 +4.5%；订单量 4.36 万单，同比 +26.4%；客单价 745 元，同比 +3.9%；毛利率 32.6%，较目标高 1.1 个百分点。华东重点城市和线上自营仍是主要增长来源。`, risks: ["二三线城市客单价增速放缓，需要关注价格敏感型客户的转化变化。", "经销商库存周转放慢至 39 天，应主动调整发货和促销节奏。", "智能配件品类退货率小幅上升，需复盘商品质量和详情表达。"], plans: ["延续重点城市增长节奏，补充二线城市新客获取活动。", "优化经销商库存结构，将库存周转控制在 36 天以内。", "升级会员分层运营，推动下月复购率再提升 1 个百分点。"] },
     steps: [["识别报告需求", `识别用户需要生成${period}经营分析报告。`], ["匹配数据口径", "对齐销售额、订单量、客单价等核心指标。"], ["提取月度数据", `按${period}抽取区域、渠道、产品和客户数据。`], ["生成报告章节", "生成业绩概述、指标完成、结构贡献、风险和计划。"], ["格式化与校对", "校对术语、数据单位与同环比口径，输出最终报告。"]]
   };
 }
@@ -2322,9 +2339,12 @@ function renderReportModificationPreview(scenario) {
   const link = document.getElementById("referenceReportLink");
   const draft = scenario.result?.reportDraft;
   preview?.classList.toggle("hidden", !draft);
-  const target = getReferenceItem(scenario.result.savedKey || draft?.key) || (draft && getReferenceItem(draft.key));
+  const target = getReferenceItem(scenario.result.savedKey || draft?.key || scenario.reference?.key) || (draft && getReferenceItem(draft.key));
   link?.classList.toggle("hidden", !target || Boolean(scenario.result.superseded));
-  if (link && target) link.dataset.reportId = target.key.replace(/^report:/, "");
+  if (link && target) {
+    link.dataset.referenceKey = target.key;
+    link.querySelector("span").textContent = target.kind === "board" ? "查看看板" : "查看报告";
+  }
   if (!draft || !preview) return;
   const esc = window.ReportReference.escapeHTML;
   const status = scenario.result.superseded ? "已合并到后续草稿" : scenario.result.pendingSave ? "未保存" : "已保存";
@@ -2336,12 +2356,12 @@ function renderReportModificationPreview(scenario) {
 }
 
 function openReferencedReport(button) {
-  const reportId = button.closest("[data-report-id]")?.dataset.reportId;
-  if (!reportId) return;
-  // 先让新标签页继承本轮报告数据，再断开对问数页的引用。
-  const tab = window.open(`report.html?report=${encodeURIComponent(reportId)}`, "_blank");
+  const ref = getReferenceItem(button.dataset.referenceKey);
+  if (!ref) return showToast("引用内容已不可用");
+  const url = ref.kind === "board" ? "board.html?boardId=" : "report.html?report=";
+  const tab = window.open(url + encodeURIComponent(ref.key.split(":")[1]), "_blank");
   if (tab) tab.opener = null;
-  else showToast("未能打开报告，请允许本站打开新标签页后重试");
+  else showToast("无法打开引用内容，请允许本站打开新标签页后重试");
 }
 
 function runQuestion(edit = null, options = {}) {
@@ -2354,6 +2374,10 @@ function runQuestion(edit = null, options = {}) {
     attachments: QueryAttachments.getPending()
   };
   const ctx = context.followup;
+  const previousTurn = edit?.turn || ctx?.source || questionTurns.get(currentChatMessage);
+  const inheritedScope = previousTurn?.salesScope && !previousTurn.confirmation && (ctx || /城市|拆分|按月|只看|表格|图表/.test(inputText))
+    && !/华北|华南|西部|东北/.test(inputText) ? { ...previousTurn.salesScope } : null;
+  if (inheritedScope) applySalesDemoGuide(inheritedScope, inputText);
   const previousIndicator = edit?.turn.indicator || questionTurns.get(currentChatMessage)?.indicator;
   // 自然语言维护在各类会话中直接识别，不受所选技能、引用或追问上下文限制。
   const indicatorRun = !options.scheduled && !/定时任务|任务配置|这个任务/.test(inputText)
@@ -2366,6 +2390,11 @@ function runQuestion(edit = null, options = {}) {
       return;
     }
   }
+  const previousHotline = context.themes.includes(HotlineQuery.theme)
+    ? (edit?.turn || questionTurns.get(currentChatMessage))?.hotline : null;
+  const hotline = options.hotline || (!indicatorRun && !options.scheduled && !context.attachments?.length
+    && !context.references.length && selectedSkillKey === "general"
+    && HotlineQuery.resolve(inputText, previousHotline, context.themes.length === 1 && context.themes[0] === HotlineQuery.theme));
   const previousSkill = edit?.turn.skillRun;
   if (!indicatorRun && !edit && !ctx && !context.references.length && !validateSelectedSkill()) return;
   const selectedSkill = !edit && selectedSkillKey !== "general" ? SKILL_DEFINITIONS[selectedSkillKey] : null;
@@ -2411,6 +2440,25 @@ function runQuestion(edit = null, options = {}) {
   }
   activeReferenceRun = null;
   activeSkillRun = null;
+
+  if (hotline) {
+    if (!activeConversationItem) createConversationItem(inputText, HotlineQuery.theme);
+    handleThemeChange(HotlineQuery.theme);
+    conversationChanged = true;
+    renderCompletedHistoryTurn(HotlineQuery.turn(inputText, hotline));
+    if (!options.scheduled) window.AuditStore?.query(questionTurns.get(currentChatMessage), activeConversationItem);
+    setQuestionEditorContent("");
+    clearFollowupContext();
+    QueryAttachments.clearPending();
+    focusQuestionComposer();
+    requestAnimationFrame(scrollToAnswerBottom);
+    return;
+  }
+
+  if (!indicatorRun && previousHotline && context.themes.length === 1 && context.themes[0] === HotlineQuery.theme) {
+    handleThemeChange(DEFAULT_THEME);
+    context.themes = getSelectedThemeList();
+  }
 
   if (indicatorRun) {
     if (edit) window.IndicatorChat.invalidate(previousIndicator);
@@ -2462,7 +2510,7 @@ function runQuestion(edit = null, options = {}) {
     submittedQuestion = getFinalSkillPrompt(activeSkillRun, inputText);
     answerTitle = getSkillAnswerTitle(activeSkillRun);
   } else {
-    submittedQuestion = inputText || "近6个月华东区销售额趋势如何？";
+    submittedQuestion = inputText || "近 6 个月华东区销售额趋势如何？";
     mode = detectModeFromText(submittedQuestion);
     activeSkillRun = mode === "template"
       ? { key: "monthly", skillId: null, prompt: submittedQuestion }
@@ -2495,6 +2543,7 @@ function runQuestion(edit = null, options = {}) {
   startAnswerSimulation({
     mode,
     questionText: submittedQuestion,
+    salesScope: mode === "qa" ? inheritedScope : null,
     answerTitle,
     context,
     thinkingDuration: options.thinkingDuration
@@ -2513,18 +2562,7 @@ function appendQuestionReference(reference) {
   userQuestionBubble.appendChild(card);
 }
 
-function renderMessageTime(element, sentAt) {
-  element.classList.toggle("hidden", !sentAt);
-  element.textContent = "";
-  if (!sentAt) {
-    element.removeAttribute("datetime");
-    return;
-  }
-  element.dateTime = sentAt;
-  element.textContent = /^\d{2}:\d{2}(?::\d{2})?$/.test(sentAt)
-    ? sentAt.slice(0, 5)
-    : new Date(sentAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-}
+const renderMessageTime = QueryHistory.messageTime;
 
 function renderQuestionTurn(turn) {
   questionTurns.set(currentChatMessage, turn);
@@ -2643,7 +2681,7 @@ function prepareCompletedHistoryTurn(scenario) {
   const turn = {
     ...scenario,
     confirmation: scenario.confirmation && { ...scenario.confirmation },
-    sentAt: scenario.sentAt ?? activeConversationItem?.querySelector("em:last-child")?.textContent.match(/\b\d{2}:\d{2}\b/)?.[0],
+    sentAt: scenario.sentAt || new Date().toISOString(),
     skillRun: activeSkillRun,
     context: scenario.context || {
       themes: ["销售分析"],
@@ -2653,34 +2691,16 @@ function prepareCompletedHistoryTurn(scenario) {
     },
     guides: scenario.guides || []
   };
-  if (!turn.salesScope) {
-    turn.salesScope = getSalesDemoScope(turn.question, turn.mode);
-    if (turn.salesScope) turn.guides.forEach((guide) => applySalesDemoGuide(turn.salesScope, guide.text));
-  }
+  turn.salesScope = turn.salesScope ? { ...turn.salesScope } : getSalesDemoScope(turn.question, turn.mode);
+  if (turn.salesScope) turn.salesScope.anchor ||= turn.sentAt;
+  if (turn.salesScope) turn.guides.forEach(guide => applySalesDemoGuide(turn.salesScope, guide.text));
   currentAnswerTitle = scenario.answerTitle || getSalesDemoTitle(turn.salesScope)
     || generateAnswerTitle(scenario.question, scenario.mode, turn.context.themes);
   resetAnswerSimulation();
   renderQuestionTurn(turn);
-  if (resultTitle) resultTitle.textContent = currentAnswerTitle;
-  if (resultTitle?.nextElementSibling) {
-    if (scenario.mode === "reference") {
-      const operation = scenario.result?.savedKey ? "已保存"
-        : scenario.result?.superseded ? "已合并到后续草稿"
-        : scenario.result?.boardDraft || scenario.result?.pendingSave ? "编辑草稿" : "引用分析";
-      resultTitle.nextElementSibling.textContent = `${operation} · ${scenario.reference?.label || "引用"}：${scenario.reference?.name || "-"} · 历史对话`;
-    } else {
-      const historyModeLabels = {
-        qa: "交互问数",
-        analysis: "数据解读",
-        attribution: "归因分析",
-        trend: "趋势分析",
-        comparison: "对比分析",
-        template: "模板分析",
-        file: "文件生成任务"
-      };
-      resultTitle.nextElementSibling.textContent = `${historyModeLabels[scenario.mode] || "智能问数"} · 历史对话直接展示`;
-    }
-  }
+  turn.answerTitle = currentAnswerTitle;
+  resultTitle.textContent = currentAnswerTitle;
+  resultTitle.nextElementSibling.textContent = answerMetadata(turn);
   welcomeBlock?.classList.add("hidden");
   answerBlock?.classList.remove("hidden");
   mainPanel?.classList.remove("initial-state");
@@ -2856,10 +2876,10 @@ function applyGeneratedFileProfile(profile, completed) {
   }
   const card = fileResult?.querySelector(".generated-file-card");
   if (card) {
-    if (activeGeneratedFile.skillReport) card.dataset.skillReport = JSON.stringify(activeGeneratedFile);
-    else delete card.dataset.skillReport;
-    card.querySelector('[onclick^="downloadGeneratedFile"]')?.setAttribute("onclick", activeGeneratedFile.skillReport ? "downloadGeneratedFile(this)" : "downloadGeneratedFile()");
-    card.querySelector('[onclick^="saveGeneratedFileToReport"]')?.setAttribute("onclick", activeGeneratedFile.skillReport ? "saveGeneratedFileToReport(this)" : "saveGeneratedFileToReport()");
+    card.dataset.skillReport = JSON.stringify(activeGeneratedFile);
+    const previewable = ["file", "filePdf", "filePpt", "fileExcel"].some(key =>
+      HISTORY_SCENARIOS[key].artifact.name === activeGeneratedFile.name);
+    card.querySelector("[data-generated-preview]").classList.toggle("hidden", !previewable);
   }
 }
 
@@ -3140,7 +3160,7 @@ function renderQueryConfirmation(confirmation) {
     message.textContent = theme ? `已按「${theme} · ${label}」查询近 6 个月的数据。` : `已按${label}口径继续查询。`;
     badge.textContent = theme ? `${confirmation.automatic ? "已匹配" : "已确认主题"} · ${theme}` : `已确认口径 · ${label}`;
   } else if (confirmation.status === "custom") {
-    message.textContent = `已收到你的口径「${confirmation.reply}」。当前示例只提供实收金额和下单金额的数据。`;
+    message.textContent = `已收到你的口径「${confirmation.reply}」。当前可查询的统计口径为实收金额和下单金额。`;
     badge.textContent = "已记录口径";
   } else {
     message.textContent = confirmation.status === "skipped"
@@ -3161,14 +3181,16 @@ function renderConfirmedQueryResult(confirmation) {
   const growth = ((values.at(-1) / values[0] - 1) * 100).toFixed(1);
   resultCard.classList.add("is-confirmation-result");
   resultTitle.textContent = `${region}近 6 个月${label}趋势`;
-  resultTitle.nextElementSibling.textContent = `${theme || "销售分析"} · 2026 年 5–10 月 · 模拟数据`;
+  const { names, period } = QueryHistory.months(questionTurns.get(currentChatMessage).sentAt);
+  resultTitle.nextElementSibling.textContent = [theme || "销售分析", region, period].filter(Boolean).join(" · ");
   const changeNote = values.every((value, index) => index === 0 || value > values[index - 1])
-    ? "各月持续增长。" : "8 月小幅回落，9 月恢复增长。";
-  aiConclusion.textContent = `${region}${label}从 5 月的 ${format.format(values[0])} 万元增至 10 月的 ${format.format(values.at(-1))} 万元，增长 ${growth}%。${changeNote}`;
+    ? "各月持续增长。" : names[3] + "小幅回落，" + names[4] + "恢复增长。";
+  aiConclusion.textContent = region + label + "从 " + names[0] + "的 " + format.format(values[0]) + " 万元增至 "
+    + names[5] + "的 " + format.format(values.at(-1)) + " 万元，增长 " + growth + "%。" + changeNote;
   tableResult.querySelector("table").innerHTML = `<thead><tr><th>月份</th><th class="num">${label}（万元）</th><th class="num">环比增长</th></tr></thead><tbody>${values.map((value, index) => {
     const previous = values[index - 1];
     const change = previous ? `${value >= previous ? "+" : ""}${((value / previous - 1) * 100).toFixed(1)}%` : "—";
-    return `<tr><td>${QUERY_CONFIRMATION_MONTHS[index]}</td><td class="num">${format.format(value)}</td><td class="num">${change}</td></tr>`;
+    return `<tr><td>${names[index]}</td><td class="num">${format.format(value)}</td><td class="num">${change}</td></tr>`;
   }).join("")}</tbody>`;
   qaChartHeading.textContent = `${region}${label}月度趋势`;
   chartResult.classList.remove("hidden");
@@ -3218,6 +3240,8 @@ function finishQueryConfirmation(decision) {
 
   turn.confirmation = metric ? { kind, status: "confirmed", metric }
     : { kind, status: choice || "custom", reply };
+  turn.answeredAt = new Date().toISOString();
+  if (metric) window.AuditStore?.query(turn, activeConversationItem);
   const badge = activeConversationItem?.querySelector("[data-confirmation-status]");
   if (badge) {
     badge.classList.add("hidden");
@@ -3272,7 +3296,8 @@ queryConfirmationForm.addEventListener("keydown", (event) => {
 });
 reopenQueryConfirmation.addEventListener("click", () => setQueryConfirmationCollapsed(false));
 document.getElementById("historyList").addEventListener("keydown", (event) => {
-  const item = event.target.closest("[data-indicator-history], [data-query-confirmation-history], [data-scheduled-history]");
+  if (event.target.closest("input")) return;
+  const item = event.target.closest(".history-item");
   if (!item || event.isComposing || (event.key !== "Enter" && event.key !== " ")) return;
   event.preventDefault();
   item.click();
@@ -3281,20 +3306,33 @@ document.getElementById("historyList").addEventListener("keydown", (event) => {
 
 function renderCompletedHistoryTurn(scenario, options = {}) {
   prepareCompletedHistoryTurn(scenario);
+  renderTurnContent(options);
   const turn = questionTurns.get(currentChatMessage);
+  turn.answerTitle = resultTitle.textContent;
+  completeMessage(turn);
+}
+
+function renderTurnContent(options) {
+  const turn = questionTurns.get(currentChatMessage);
+  if (turn.hotline) {
+    insightBox.classList.add("hidden");
+    HotlineQuery.render(document.getElementById("hotlineResult"), turn.hotline, resultTitle.nextElementSibling);
+    return;
+  }
   if (turn.scheduledChange) {
     insightBox.classList.add("hidden");
-    resultTitle.textContent = "定时任务配置";
-    resultTitle.nextElementSibling.textContent = "会话修改 · " + (turn.scheduledChange.draft?.name || "关联任务不可用");
+    resultTitle.textContent = turn.scheduledChange.draft?.name || "关联任务不可用";
+    resultTitle.nextElementSibling.textContent = ["定时任务", "配置修改", ...turn.context.themes].join(" · ");
     window.ScheduledTaskChat.render(document.getElementById("scheduledTaskChatResult"), turn.scheduledChange);
     return;
   }
   if (turn.scheduledRecord && renderScheduledRecordHistory(turn)) return;
   if (turn.mode === "indicator") {
     insightBox?.classList.add("hidden");
-    resultTitle.nextElementSibling.textContent = turn.indicator.historyExample
-      ? "指标维护 · 历史示例 · 只读回放"
-      : "指标体系 · 自然语言维护 · 回复确认后同步公共指标与主题目录";
+    const indicator = turn.indicator;
+    const action = { create: "新增指标", edit: "修改指标", delete: "删除指标", view: "查看指标" }[indicator.action] || "指标维护";
+    resultTitle.textContent = indicator.draft?.name || turn.answerTitle;
+    resultTitle.nextElementSibling.textContent = ["指标体系", action, ...turn.context.themes].join(" · ");
     window.IndicatorChat.render(document.getElementById("indicatorChatResult"), turn.indicator);
     return;
   }
@@ -3330,42 +3368,31 @@ function loadHistoryScenario(key, item) {
   resetChat();
   setActiveConversationItem(item);
   const themes = snapshot?.at(-1)?.context?.themes || scenario?.context?.themes;
-  if (isRevenueThemeExample || (themes && hasAllThemes(themes))) handleThemeChange(ALL_THEMES);
-  if (scenario?.revisionHistory || scenario?.turns) {
-    const turns = snapshot || (scenario.revisionHistory ? revisionHistory(key) : scenario.turns);
-    const last = turns.at(-1);
+  if (snapshot?.at(-1)?.hotline || (!snapshot && scenario?.hotlineHistory)) handleThemeChange(HotlineQuery.theme);
+  else if (isRevenueThemeExample || (themes && hasAllThemes(themes))) handleThemeChange(ALL_THEMES);
+  else if (themes?.length === 1) handleThemeChange(themes[0]);
+  else handleThemeChange(DEFAULT_THEME);
+
+  let turns = snapshot;
+  if (!turns) {
+    if (scenario.scheduledHistory) turns = window.ScheduledTaskChat.history(scenario.scheduledHistory);
+    else {
+      const raw = scenario.hotlineHistory || scenario.turns
+        || (scenario.revisionHistory && revisionHistory(key))
+        || (scenario.indicatorHistory && window.IndicatorChat.history(scenario.indicatorHistory))
+        || (scenario.followup ? [key === "free" ? HISTORY_SCENARIOS.normal : firstHalfSales, scenario] : [scenario]);
+      turns = QueryHistory.timeline(item, raw);
+    }
+    conversationSnapshots.set(item, turns);
+  }
+  const last = turns.at(-1);
+  if (!last) return;
+  if (last.mode === "reference") {
     const target = getReferenceItem(last.result?.saveBase?.key || last.result?.savedKey || last.reference?.key);
     selectedReferences = target ? [target] : [];
     renderReferencePreview();
-    renderHistoryTurnSequence(turns);
-    return;
   }
-  if (snapshot) {
-    renderHistoryTurnSequence(snapshot);
-    return;
-  }
-  if (scenario.scheduledHistory) {
-    const turns = window.ScheduledTaskChat.history(scenario.scheduledHistory);
-    conversationSnapshots.set(item, turns);
-    renderHistoryTurnSequence(turns);
-    return;
-  }
-  if (scenario.indicatorHistory) {
-    const turns = window.IndicatorChat.history(scenario.indicatorHistory);
-    conversationSnapshots.set(item, turns);
-    renderHistoryTurnSequence(turns, 0, historySequenceToken);
-    return;
-  }
-  if (scenario.followup) {
-    renderCompletedHistoryTurn(HISTORY_SCENARIOS.normal, { skipChartRender: true });
-    archiveCurrentMessageIfNeeded();
-  }
-  renderCompletedHistoryTurn(scenario);
-  if (scenario.guides?.length) {
-    requestAnimationFrame(() => { currentChatMessage.closest(".chat-scroll").scrollTop = 0; });
-  } else {
-    requestAnimationFrame(scrollToAnswerBottom);
-  }
+  renderHistoryTurnSequence(turns);
 }
 
 function renderHistoryTurnSequence(turns, index = 0, token = historySequenceToken) {
@@ -3377,7 +3404,8 @@ function renderHistoryTurnSequence(turns, index = 0, token = historySequenceToke
   if (index >= turns.length - 1) {
     replayingHistory = false;
     updateSendButton();
-    requestAnimationFrame(turn.confirmation ? scrollToQueryConfirmation : scrollToAnswerBottom);
+    if (turn.guides?.length) requestAnimationFrame(() => { currentChatMessage.closest(".chat-scroll").scrollTop = 0; });
+    else requestAnimationFrame(turn.confirmation ? scrollToQueryConfirmation : scrollToAnswerBottom);
     return;
   }
   requestAnimationFrame(() => {
@@ -3396,11 +3424,22 @@ function setActiveConversationItem(item) {
   });
 }
 
+function refreshHistoryList() {
+  QueryHistory.regroup();
+  filterSideHistory();
+}
+
+function updateConversationTime(turn) {
+  if (!activeConversationItem || replayingHistory) return;
+  QueryHistory.stamp(activeConversationItem, QueryHistory.latest(turn));
+  refreshHistoryList();
+}
+
 function createConversationItem(question, type) {
   const historyList = document.getElementById("historyList");
   const item = document.createElement("div");
   item.className = "history-item";
-  item.innerHTML = '<strong></strong><span><em></em><em>刚刚</em></span>';
+  item.innerHTML = '<strong></strong><span><em></em><em class="history-clock"></em></span>';
   const title = item.querySelector("strong");
   title.textContent = question;
   title.title = question;
@@ -3410,8 +3449,9 @@ function createConversationItem(question, type) {
   const anchor = historyList.querySelector(".history-item.pinned") || historyList.querySelector(".group-title");
   if (anchor) anchor.insertAdjacentElement("afterend", item);
   else historyList.prepend(item);
+  QueryHistory.stamp(item, new Date());
   setActiveConversationItem(item);
-  filterSideHistory();
+  refreshHistoryList();
 }
 
 function getArchivedQuestionTurns() {
@@ -3440,6 +3480,7 @@ function saveActiveConversation() {
 }
 
 function resetChat() {
+  if (getSelectedThemeList().length === 1 && selectedThemes.has(HotlineQuery.theme)) handleThemeChange(DEFAULT_THEME);
   historySequenceToken += 1;
   replayingHistory = false;
   referencePrefillText = null;
@@ -3530,7 +3571,9 @@ function stopAnswerSimulation(notify = true) {
   isThinking = false;
   aiConclusion?.classList.remove("typing-cursor");
   showStoppedAnswer();
+  if (turn) updateConversationTime(turn);
   if (turn?.scheduledExecution) completeScheduledTrialRecord(turn.scheduledExecution, "本次试运行已停止，未生成完整分析结果。", turn);
+  else if (turn) window.AuditTrail?.log("智能问数","停止","停止生成 · " + turn.question,{status:"已取消"});
   updateSendButton();
   if (notify) showToast("已停止生成");
 }
@@ -3541,7 +3584,9 @@ function finishAnswerSimulation() {
   isThinking = false;
   cancelAnswerWork();
   const turn = questionTurns.get(currentChatMessage);
+  completeMessage(turn);
   if (turn?.scheduledExecution) completeScheduledTrialRecord(turn.scheduledExecution, null, turn);
+  else window.AuditStore?.query(turn, activeConversationItem);
   updateSendButton();
 }
 
@@ -3582,10 +3627,12 @@ function startAnswerSimulation(options = {}) {
     salesScope: options.salesScope ? { ...options.salesScope } : getSalesDemoScope(currentQuestionText, currentAnswerMode),
     stopped: false
   };
+  if (turn.salesScope) turn.salesScope.anchor ||= turn.sentAt;
   if (turn.mode === "reference") activeReferenceRun = turn;
   if (!activeConversationItem) createConversationItem(turn.question, "普通问数");
   conversationChanged = true;
   renderQuestionTurn(turn);
+  updateConversationTime(turn);
   updateQuestionResultHeading(turn);
   resetAnswerSimulation();
   answerBlock.classList.remove("hidden");
@@ -3602,11 +3649,32 @@ function updateQuestionResultHeading(turn) {
   turn.answerTitle = getSalesDemoTitle(turn.salesScope) || turn.answerTitle;
   currentAnswerTitle = turn.answerTitle;
   resultTitle.textContent = turn.answerTitle;
-  const reference = turn.context.references[0];
+  resultTitle.nextElementSibling.textContent = answerMetadata(turn);
+}
+
+function answerMetadata(turn) {
   const theme = hasAllThemes(turn.context.themes) ? ALL_THEMES : turn.context.themes.join("、");
-  resultTitle.nextElementSibling.textContent = turn.mode === "reference"
-    ? `基于引用内容处理 · ${reference?.label || "引用"}：${reference?.name || "-"} · 当前对话`
-    : `分析主题：${theme} · 当前对话`;
+  if (turn.mode === "reference") {
+    const ref = turn.reference || turn.context.references[0];
+    const result = turn.result;
+    const state = result?.savedKey ? "已保存" : result?.superseded ? "已合并到后续草稿"
+      : result?.boardDraft || result?.pendingSave ? "编辑草稿" : "引用分析";
+    return [ref?.label, ref?.name, state].filter(Boolean).join(" · ");
+  }
+  if (turn.attachmentSummary) return [theme, "附件分析", turn.context.attachments.length + " 份附件"].join(" · ");
+  if (turn.salesScope) return [theme, "华东区", salesPeriod(turn.salesScope, turn.sentAt).period].join(" · ");
+  const period = {
+    analysis: "华东区 · 2026年上半年", attribution: "华东区 · 2026年4月",
+    trend: "华东区 · 2026年第三季度预测", comparison: "华东区 · 2025年与2026年上半年",
+    template: /2026\s*年\s*5\s*月/.test(turn.question) ? "华东区 · 2026年5月" : "模板分析",
+    file: turn.artifact ? "文件生成 · " + turn.artifact.meta.split(" · ")[0] : "文件生成"
+  };
+  return [theme, period[turn.mode]].filter(Boolean).join(" · ");
+}
+
+function salesPeriod(scope, sentAt) {
+  if (scope?.period === "june") return { period: scope.fixed ? "2026年6月" : new Date(sentAt).getFullYear() + "年6月" };
+  return scope?.fixed ? { period: "2026年上半年", names: resultChartData.map(d => d.name) } : QueryHistory.months(scope?.anchor || sentAt);
 }
 
 function sendQuestionGuide() {
@@ -3616,6 +3684,7 @@ function sendQuestionGuide() {
   const guide = { text, sentAt: new Date().toISOString() };
   turn.guides.push(guide);
   appendQuestionGuide(guide);
+  updateConversationTime(turn);
   if (turn.salesScope && applySalesDemoGuide(turn.salesScope, text)) {
     const changedSteps = syncSalesThinkingSteps(turn.salesScope);
     if (changedSteps.length) {
@@ -3637,7 +3706,7 @@ function sendQuestionGuide() {
 
 function syncSalesThinkingSteps(scope) {
   const steps = thinkingBox.querySelectorAll(".step");
-  const period = scope.period === "june" ? "今年 6 月" : "近 6 个月";
+  const period = salesPeriod(scope, scope.anchor).period;
   const dimension = scope.byCity ? "按城市拆分" : "按月份汇总";
   const showTrendChart = !scope.byCity && scope.period !== "june" && !scope.tableOnly;
   const output = scope.tableOnly ? "仅表格" : showTrendChart ? "结论、趋势图和明细表" : "结论和明细表";
@@ -3723,6 +3792,9 @@ function scheduleThinkingCompletion(turn, at) {
 
 function resetAnswerSimulation() {
   if (!thinkingBox || !resultCard) return;
+  const hotline = document.getElementById("hotlineResult");
+  hotline.replaceChildren();
+  hotline.classList.add("hidden");
   document.getElementById("indicatorChatResult")?.classList.add("hidden");
   document.getElementById("scheduledTaskChatResult")?.classList.add("hidden");
   document.getElementById("scheduledExecutionResult")?.classList.add("hidden");
@@ -3770,10 +3842,9 @@ function resetAnswerSimulation() {
   answerActionBar?.classList.add("hidden");
   hideInlineAnalysisExportMenu();
   resetAnalysisReportTyping();
-  answerVote = "";
-  document.querySelectorAll(".answer-action-btn[data-vote]").forEach((button) => {
-    button.classList.remove("active");
-  });
+  answerEnd.replaceChildren(ratingControls);
+  answerEnd.classList.add("hidden");
+  renderMessageTime(answerTime);
   document.querySelectorAll(".current-chat-message .dashboard-asset-btn").forEach((button) => {
     button.classList.remove("is-added");
     button.disabled = false;
@@ -3905,17 +3976,21 @@ function stopThinkingElapsedTimer() {
 
 function getSalesDemoScope(question, mode) {
   if (mode !== "qa" || !/华东/.test(question) || !/销售额/.test(question)) return null;
-  if (!/近\s*[6六]\s*个月|(?:^|[^\d])6\s*月|六月/.test(question)) return null;
+  if (!/上半年|近\s*[6六]\s*个月|(?:^|[^\d])6\s*月|六月/.test(question)) return null;
   const scope = { period: "six-months", byCity: false, tableOnly: false };
   applySalesDemoGuide(scope, question);
   return scope;
 }
 
 function applySalesDemoGuide(scope, text) {
-  const period = text.match(/近\s*[6六]\s*个月|(?:今年\s*)?(?<!\d)6\s*月|(?:今年\s*)?六月/g)?.at(-1);
+  const period = text.match(/上半年|近\s*[6六]\s*个月|(?:今年\s*)?(?<!\d)6\s*月|(?:今年\s*)?六月/g)?.at(-1);
   const dimension = text.match(/按(?:各)?城市|各城市|城市拆分|城市销售额|按月(?:份)?|不按城市|城市不用拆分|只看总(?:额|量)|仅看总(?:额|量)/g)?.at(-1);
   const display = text.match(/(?:只|仅)(?:展示|显示|看|保留|要)?(?:数据)?表格|不(?:用|要|展示|显示)图表|(?:也|加上|恢复|同时)(?:展示|显示)?图表/g)?.at(-1);
-  if (period) scope.period = period.startsWith("近") ? "six-months" : "june";
+  if (period) {
+    scope.period = period.includes("月") && !period.startsWith("近") ? "june" : "six-months";
+    if (period === "上半年") scope.fixed = true;
+    if (period.startsWith("近")) scope.fixed = false;
+  }
   if (dimension) scope.byCity = /城市/.test(dimension) && !/不/.test(dimension);
   if (display) scope.tableOnly = /^(只|仅|不)/.test(display);
   return Boolean(period || dimension || display);
@@ -3923,28 +3998,29 @@ function applySalesDemoGuide(scope, text) {
 
 function getSalesDemoTitle(scope) {
   if (!scope) return "";
-  const period = scope.period === "june" ? "今年 6 月" : "近 6 个月";
+  const period = scope.period === "june" ? (scope.fixed ? "2026 年 6 月" : "今年 6 月") : scope.fixed ? "上半年" : "近 6 个月";
   if (scope.byCity) return `${period}华东区各城市销售额`;
   if (scope.period === "june") return `${period}华东区销售额`;
-  return "华东区近6个月销售额趋势分析";
+  return "华东区" + period + "销售额趋势分析";
 }
 
 function applyQaResultProfile(questionText = currentQuestionText, scope = null) {
   const qaTable = tableResult?.querySelector("table");
+  const { names } = salesPeriod(scope, questionTurns.get(currentChatMessage).sentAt);
   const tableOnly = Boolean(scope?.tableOnly);
   if (scope && !scope.byCity && scope.period === "june") {
     qaTable.innerHTML = defaultQaTableHTML;
     Array.from(qaTable.tBodies[0].rows).slice(0, -1).forEach((row) => row.remove());
-    conclusionTags.innerHTML = "<span>6月销售额 3248 万元</span><span>环比增长 4.1%</span>";
-    return { text: "今年 6 月华东区销售额为 3248 万元，环比增长 4.1%。", hideChart: true, tableOnly };
+    conclusionTags.innerHTML = "<span>6月销售额 3,248 万元</span><span>环比增长 4.1%</span>";
+    return { text: "6 月华东区销售额为 3,248 万元，环比增长 4.1%。", hideChart: true, tableOnly };
   }
   if (scope?.byCity && scope.period === "six-months") {
     const cityTotals = [["上海", 3450], ["杭州", 3120], ["南京", 2780], ["苏州", 2460], ["其他城市", 4498]];
     const total = resultChartData.reduce((sum, month) => sum + month.value, 0);
     qaTable.innerHTML = '<thead><tr><th>城市</th><th class="num">销售额（万元）</th><th class="num">占比</th></tr></thead>'
-      + `<tbody>${cityTotals.map(([city, amount]) => `<tr><td>${city}</td><td class="num">${amount}</td><td class="num">${(amount / total * 100).toFixed(1)}%</td></tr>`).join("")}</tbody>`;
-    conclusionTags.innerHTML = "<span>近6个月</span><span>上海销售额领先</span>";
-    return { text: `近 6 个月华东区销售额合计 ${total} 万元，上海、杭州和南京销售额排名前三。`, hideChart: true, tableOnly };
+      + `<tbody>${cityTotals.map(([city, amount]) => `<tr><td>${city}</td><td class="num">${amount.toLocaleString("zh-CN")}</td><td class="num">${(amount / total * 100).toFixed(1)}%</td></tr>`).join("")}</tbody>`;
+    conclusionTags.innerHTML = "<span>上海销售额领先</span><span>按城市汇总</span>";
+    return { text: `华东区销售额合计 ${total.toLocaleString("zh-CN")} 万元，上海、杭州和南京销售额排名前三。`, hideChart: true, tableOnly };
   }
   const isCityBreakdown = scope ? scope.byCity : /城市|拆分/.test(questionText || "");
   const profile = {
@@ -3952,7 +4028,7 @@ function applyQaResultProfile(questionText = currentQuestionText, scope = null) 
     tableOnly,
     text: isCityBreakdown
       ? "按城市拆分后，上海、杭州、南京贡献了华东区近六成销售额。其中杭州环比增长 12.8%，增速最高；苏州销售规模稳定，可继续关注重点客户订单转化。"
-      : "近6个月华东区销售额整体呈持续上升趋势，6月销售额达到3248万元，较1月增长约49.0%。其中4月至6月增长明显，主要受渠道促销活动和重点客户订单增长影响。"
+      : ""
   };
   if (conclusionTags) {
     conclusionTags.innerHTML = isCityBreakdown
@@ -3968,6 +4044,12 @@ function applyQaResultProfile(questionText = currentQuestionText, scope = null) 
         + '<tr><td>苏州</td><td class="num">486</td><td class="num">15.0%</td><td class="num up">+5.1%</td><td class="num">2,610</td></tr>'
         + '<tr><td>其他城市</td><td class="num">834</td><td class="num">25.6%</td><td class="num up">+3.8%</td><td class="num">4,390</td></tr></tbody>'
       : defaultQaTableHTML;
+  }
+  if (!isCityBreakdown && names) {
+    Array.from(qaTable.tBodies[0].rows).forEach((row, i) => { row.cells[0].textContent = names[i]; });
+    conclusionTags.innerHTML = "<span>持续增长</span><span>" + names[5] + "达到峰值</span><span>" + names[3] + "增速最快</span>";
+    profile.text = "华东区销售额合计 16,308 万元，从 " + names[0] + "的 2,180 万元增至 " + names[5]
+      + "的 3,248 万元，累计增长 49.0%。其中 " + names[3] + "环比增长 15.1%，为本期最高增幅。";
   }
   return profile;
 }
@@ -4059,6 +4141,28 @@ function getGeneratedFileForAction(button) {
   return profile ? JSON.parse(profile) : activeGeneratedFile;
 }
 
+function previewGeneratedFile(button) {
+  const file = getGeneratedFileForAction(button);
+  const preview = { name: file.name, type: "file", meta: file.meta + " · 内容摘要", generated: true };
+  if (file.type === "excel") {
+    preview.note = "2026 年 5 月 · 华东区销售明细 · 区域汇总";
+    preview.rows = [["城市", "销售额（万元）", "订单量（单）"], ["上海", "694", "3,780"],
+      ["杭州", "588", "3,165"], ["南京", "532", "2,845"], ["苏州", "460", "2,537"],
+      ["其他城市", "846", "4,553"], ["合计", "3,120", "16,880"]];
+  } else if (file.type === "ppt") {
+    preview.text = ["2026 年 6 月经营汇报", "一、华东区月度经营回顾",
+      "二、核心指标\n销售额 3,248 万元，环比增长 4.1%。成交 17,260 单，客单价 1,882 元。",
+      "三、区域表现\n上海、杭州、南京销售额合计 1,928 万元，占华东区的 59.4%。",
+      "四、下月计划\n跟进重点客户续约进度，按城市复核订单转化和库存周转情况。"].join("\n\n");
+  } else {
+    const profile = buildSkillReportProfile({ key: "monthly", prompt: HISTORY_SCENARIOS.template.question });
+    preview.text = [profile.title, "一、经营摘要", profile.tasks.summary, "二、核心指标", profile.tasks.overview,
+      "三、销售结构", profile.contributions.map(([label, rows]) => label + "　" + rows.map(r => r.join(" ")).join("、")).join("\n"),
+      "四、风险提示", ...profile.tasks.risks, "五、下月计划", ...profile.tasks.plans].join("\n\n");
+  }
+  QueryAttachments.preview(preview, button);
+}
+
 function downloadGeneratedFile(button) {
   showToast(`“${getGeneratedFileForAction(button).name}”下载已开始`);
 }
@@ -4072,6 +4176,8 @@ function saveGeneratedFileToReport(button) {
 
 function exportTableData(button) {
   const title = button?.closest?.(".result-table-toolbar")?.querySelector("span")?.textContent?.trim() || "表格";
+  const table = button?.closest(".result-table-toolbar")?.parentElement.querySelector("table");
+  window.AuditStore?.output(questionTurns.get(button?.closest(".chat-message") || currentChatMessage), title + ".xlsx", table?.querySelectorAll("tbody tr").length);
   showToast(`${title}导出已开始`);
 }
 
@@ -4142,7 +4248,7 @@ function showFeedbackDetail(key) {
   renderQuestionTurn({
     mode: "qa",
     question: currentQuestionText,
-    sentAt: "08:43",
+    sentAt: record.sentAt || record.submittedAt,
     answerTitle: currentAnswerTitle,
     context: { themes: ["销售分析"], references: [], attachments: [], followup: null },
     guides: []
@@ -4161,6 +4267,14 @@ function showFeedbackDetail(key) {
   answerBlock.classList.remove("hidden");
   thinkingBox.classList.add("hidden");
   resultCard.classList.remove("hidden");
+  if (record.hotline || record.answerFeedback) {
+    resultTitle.nextElementSibling.textContent = [record.theme, record.type, record.submittedAt].filter(Boolean).join(" · ");
+    renderMessageTime(answerTime, record.answeredAt);
+    insightBox.classList.add("hidden");
+    renderFeedbackDetail(record);
+    requestAnimationFrame(scrollToAnswerBottom);
+    return;
+  }
   aiConclusion.textContent = "近6个月华东区销售额整体呈持续上升趋势，6月销售额达到3248万元，较1月增长约49.0%。其中4月至6月增长明显，主要受渠道促销活动和重点客户订单增长影响。";
   aiConclusion.classList.remove("typing-cursor");
   conclusionTags.classList.remove("hidden");
@@ -4168,6 +4282,8 @@ function showFeedbackDetail(key) {
   resultViewToolbar.classList.add("hidden");
   chartResult.classList.remove("hidden");
   answerActionBar?.classList.remove("hidden");
+  answerActionBar.prepend(ratingControls);
+  showVote(currentChatMessage, questionTurns.get(currentChatMessage));
   renderFeedbackDetail(record);
   currentResultView = "line";
   setResultView(currentResultView || "line", false);
@@ -5147,7 +5263,7 @@ function renderComparisonChart(dom) {
 
 function buildComparisonChartOption() {
   const values2026 = resultChartData.map((d) => d.value);
-  const values2025 = [1690, 1820, 1950, 2230, 2410, 2540];
+  const values2025 = QueryAttachments.comparisonFile.rows.slice(1, -1).map(row => Number(row[1]));
   const categories = ["1月", "2月", "3月", "4月", "5月", "6月"];
   const yoyValues = values2026.map((v, i) => {
     const base = values2025[i] || 1;
@@ -5604,15 +5720,44 @@ function regenerateAnswer() {
   });
 }
 
-function setAnswerVote(vote) {
-  answerVote = answerVote === vote ? "" : vote;
-  document.querySelectorAll(".answer-action-btn[data-vote]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.vote === answerVote);
+function showVote(message, turn) {
+  message.querySelectorAll("[data-vote]").forEach(button => {
+    const active = turn.vote === button.dataset.vote;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
   });
-  if (answerVote === "like") showToast("已标记为喜欢");
-  if (answerVote === "dislike") showToast("已标记为不喜欢");
-  if (!answerVote) showToast("已取消评价");
 }
+
+function completeMessage(turn) {
+  if (!turn) return;
+  const waiting = turn.confirmation?.status === "pending" || turn.scheduledRecord?.status === "running";
+  if (!waiting && !turn.stopped) turn.answeredAt ||= new Date().toISOString();
+  if (turn.answeredAt && !replayingHistory) requestAnimationFrame(scrollToAnswerBottom);
+  updateConversationTime(turn);
+  if (!turn.answeredAt || turn.stopped || waiting) return;
+  renderMessageTime(answerTime, turn.answeredAt);
+  if (resultCard.classList.contains("hidden") || turn.indicator?.status === "pending"
+      || turn.scheduledChange?.status === "pending") return;
+  const report = getCompletedReportConfig(turn.mode)?.footer;
+  const bar = !answerActionBar.classList.contains("hidden") ? answerActionBar
+    : turn.mode === "template" ? document.getElementById("templateFooter") : report || answerEnd;
+  bar.prepend(ratingControls);
+  bar.classList.remove("hidden");
+  showVote(currentChatMessage, turn);
+}
+
+answerBlock.addEventListener("click", event => {
+  const button = event.target.closest("[data-vote], [data-answer-feedback]");
+  if (!button) return;
+  const message = button.closest(".chat-message");
+  const turn = questionTurns.get(message);
+  if (!turn || replayingHistory) return;
+  if (button.hasAttribute("data-answer-feedback")) return openFeedback(turn);
+  turn.vote = turn.vote === button.dataset.vote ? "" : button.dataset.vote;
+  showVote(message, turn);
+  conversationChanged = true;
+  showToast(turn.vote ? (turn.vote === "like" ? "已标记为喜欢" : "已标记为不喜欢") : "已取消评价");
+});
 
 function startDataInterpretation() {
   if (isAnswering || replayingHistory) return;
@@ -5754,7 +5899,7 @@ function setResultView(type, animate = true) {
   ensureResultChart(() => {
     if (!resultChart) return;
     const turn = questionTurns.get(currentChatMessage);
-    resultChart.setOption(buildResultChartOption(type, turn?.confirmation), true);
+    resultChart.setOption(buildResultChartOption(type, turn), true);
     resultChart.resize();
   });
 }
@@ -5798,7 +5943,7 @@ function setArchivedResultView(type, btn) {
     inst = echarts.init(dom, null, { renderer: "canvas" });
     bindChartResizeHandlerOnce();
   }
-  inst.setOption(buildResultChartOption(type, questionTurns.get(scopeRoot)?.confirmation), true);
+  inst.setOption(buildResultChartOption(type, questionTurns.get(scopeRoot)), true);
   inst.resize();
 }
 
@@ -5814,7 +5959,7 @@ function renderArchivedChart(dom, type) {
     bindChartResizeHandlerOnce();
   }
   const turn = questionTurns.get(dom.closest(".archived-message"));
-  inst.setOption(buildResultChartOption(type, turn?.confirmation), true);
+  inst.setOption(buildResultChartOption(type, turn), true);
   inst.resize();
 }
 
@@ -5890,19 +6035,21 @@ function bindChartResizeHandlerOnce() {
   });
 }
 
-function buildResultChartOption(type, confirmation) {
+function buildResultChartOption(type, turn) {
+  const confirmation = turn?.confirmation;
   if (confirmation?.status === "confirmed") {
     const { label, values } = getQueryConfirmationConfig(confirmation).metrics[confirmation.metric];
-    const data = QUERY_CONFIRMATION_MONTHS.map((name, index) => ({ name, value: values[index] }));
+    const data = QueryHistory.months(turn.sentAt).names.map((name, index) => ({ name, value: values[index] }));
     return buildAxisChartOption(type, data, label);
   }
-  if (type === "pie") return buildPieChartOption();
-  return buildAxisChartOption(type);
+  const names = turn && salesPeriod(turn.salesScope, turn.sentAt).names;
+  const data = names ? resultChartData.map((d, i) => ({ ...d, name: names[i] })) : resultChartData;
+  return type === "pie" ? buildPieChartOption(data) : buildAxisChartOption(type, data);
 }
 
-function buildPieChartOption() {
+function buildPieChartOption(data) {
   const theme = getSmartQueryChartTheme();
-  const total = resultChartData.reduce((sum, item) => sum + item.value, 0);
+  const total = data.reduce((sum, item) => sum + item.value, 0);
   return {
     color: getResultChartPalette(),
     tooltip: {
@@ -5923,7 +6070,7 @@ function buildPieChartOption() {
       itemHeight: 10,
       textStyle: { color: "#3b4a64", fontSize: 12 },
       formatter: (name) => {
-        const item = resultChartData.find((d) => d.name === name);
+        const item = data.find((d) => d.name === name);
         if (!item) return name;
         const pct = ((item.value / total) * 100).toFixed(1);
         return `${name}  ${item.value}万 (${pct}%)`;
@@ -5950,7 +6097,7 @@ function buildPieChartOption() {
           shadowColor: theme.primaryRgba(0.35)
         }
       },
-      data: resultChartData.map((d) => ({ name: d.name, value: d.value }))
+      data: data.map((d) => ({ name: d.name, value: d.value }))
     }]
   };
 }
@@ -6111,10 +6258,79 @@ function closeDrawer() {
   document.getElementById("analysisDrawer").classList.add("hidden");
 }
 
-function openFeedback() {
+let feedbackTarget = null;
+function canSubmitFeedback(isMetric) {
+  return isMetric ? RolePermissionStore.hotlineAccess().feedback : RolePermissionStore.canGiveFeedback();
+}
+function openFeedback(turn = questionTurns.get(currentChatMessage), isMetric = false) {
+  if (!turn) return;
+  if (!canSubmitFeedback(isMetric)) return showToast("当前角色没有反馈权限");
+  feedbackTarget = { turn, isMetric };
+  const question = feedbackModal.querySelector(".hotline-question");
+  const select = feedbackModal.querySelector("select");
+  const field = feedbackModal.querySelector("textarea");
+  question.classList.remove("hidden");
+  const at = new Date(turn.answeredAt);
+  const time = turn.answeredAt && QueryHistory.dateKey(at) + " " + QueryHistory.clock(at);
+  question.textContent = [turn.question, turn.answerTitle, time].filter(Boolean).join(" · ");
+  feedbackModal.querySelector("h3").textContent = isMetric ? "提交指标需求" : "问题反馈";
+  select.disabled = isMetric;
+  select.lastElementChild.hidden = !isMetric;
+  select.selectedIndex = isMetric ? select.options.length - 1 : 0;
+  field.value = isMetric ? (turn.hotline.kind === "missing" ? "请确认市民幸福指数的统计口径及数据来源，并纳入政务热线指标体系。" : "请核实上述指标的统计口径及可用数据。") : field.defaultValue;
   closeDrawer();
   modalMask.classList.remove("hidden");
   feedbackModal.classList.remove("hidden");
+  field.focus();
+}
+
+function submitQueryFeedback() {
+  if (!feedbackTarget) return;
+  const { turn, isMetric } = feedbackTarget;
+  if (!canSubmitFeedback(isMetric)) return showToast("当前角色没有反馈权限");
+  const desc = feedbackModal.querySelector("textarea").value.trim();
+  if (!desc) return showToast("请填写反馈说明");
+  const question = turn.question;
+  if (isMetric && HotlineFeedback.read().some(item => item.type === "指标缺失" && !item.result && item.question === question)) {
+    return showToast("该需求正在处理中，可在我的反馈中查看");
+  }
+  const record = {
+    id: (isMetric ? "hotline" : "answer") + Date.now(), hotline: isMetric, answerFeedback: !isMetric,
+    type: feedbackModal.querySelector("select").value, question, desc, answerTitle: turn.answerTitle,
+    sentAt: turn.sentAt, answeredAt: turn.answeredAt, theme: turn.context.themes.join("、"),
+    reporter: document.querySelector(".user-trigger strong")?.textContent || "张三",
+    createdAt: HotlineFeedback.timestamp(), suggestedMechanism: isMetric ? "metric" : "reply", sql: ""
+  };
+  if (!HotlineFeedback.save(record)) return showToast("反馈未能保存，请稍后重试");
+  syncHotlineFeedbackList();
+  closeModal();
+  feedbackTarget = null;
+  showToast((isMetric ? "指标需求" : "反馈") + "已提交，可在「我的反馈」中查看");
+}
+
+function syncHotlineFeedbackList() {
+  const list = document.getElementById("favoriteList");
+  list.querySelectorAll("[data-hotline-feedback]").forEach(node => node.remove());
+  const groups = list.querySelectorAll(".group-title");
+  for (const record of HotlineFeedback.read().reverse()) {
+    if (!/^(?:hotline|answer)\d+$/.test(record.id)) continue;
+    const done = Boolean(record.result);
+    const status = done ? "已处理" : "待处理";
+    feedbackRecords[record.id] = {
+      ...record, status, answerTitle: record.answerTitle || "政务热线指标需求", submittedAt: record.createdAt,
+      resultType: { metric: "沉淀指标", reply: "回复用户", sql: "修正SQL" }[record.result],
+      metric: record.detail, reply: record.detail?.reply, correctedSql: record.detail?.correctedSql
+    };
+    const node = document.createElement("div");
+    node.className = "history-item feedback-item";
+    node.dataset.hotlineFeedback = record.id;
+    node.setAttribute("onclick", "showFeedbackDetail('" + record.id + "')");
+    node.innerHTML = '<strong></strong><span><em></em><em class="feedback-status ' + (done ? "done" : "pending") + '">' + status + '</em></span>';
+    node.querySelector("strong").textContent = record.question;
+    node.querySelector("em").textContent = record.type + " · " + record.createdAt.slice(5, 10);
+    groups[done ? 0 : 1].after(node);
+  }
+  filterSideHistory();
 }
 
 // 仪表盘图表目录（与「我的仪表盘」侧栏保持一致）
@@ -6515,6 +6731,8 @@ function captureCurrentHtmlResult() {
 }
 
 function getCurrentQueryBoardData(title) {
+  const turn = questionTurns.get(currentChatMessage);
+  const names = turn?.salesScope && salesPeriod(turn.salesScope, turn.sentAt).names || resultChartData.map(item => item.name);
   const values = resultChartData.map((item) => item.value);
   const firstValue = values[0] || 1;
   const lastValue = values[values.length - 1] || firstValue;
@@ -6529,11 +6747,11 @@ function getCurrentQueryBoardData(title) {
     meta: "来源：智能问数完整结果 · 当前版本 V1 · 版本生成：刚刚",
     kpis: [
       { label: "最新销售额（万元）", value: lastValue.toLocaleString("zh-CN"), delta: "+4.1% 环比", deltaCls: "up", primary: true },
-      { label: "统计周期", value: `${values.length}个月`, delta: "1月—6月", deltaCls: "up" },
-      { label: "累计增长", value: `${growth}%`, delta: `较1月增加 ${lastValue - firstValue} 万元`, deltaCls: "up" },
-      { label: "最大环比增幅", value: "15.1%", delta: "4月增长最明显", deltaCls: "warn" }
+      { label: "统计周期", value: `${values.length}个月`, delta: names[0] + "—" + names[5], deltaCls: "up" },
+      { label: "累计增长", value: `${growth}%`, delta: `较${names[0]}增加 ${lastValue - firstValue} 万元`, deltaCls: "up" },
+      { label: "最大环比增幅", value: "15.1%", delta: names[3] + "增长最明显", deltaCls: "warn" }
     ],
-    trend: { months: resultChartData.map((item) => item.name), values, forecast: [3370, 3490, 3620] },
+    trend: { months: names, values, forecast: [3370, 3490, 3620] },
     region: { names: ["上海", "江苏", "浙江", "安徽", "福建", "江西"], values: [1080, 760, 620, 340, 276, 172] },
     channel: [{ name: "线上直销", value: 41 }, { name: "直营网点", value: 29 }, { name: "经销商", value: 21 }, { name: "其他", value: 9 }],
     gauge: 92,
@@ -6790,6 +7008,7 @@ function exportAction(type) {
   const exportLabelMap = {
     pdf: "导出 PDF"
   };
+  window.AuditStore?.output(questionTurns.get(lastWordExportScope), (lastWordExportScope?.querySelector(".result-title h3")?.textContent || "问数结果") + ".pdf");
   showToast(`${exportLabelMap[type] || "导出"}已开始`);
 }
 
@@ -6959,6 +7178,7 @@ function toggleAddMenu(event) {
   addMenu.classList.remove("hidden");
 }
 
+let followupSource = null;
 function toggleAskMenu(event) {
   if (!askMenu) return;
   event.stopPropagation();
@@ -6972,6 +7192,7 @@ function toggleAskMenu(event) {
     hideAskMenu();
     return;
   }
+  followupSource = questionTurns.get(event.currentTarget.closest(".chat-message"));
   positionDropdownMenu(askMenu, event.currentTarget);
   askMenu.classList.remove("hidden");
 }
@@ -7004,13 +7225,14 @@ function askFollowup(type) {
   hideAskMenu();
   const preset = followupActionPresets[type];
   if (!preset) return;
-  const baseTitle = resultTitle?.textContent?.trim() || currentAnswerTitle || "当前问题";
-  setFollowupContext({ title: baseTitle, action: preset.action, prefill: preset.prefill });
+  const baseTitle = followupSource?.answerTitle || resultTitle?.textContent?.trim() || currentAnswerTitle || "当前问题";
+  const source = followupSource?.salesScope ? { salesScope: { ...followupSource.salesScope } } : null;
+  setFollowupContext({ title: baseTitle, action: preset.action, prefill: preset.prefill, source });
 }
 
 function setFollowupContext(ctx) {
   const action = ctx.action || "qa";
-  pendingFollowupContext = { title: ctx.title, action };
+  pendingFollowupContext = { title: ctx.title, action, source: ctx.source };
   syncSkillInputMode();
   if (followupChipTitle) followupChipTitle.textContent = ctx.title;
   followupContextChip?.classList.remove("hidden");
@@ -7287,6 +7509,7 @@ function exportWordReport(scope) {
         const html = wordBuildReportHTML(root, mode, title);
         const filename = wordSafeFilename(`${title}_${wordModeLabel(mode)}_${wordTimestampForFile()}.doc`);
         wordTriggerDownload(html, filename);
+        window.AuditStore?.output(questionTurns.get(root), filename);
         showToast("Word 报告已导出");
       } catch (err) {
         console.error("[Word 导出] 失败：", err);
@@ -7906,7 +8129,7 @@ function hydrateScheduledConversations() {
     item.querySelector("strong").textContent = data.title;
     item.querySelector("strong").title = data.title;
     item.querySelector("em").textContent = data.type;
-    item.querySelector("em:last-child").textContent = data.time || "刚刚";
+    QueryHistory.stamp(item, QueryHistory.latest(data.turns.at(-1)) || item.dataset.seedAt || new Date());
     conversationSnapshots.set(item, data.turns);
   });
   filterSideHistory();
@@ -8096,7 +8319,7 @@ function showScheduledRecordConversation(payload) {
   const turn = window.ScheduledTaskChat.recordTurn({ id: payload.taskId }, record);
   activeConversationItem.dataset.scheduledTask = payload.taskId;
   activeConversationItem.dataset.scheduledConversation = record.conversationId;
-  activeConversationItem.querySelector("em:last-child").textContent = record.startedAt;
+  QueryHistory.stamp(activeConversationItem, QueryHistory.latest(turn));
   conversationSnapshots.set(activeConversationItem, [turn]);
   renderCompletedHistoryTurn(turn);
   setQuestionEditorContent("");
@@ -8110,9 +8333,11 @@ function completeScheduledTrialRecord(payload, parameterError, turn) {
   const task = tasks.find((item) => item.id === payload.taskId);
   const record = task?.records?.find((item) => item.id === payload.recordId);
   if (!record || record.status !== "running") return;
+  window.AuditStore?.query(Object.assign(turn || { question: payload.prompt }, { scheduledExecution: payload }), activeConversationItem, parameterError);
   record.status = parameterError ? "failed" : "success";
-  record.endedAt = window.ScheduledTaskForm.dateTimeText(new Date());
-  record.duration = Math.max(1, Math.round((Date.now() - payload.executionStartedAt) / 1000)) + "秒";
+  const ended = new Date();
+  record.endedAt = QueryHistory.dateKey(ended) + " " + QueryHistory.clock(ended);
+  record.duration = Math.max(0, (new Date(record.endedAt.replace(" ", "T")) - new Date(record.startedAt.replace(" ", "T"))) / 1000) + "秒";
   if (parameterError) record.error = parameterError;
   else {
     const { scheduledExecution, ...answer } = turn;
@@ -8168,7 +8393,9 @@ function completeScheduledTrialRecord(payload, parameterError, turn) {
   }, 0);
 })();
 
+QueryHistory.init(HISTORY_SCENARIOS);
 hydrateScheduledConversations();
+refreshHistoryList();
 window.addEventListener("pagehide", saveActiveConversation);
 
 (function restoreScheduledConversation() {
@@ -8212,6 +8439,46 @@ window.addEventListener("pagehide", saveActiveConversation);
     showToast("已创建独立会话并开始试运行");
   }, 0);
 })();
+
+// 当前结果和归档卡片都从所属消息读取条件，避免追问时套用另一轮的统计月份。
+function runHotlineAction(trigger, action) {
+  const turn = questionTurns.get(trigger.closest(".chat-message"));
+  if (!turn?.hotline || isAnswering || replayingHistory || hasPendingQueryConfirmation()) return;
+  HotlineQuery.activate(trigger, action, turn, (question, hotline) => {
+    if (readQuestionEditorText().trim() || selectedReferences.length || QueryAttachments.getPending().length || selectedSkillKey !== "general") {
+      showToast("请先发送或清空当前提问内容");
+      return;
+    }
+    setQuestionEditorContent(question);
+    runQuestion(null, { hotline });
+  }, turn => openFeedback(turn, true));
+}
+answerBlock.addEventListener("click", event => {
+  const trigger = event.target.closest("[data-hotline-action]");
+  if (trigger) runHotlineAction(trigger, trigger.dataset.hotlineAction);
+});
+answerBlock.addEventListener("change", event => {
+  const select = event.target.closest("[data-hotline-month]");
+  if (!select) return;
+  const index = select.value;
+  select.value = select.querySelector("[selected]").value;
+  runHotlineAction(select, "period-" + index);
+});
+syncHotlineFeedbackList();
+window.addEventListener("pageshow", event => {
+  if (!event.persisted) return;
+  syncHotlineFeedbackList();
+  refreshHistoryList();
+  syncThemeSelection();
+  refreshHotlineMessages();
+});
+document.addEventListener("sq-profile-saved", refreshHotlineMessages);
+function refreshHotlineMessages() {
+  answerBlock.querySelectorAll(".chat-message").forEach(message => {
+    const data = questionTurns.get(message)?.hotline;
+    if (data) HotlineQuery.render(message.querySelector(".hotline-result"), data, message.querySelector(".result-title p"));
+  });
+}
 
 // 指标维护卡片共用当前会话归档与历史恢复机制。
 window.IndicatorChat.configure({

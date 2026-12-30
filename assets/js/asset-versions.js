@@ -91,6 +91,13 @@
     return a.body === b.body;
   }
 
+  function audited(item, action) {
+    const version = item.versions?.[0]?.version;
+    global.AuditTrail?.log(item.kind === "report" ? "我的报告" : "我的看板", action,
+      action + "「" + item.name + "」" + (version ? " V" + version : ""));
+    return item;
+  }
+
   function save(base, snapshot, options) {
     const { method, source, summary, restore } = options;
     const original = read(base.key);
@@ -145,19 +152,19 @@
           sessionStorage.removeItem(prefix + item.key);
           throw error;
         }
-        return saved;
+        return audited(saved, "另存");
       }
     }
-    return write(item);
+    return audited(write(item), copy ? "另存" : restore ? "版本恢复" : method === "version" ? "保存新版本" : "保存");
   }
 
   function createBoard(id, name, category, snapshot, source, summary) {
     const time = now();
     if (snapshot.boardEngine === "component") {
-      return write(componentRecord({ id, name, category }, snapshot, time, uid()));
+      return audited(write(componentRecord({ id, name, category }, snapshot, time, uid())), "新增");
     }
-    return write({ key: "board:" + id, id, name, category, kind: "board",
-      versions: [{ version: 1, revision: uid(), time, source, summary, snapshot }] });
+    return audited(write({ key: "board:" + id, id, name, category, kind: "board",
+      versions: [{ version: 1, revision: uid(), time, source, summary, snapshot }] }), "新增");
   }
 
   function saveComponent(base, name, componentItems) {
@@ -168,7 +175,7 @@
     }
     if (!name.trim()) throw new Error("请填写看板名称");
     item.name = name.trim();
-    return write(componentRecord(item, { ...item.snapshot, componentItems }, now(), uid()));
+    return audited(write(componentRecord(item, { ...item.snapshot, componentItems }, now(), uid())), "保存");
   }
 
   function restore(key, head, selected) {
@@ -187,11 +194,13 @@
     const head = item.versions[0];
     head.revision = uid();
     if (item.kind === "board") head.snapshot.title = name;
-    write(item);
+    audited(write(item), "重命名");
   }
 
   function remove(key) {
+    const item = read(key);
     sessionStorage.setItem(prefix + key, JSON.stringify({ deleted: true }));
+    if (item) audited(item, "删除");
   }
 
   global.AssetVersions = { register, read, current, list, historyReceipt, save, createBoard, saveComponent, restore, rename, remove };

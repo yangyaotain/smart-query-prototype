@@ -109,8 +109,13 @@
 
   function buildTree() {
     return themes.map((theme) => ({ id: theme, name: theme, kind: 'theme', children: [
-      { id: 'metrics', name: '指标体系', children: metricTree(themeIndicatorIds[theme] || []), empty: '当前主题暂无关联指标' },
-      { id: 'dimensions', name: '分析维度', children: (themeDimensionGroups[theme] || []).map((key) => dimensionGroups[key]), empty: '当前主题暂无分析维度' }
+      { id: 'metrics', name: '指标体系', children: theme === window.HotlineQuery?.theme
+        ? (window.RolePermissionStore.hotlineAccess().query ? window.HotlineQuery.catalog : [])
+        : metricTree(themeIndicatorIds[theme] || []), empty: '当前主题暂无关联指标' },
+      { id: 'dimensions', name: '分析维度', children: theme === window.HotlineQuery?.theme
+        ? [dimension('month', '统计月份', '受理月份', '按自然月统计。', '上月的市民满意率是多少？'),
+          dimension('unit', '承办单位', '办理单位', '工单的承办单位。', '新成立单位上月的退回话务员占比是多少？')]
+        : (themeDimensionGroups[theme] || []).map((key) => dimensionGroups[key]), empty: '当前主题暂无分析维度' }
     ] }));
   }
 

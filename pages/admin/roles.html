@@ -6,7 +6,7 @@
   <title>角色管理 - 智能问数管理后台</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/admin.css" />
-  <link rel="stylesheet" href="../../assets/css/roles.css?v=20261223-buttons" />
+  <link rel="stylesheet" href="../../assets/css/roles.css?v=20261230-preview" />
   <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
@@ -32,7 +32,7 @@
         <div class="admin-page-head">
           <div>
             <h1>角色管理</h1>
-            <p>维护角色，并配置功能、主题、模型字段和维度权限。</p>
+            <p>维护角色，配置功能、主题、模型字段、维度和敏感数据权限。</p>
           </div>
           <button data-sq-icon="add" class="primary-btn" type="button" id="roleAddBtn">新增角色</button>
         </div>
@@ -62,6 +62,7 @@
               <button type="button" class="permission-tab" data-tab="theme" role="tab" aria-selected="false">主题权限</button>
               <button type="button" class="permission-tab" data-tab="model" role="tab" aria-selected="false">模型权限</button>
               <button type="button" class="permission-tab" data-tab="dimension" role="tab" aria-selected="false">维度权限</button>
+              <button type="button" class="permission-tab" data-tab="sensitive" role="tab" aria-selected="false">敏感数据权限</button>
             </div>
 
             <div class="permission-body" id="rolePermBody"></div>
@@ -75,6 +76,24 @@
     <button data-sq-icon="add" type="button" data-action="add">新增角色</button>
     <button data-sq-icon="edit" type="button" data-action="rename">重命名</button>
     <button data-sq-icon="trash" type="button" data-action="delete">删除角色</button>
+  </div>
+
+  <div class="modal-mask hidden" id="plainGrantMask"></div>
+  <div class="modal small hidden" id="plainGrantModal" role="dialog" aria-modal="true" aria-labelledby="plainGrantTitle">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h3 id="plainGrantTitle">确认授予敏感数据明文访问权限？</h3>
+        <button data-sq-icon="close" data-sq-tip class="close" type="button" id="plainGrantClose" aria-label="关闭"></button>
+      </div>
+      <div class="modal-body">
+        <strong id="plainGrantScope"></strong>
+        <p>该角色下的用户将能查看授权范围内的敏感信息原文。已有导出权限的用户还可明文导出。请确认相关人员具备访问资格。</p>
+      </div>
+      <div class="modal-foot">
+        <button data-sq-icon="close" class="secondary-btn" type="button" id="plainGrantCancel">取消</button>
+        <button data-sq-icon="check" class="primary-btn" type="button" id="plainGrantConfirm">确认授权</button>
+      </div>
+    </div>
   </div>
 
   <div class="modal small hidden" id="roleDeleteModal" role="dialog" aria-modal="true" aria-labelledby="roleDeleteTitle">
@@ -127,7 +146,8 @@
   </div>
 
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
-  <script src="../../assets/js/roles.js?v=20261223-buttons"></script>
+  <script src="../../assets/js/common.js?v=20261230-sensitive"></script>
+  <script src="../../assets/js/audit-store.js"></script>
+  <script src="../../assets/js/roles.js?v=20261230-preview"></script>
 </body>
 </html>

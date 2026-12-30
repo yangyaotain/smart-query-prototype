@@ -31,8 +31,7 @@
     return normalized;
   }
 
-  function supplementalSalesRecords() {
-    const now = new Date();
+  function supplementalSalesRecords(now) {
     const examples = [
       [1, "定时执行", "success", "58秒", "华东区销售额保持增长，南京和杭州订单量贡献较高。"],
       [2, "试运行", "success", "36秒", "试运行完成，核心指标口径和区域范围匹配正常。"],
@@ -164,7 +163,29 @@
 
   function defaults() {
     const tasks = seedTasks();
-    tasks[0].records = tasks[0].records.concat(supplementalSalesRecords());
+    // 执行及后续配置修改来自同一批历史记录，不能出现在当前时间之后。
+    const now = new Date();
+    const salesDay = new Date(now);
+    salesDay.setHours(9, 22, 28, 0);
+    if (salesDay > now) salesDay.setDate(salesDay.getDate() - 1);
+    const customerDay = new Date(now);
+    customerDay.setHours(8, 30, 42, 0);
+    if (customerDay > now) customerDay.setDate(customerDay.getDate() - 1);
+    while ([0, 6].includes(customerDay.getDay())) customerDay.setDate(customerDay.getDate() - 1);
+    tasks[0].records[0].startedAt = dateKey(salesDay) + " 09:00";
+    tasks[1].records[0].startedAt = dateKey(customerDay) + " 08:30";
+    tasks[0].records = tasks[0].records.concat(supplementalSalesRecords(salesDay));
+    for (const task of tasks) {
+      for (const record of task.records) {
+        const duration = record.duration.match(/^(?:(\d+)分)?(\d+)秒$/);
+        const seconds = Number(duration[1] || 0) * 60 + Number(duration[2]);
+        record.startedAt += ":00";
+        record.plannedAt = record.startedAt;
+        const end = new Date(record.startedAt.replace(" ", "T"));
+        end.setSeconds(end.getSeconds() + seconds);
+        record.endedAt = dateTimeText(end) + ":" + pad(end.getSeconds());
+      }
+    }
     tasks.map(normalizeRecords);
     const sales = tasks[0];
     const before = taskSnapshot(sales);
@@ -176,10 +197,7 @@
     if (next <= new Date()) next.setDate(next.getDate() + 1);
     while (next.getDay() === 0 || next.getDay() === 6) next.setDate(next.getDate() + 1);
     sales.nextRun = dateTimeText(next);
-    sales.configChanges = [{ id: "sales-config-change-1", conversationId: "conversation-sales-config", source: "智能问数", createdAt: dateKey(new Date()) + " 09:22", before: before, after: taskSnapshot(sales) }];
-    tasks[1].records[0].plannedAt = dateKey(new Date()) + " 08:30";
-    tasks[1].records[0].startedAt = dateKey(new Date()) + " 08:30";
-    tasks[1].records[0].endedAt = dateKey(new Date()) + " 08:31";
+    sales.configChanges = [{ id: "sales-config-change-1", conversationId: "conversation-sales-config", source: "智能问数", createdAt: dateKey(salesDay) + " 09:22:28", before: before, after: taskSnapshot(sales) }];
     seedRecordResults(tasks);
     return tasks;
   }

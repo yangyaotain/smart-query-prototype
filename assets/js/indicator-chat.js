@@ -244,7 +244,7 @@
       if (item) return resolve(/查看|修改|删除/.test(text) ? text.replace(ordinal, '「' + item.name + '」') : '查看指标「' + item.name + '」的口径', null, themes, data);
     }
     if (previous?.historyExample && confirmed) {
-      const next = nextPlan(previous, text); next.status = 'done'; next.reply = '这是历史示例的处理记录。若要在当前指标体系中操作，可以说“按这个示例新增指标”，或直接描述要修改、删除的指标。'; return next;
+      const next = nextPlan(previous, text); next.status = 'done'; next.reply = '这条历史记录已结束。如需再次维护，请说明要新增、修改或删除的指标。'; return next;
     }
     if (previous && /按(?:这个|该|此)示例新增指标/.test(text)) {
       const next = fresh('create', text); next.draft = copy(previous.draft); next.draft.id = ''; next.themes = copy(previous.themes || []); next.original = copy(next.draft); return refresh(next, data);
@@ -364,7 +364,7 @@
     if (plan.action === 'help' && plan.status !== 'blocked') {
       body = '<p class="ic-intro">直接告诉我指标的业务口径。我会通过对话补齐信息，给出只读摘要；你明确回复确认后再保存。</p><ul class="ic-examples"><li>“新增平台服务费合计，等于招标平台服务费加非招服务费，放到服务收入目录。”</li><li>“给非招服务费增加同义词‘非招业务服务收入’。”</li><li>“单位还是用元，名称不改了。”</li><li>“加入销售分析主题。”</li><li>“按刚才这三项修改保存。”</li><li>“确认删除招标成交金额”或“这个指标先保留”。</li></ul>';
     } else if (plan.action === 'analyze') {
-      body = `<p class="ic-intro">已定位「${esc(plan.draft.name)}」。以下为近六个月的原型示例数据，单位：${esc(plan.draft.unit)}。</p><div class="ic-table-wrap"><table class="ic-table"><thead><tr><th>月份</th><th>${esc(plan.draft.name)}</th></tr></thead><tbody>${Array.from({ length: 6 }, (_, index) => { const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() - 5 + index); return `<tr><td>${date.getFullYear()}年${date.getMonth() + 1}月</td><td>${(18000 + (index + 1) * 3200).toLocaleString('zh-CN')}</td></tr>`; }).join('')}</tbody></table></div>`;
+      body = `<p class="ic-intro">已定位「${esc(plan.draft.name)}」。以下为近 6 个月的统计结果，单位为${esc(plan.draft.unit)}。</p><div class="ic-table-wrap"><table class="ic-table"><thead><tr><th>月份</th><th>${esc(plan.draft.name)}</th></tr></thead><tbody>${Array.from({ length: 6 }, (_, index) => { const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() - 5 + index); return `<tr><td>${date.getFullYear()}年${date.getMonth() + 1}月</td><td>${(18000 + (index + 1) * 3200).toLocaleString('zh-CN')}</td></tr>`; }).join('')}</tbody></table></div>`;
     } else {
       if (plan.reply) body += `<p class="ic-intro">${esc(plan.reply)}</p>`;
       if (plan.draft) body += summary(plan, data);
@@ -376,12 +376,12 @@
       if (plan.status === 'pending' && !plan.errors?.length) body += plan.action === 'delete'
         ? `<p class="ic-delete-note">删除会移除公共指标及其主题关联，历史会话保留原结果。请回复“确认删除${esc(plan.draft.name)}”，或说“这个指标先保留”。</p>`
         : '<p class="ic-followup">' + (plan.action === 'create' ? '可以继续补充口径、目录或关联主题；核对后回复“确认新增”。' : '本轮摘要包含此前尚未保存的调整。可以继续修改，核对后回复“确认修改”或“按刚才这几项修改保存”。') + '</p>';
-      if (plan.status === 'saved') body += `<p class="ic-validation" role="status">${plan.historyExample ? '示例处理结果：' : ''}${plan.action === 'delete' ? '已删除指标并清理主题关联。' : '已保存到指标体系，已关联主题的目录同步更新。'}</p>`;
+      if (plan.status === 'saved') body += `<p class="ic-validation" role="status">${plan.action === 'delete' ? '已删除指标并清理主题关联。' : '已保存到指标体系，已关联主题的目录同步更新。'}</p>`;
       if (plan.notice) body += `<p class="ic-note">${esc(plan.notice)}</p>`;
       if (plan.message) body += `<p class="ic-validation is-error" role="alert">${esc(plan.message)}</p>`;
     }
     container.dataset.indicatorToken = plan.token;
-    container.innerHTML = `<header class="ic-head"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10h4v10M10 20V4h4v16M15 20v-7h4v7"/></svg>${esc(names[plan.action] || '指标维护')}</strong><span class="ic-status is-${esc(plan.status)}">${plan.historyExample ? '示例 · ' : ''}${esc(statuses[plan.status] || '已回复')}</span></header>${body}`;
+    container.innerHTML = `<header class="ic-head"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10h4v10M10 20V4h4v16M15 20v-7h4v7"/></svg>${esc(names[plan.action] || '指标维护')}</strong><span class="ic-status is-${esc(plan.status)}">${esc(statuses[plan.status] || '已回复')}</span></header>${body}`;
   }
   function confirm(plan) {
     delete plan.confirmRequested;
@@ -395,6 +395,7 @@
     try {
       if (plan.action === 'delete') store.remove(plan.draft.id, plan.base);
       else plan.draft = store.save(plan.draft, { base: plan.base, themes: plan.themes });
+      window.AuditTrail?.log("智能问数", "维护指标", ({create:"新增",edit:"修改",delete:"删除"})[plan.action] + "指标「" + plan.draft.name + "」");
       plan.status = 'saved'; plan.errors = []; plan.reply = plan.action === 'delete' ? '已按你的明确确认删除「' + plan.draft.name + '」。' : '已按本轮确认保存「' + plan.draft.name + '」。';
     } catch (error) {
       plan.message = error.message;
@@ -426,7 +427,6 @@
       delete: ['删除指标「招标成交金额」', '这个指标先保留', '删除指标「招标成交金额」', '确认删除招标成交金额'],
       dependency: ['删除指标「非招服务费」', '查看总收入的计算口径']
     };
-    const endMinute = { create: 40, edit: 38, delete: 36, dependency: 34 }[kind];
     const turns = []; let previous = null;
     (sequences[kind] || []).forEach((question, index) => {
       const plan = resolve(question, previous, ['销售分析'], data);
@@ -447,7 +447,7 @@
         plan.status = 'saved'; plan.reply = plan.action === 'delete' ? '已按你的确认删除该指标，并清理主题关联。' : '已按刚才确认的口径保存，后续问数可以复用。';
       }
       previous = copy(plan); plan.historyExample = true; plan.historyData = copy(data);
-      turns.push({ question, mode: 'indicator', sentAt: '09:' + String(endMinute - sequences[kind].length + 1 + index).padStart(2, '0'), answerTitle: '指标维护与管理', indicator: plan, context: { themes: ['销售分析'], references: [], attachments: [], followup: null }, guides: [] });
+      turns.push({ question, mode: 'indicator', answerTitle: '指标维护与管理', indicator: plan, context: { themes: ['销售分析'], references: [], attachments: [], followup: null }, guides: [] });
     });
     return turns;
   }

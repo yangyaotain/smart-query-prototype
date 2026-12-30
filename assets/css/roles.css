@@ -165,6 +165,9 @@
 
 .permission-tabs {
   display: flex;
+  overflow-x: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
   gap: 4px;
   padding: 12px 14px 0;
   border-bottom: 1px solid var(--line);
@@ -315,6 +318,36 @@
 .permission-switch.is-on em {
   color: var(--primary);
 }
+
+.permission-switch input:focus-visible + span {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.sensitive-preview {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sensitive-preview h3 { margin: 16px; font-size: 16px; color: var(--heading); }
+.sensitive-preview table { min-width: 560px; width: 100%; }
+.sensitive-preview th:first-child { width: 25%; }
+.sensitive-preview p, .plain-warning {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #64748b;
+  margin: 14px 16px;
+}
+.plain-warning {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  color: #a34d08;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+}
+#plainGrantScope { overflow-wrap: anywhere; }
+#plainGrantModal .modal-body p { margin: 10px 0 0; line-height: 1.75; }
 
 .permission-off-state {
   min-height: 360px;

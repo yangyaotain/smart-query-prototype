@@ -2,6 +2,7 @@
   var PAGE_SIZE_OPTIONS = [5, 10, 20];
   var RESULT_LABEL = { sql: "修正 SQL", metric: "沉淀指标", reply: "回复用户" };
   var TYPE_CLASS = {
+    "理解错问题": "reason",
     "数据不准确": "data",
     "SQL 执行失败": "sql",
     "结论不合理": "reason",
@@ -314,7 +315,19 @@
     };
   }
 
+  function syncHotlineFeedback() {
+    var added = HotlineFeedback.read();
+    pendingItems = added.filter(item => !item.result).concat(pendingItems.filter(item => !item.hotline && !item.answerFeedback));
+    processedItems = added.filter(item => item.result).concat(processedItems.filter(item => !item.hotline && !item.answerFeedback));
+  }
+
   function init() {
+    syncHotlineFeedback();
+    window.addEventListener("pageshow", function (event) {
+      if (!event.persisted) return;
+      syncHotlineFeedback();
+      renderAll();
+    });
     bindEvents();
     renderAll();
   }
@@ -1191,8 +1204,7 @@
       return;
     }
 
-    pendingItems = pendingItems.filter(function (it) { return it.id !== item.id; });
-    processedItems.unshift({
+    var processed = {
       id: item.id,
       question: item.question,
       type: item.type,
@@ -1200,7 +1212,7 @@
       reporter: item.reporter,
       processor: "张三 / 运营管理员",
       createdAt: item.createdAt,
-      processedAt: "2026-05-09 16:30",
+      processedAt: item.hotline || item.answerFeedback ? HotlineFeedback.timestamp() : "2026-05-09 16:30",
       sql: item.sql,
       result: draft.mechanism,
       detail: draft.mechanism === "sql"
@@ -1208,7 +1220,15 @@
         : draft.mechanism === "metric"
           ? clone(draft.metric)
           : { reply: draft.reply }
-    });
+    };
+    if (item.hotline || item.answerFeedback) {
+      Object.assign(processed, { hotline: item.hotline, answerFeedback: item.answerFeedback, theme: item.theme,
+        answerTitle: item.answerTitle, sentAt: item.sentAt, answeredAt: item.answeredAt });
+      if (!HotlineFeedback.save(processed)) return showToast("反馈处理结果保存失败，请稍后重试");
+    }
+    pendingItems = pendingItems.filter(function (it) { return it.id !== item.id; });
+    processedItems.unshift(processed);
+    window.AuditTrail?.log("反馈管理", "处理", ({ sql:"修正 SQL",metric:"沉淀指标",reply:"回复反馈" }[processed.result] || "处理反馈") + " · " + item.id);
     closeDrawer();
     renderAll();
     showToast("反馈已处理");

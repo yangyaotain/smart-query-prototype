@@ -19,7 +19,7 @@
 
   function pad(value) { return String(value).padStart(2, "0"); }
   function dateKey(date) { return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()); }
-  function dateTimeText(date) { return dateKey(date) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes()); }
+  function dateTimeText(date) { return dateKey(date) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds()); }
   function displayDateTime(value) { return value ? String(value).replace(/-/g, "/") : "—"; }
   function escapeHTML(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -222,6 +222,7 @@
           tasks[index] = { ...updated, records: tasks[index].records };
         } else tasks.unshift(updated);
         saveTasks();
+        window.AuditTrail?.log("定时任务", task ? "修改" : "新增", "保存任务「" + updated.name + "」");
         window.renderTaskList();
         showToast(task ? '任务配置已保存' : '定时任务已创建');
       }
@@ -293,6 +294,7 @@
       actionTone: resume ? "positive" : "warning",
       action: function () {
         task.status = resume ? "enabled" : "paused";
+        window.AuditTrail?.log("定时任务", resume ? "恢复" : "暂停", (resume ? "恢复" : "暂停") + task.name);
         const next = window.ScheduledTaskForm.nextRun(task);
         task.nextRun = task.status === "enabled" && next ? window.ScheduledTaskForm.dateTimeText(next) : "";
         saveTasks();
@@ -335,6 +337,7 @@
       actionClass: "danger-btn",
       action: function () {
       tasks = tasks.filter(function (item) { return item.id !== taskId; });
+      window.AuditTrail?.log("定时任务", "删除", "删除任务「" + task.name + "」");
       saveTasks();
       window.closeTaskConfirm();
       if (currentTaskId === taskId) form.close();

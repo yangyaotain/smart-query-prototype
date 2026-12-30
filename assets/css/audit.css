@@ -1,0 +1,231 @@
+/* 查询条件和结果使用同一条左右边线，只有结果表格在可用高度内滚动。 */
+#audit, #auditDetail, #auditExport, #choices { font-size: var(--font-size-body); color: #334155; }
+#audit { display: flex; flex-direction: column; background: var(--bg); scrollbar-gutter: stable; }
+#audit .of-head, #audit .of-panel > :not(#grid) { flex: none; }
+#audit .of-panel {
+  --inset: 16px;
+  container: audit-panel / inline-size;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--card);
+}
+#audit .of-tabs { padding-inline: var(--inset); }
+/* 各行条件共用等宽列，时间范围跨列，右侧固定预留操作区。 */
+#filters {
+  --time-span: 3;
+  --field-columns: repeat(calc(var(--single-fields) + var(--time-span)),minmax(0,1fr));
+  grid-template-columns: var(--field-columns) auto;
+  gap: 10px 12px;
+  padding: 12px var(--inset) 16px;
+  background: var(--primary-panel-bg);
+  border-color: var(--line);
+}
+#filters .of-field, #filters input, #filters select { min-width: 0; }
+#filters label {
+  color: var(--heading); font-weight: 600; font-size: var(--font-size-control);
+  line-height: 26px; margin-bottom: 5px;
+}
+#filters .au-time-label, #filters .au-pair { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+#filters .au-time-label { justify-content: space-between; margin-bottom: 5px; }
+#filters .au-time-label label { margin: 0; white-space: nowrap; }
+#filters .au-presets {
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+  background: #eaf0f6; border-radius: 7px;
+}
+#filters .au-presets button {
+  height: 22px; min-width: 50px; padding: 0 10px; border-radius: 5px; border: 0;
+  background: transparent; font-size: var(--font-size-secondary); font-weight: 500;
+  color: #526173; white-space: nowrap; transition: background .14s, color .14s, box-shadow .14s;
+}
+#filters .au-presets button:hover { color: var(--primary); background: var(--primary-hover-bg); }
+#filters .au-presets button[aria-pressed=true] {
+  color: var(--primary); font-weight: 600; background: var(--card);
+  box-shadow: 0 1px 3px rgba(15,23,42,.12), inset 0 0 0 1px var(--primary-border);
+}
+#filters .au-presets button:focus-visible { outline: 2px solid var(--focus-border); outline-offset: 1px; }
+#filters .au-pair input { flex: 1 1 0; width: 0; padding-inline: 8px; font-variant-numeric: tabular-nums; }
+#filters .au-range .au-pair {
+  border: 1px solid #dbe3ef; background: var(--card); border-radius: 8px;
+  gap: 4px; transition: border-color .15s, box-shadow .15s;
+}
+#filters .au-range .au-pair input { border: none; height: 34px; background: transparent; box-shadow: none; padding-inline: 7px; }
+#filters .au-range .au-pair input:focus { background: var(--primary-hover-bg); }
+#filters .au-range .au-pair input::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .62; margin: 0; }
+#filters .au-range .au-pair input::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+#filters .au-range .au-pair:focus-within { border-color: var(--focus-border); box-shadow: 0 0 0 3px var(--focus-ring); }
+#filters :is(input,select,.au-pick), #choices input { color: var(--text); font-size: var(--font-size-control); transition: border-color .15s, box-shadow .15s; }
+#filters :is(input,select,.au-pick):hover, #filters .au-range .au-pair:hover { border-color: var(--focus-border); }
+#filters input::placeholder, #choices input::placeholder { color: var(--weak); }
+#filters .au-range { grid-column: span var(--time-span); }
+#filters .of-filter-actions {
+  display: grid; grid-template-columns: 68px 68px 80px;
+  align-items: center; gap: 6px;
+}
+#filters .of-filter-actions button { padding-inline: 6px; }
+#filters [data-do=more] {
+  justify-content: flex-start; padding-inline: 4px 0;
+  color: var(--primary); border-color: transparent; background: transparent;
+}
+#filters [data-do=more]:hover { background: var(--primary-soft); }
+#auditExtra {
+  grid-column: 1 / -2;
+  display: grid; grid-template-columns: var(--field-columns);
+  align-items: end; gap: inherit;
+}
+@container audit-panel (min-width: 1260px) {
+  #filters { --time-span: 2; column-gap: 16px; }
+}
+@container audit-panel (max-width: 1259px) {
+  #auditExtra :is(.au-duration,.au-amount) { grid-column: span 2; }
+}
+@container audit-panel (max-width: 1099px) {
+  #filters { column-gap: 10px; }
+  #filters .of-filter-actions { grid-template-columns: 66px 66px 80px; gap: 4px; }
+  #filters .au-range .au-pair input { padding-inline: 4px; }
+  #filters .of-field :is(select,.au-pick) { padding-inline: 8px 22px; }
+  #filters .au-pick::after { right: 9px; }
+}
+@container audit-panel (max-width: 779px) {
+  #filters { --time-span: 2; }
+}
+@container audit-panel (max-width: 669px) {
+  #filters { grid-template-columns: var(--field-columns); }
+  #filters .of-filter-actions, #auditExtra { grid-column: 1 / -1; }
+  #filters .of-filter-actions { justify-content: end; }
+  #filters .au-time-label { flex-wrap: wrap; }
+  #audit .of-tabs { overflow-x: auto; }
+  #audit .of-tab { flex: none; }
+}
+@container audit-panel (max-width: 435px) {
+  #filters { --time-span: 1; }
+  #auditExtra :is(.au-duration,.au-amount) { grid-column: auto; }
+  #filters .au-range .au-pair { flex-direction: column; align-items: stretch; }
+  #filters .au-range .au-pair input { flex: none; width: 100%; }
+  #filters .au-range .au-pair span { display: none; }
+  #filters .of-filter-actions { display: flex; flex-wrap: wrap; }
+}
+
+/* 选项、输入框与同类列表共用焦点及选中态。 */
+.au-pick, .au-cut { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.au-pick {
+  position: relative; width: 100%; height: 36px; padding: 0 28px 0 10px; text-align: left;
+  background: var(--card); border: 1px solid #dbe3ef; border-radius: 8px;
+}
+.au-pick::after {
+  content: ""; position: absolute; top: 13px; right: 12px; width: 6px; height: 6px;
+  border: solid #64748b; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.au-pick[aria-expanded=true]::after { top: 16px; transform: rotate(225deg); }
+.au-pick:is(:focus-visible,[aria-expanded=true]) { outline: none; border-color: var(--focus-border); box-shadow: 0 0 0 3px var(--focus-ring); }
+#choices {
+  position: fixed; z-index: 46; display: flex; flex-direction: column;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 8px;
+}
+#choices input { flex: none; }
+#choiceList { max-height: 235px; overflow: auto; margin-top: 6px; overscroll-behavior: contain; }
+#choiceList button {
+  position: relative; width: 100%; min-height: 34px; padding: 7px 28px 7px 9px; border: none;
+  background: none; text-align: left; color: inherit; font: inherit; overflow-wrap: anywhere; border-radius: 6px;
+}
+#choiceList button.group { font-weight: 600; }
+#choiceList button.child { padding-left: 28px; }
+#choiceList button:hover, #choiceList button.active { background: var(--primary-soft); color: var(--primary); }
+#choiceList button.active::after { content: "✓"; position: absolute; top: 8px; right: 10px; }
+.au-bar, #actions, #quick, #detailBody section > header { display: flex; align-items: center; gap: 8px; }
+.au-bar, #detailBody section > header { justify-content: space-between; gap: 12px; }
+.au-bar { padding: 12px var(--inset); min-height: 60px; }
+#quick { min-width: 0; flex-wrap: wrap; gap: 4px; color: var(--muted); }
+#quick button { color: #475569; background: none; border: 0; border-radius: 7px; height: 30px; padding: 0 10px; font: inherit; white-space: nowrap; }
+#quick button span { margin-left: 6px; font-size: var(--font-size-secondary); font-variant-numeric: tabular-nums; }
+#quick button:is(.active,:hover) { color: var(--primary); background: var(--primary-soft); }
+#quick button.active { font-weight: 600; }
+#actions { flex: none; }
+#pager { padding: 12px var(--inset); flex-wrap: wrap; border: 0; }
+#pager .ki-pg-info { flex: 1 0 auto; }
+#pager .ki-pg-buttons { flex-wrap: wrap; }
+#pager :is(button,select) { height: var(--sq-compact-height); font-size: var(--font-size-control); }
+#pager .ki-pg-buttons span { padding: 0 4px; }
+
+/* 后台表格组件接管列宽和拖动，固定操作列仅在有查看权限时生效。 */
+#grid { margin: 0 var(--inset); flex: 1 0 218px; contain: size; min-height: 218px; --sq-cell-x: 10px; }
+#grid table { table-layout: fixed; font-variant-numeric: tabular-nums; }
+#grid table:not(.sq-sized) { min-width: var(--audit-min); }
+:is(#grid.has-actions, #detailBody .au-related:has([data-do=select-record])) :is(th,td):last-child:not([colspan]) {
+  position: sticky;
+  right: 0;
+  box-shadow: -3px 0 6px #0f172a08;
+  text-align: center;
+  vertical-align: middle;
+}
+:is(#grid.has-actions, #detailBody .au-related:has([data-do=select-record])) th:last-child { z-index: 3; }
+:is(#grid.has-actions, #detailBody .au-related:has([data-do=select-record])) td:last-child:not([colspan]) { background: var(--au-row-bg,var(--card)); }
+:is(#grid, #detailBody .au-related) tbody tr:hover { --au-row-bg: var(--primary-hover-bg); }
+#grid small { display: block; margin-top: 3px; color: var(--muted); font-size: var(--font-size-secondary); }
+#grid .au-stage { display: flex; align-items: center; gap: 6px; }
+#grid .au-stage .au-tag { line-height: 18px; padding: 0 5px; }
+#grid code { font-family: Consolas, monospace; }
+#grid th { white-space: nowrap; }
+#grid td { height: 56px; }
+.au-tag { display: inline-block; color: #087855; background: #e7f8f1; font-size: var(--font-size-secondary); line-height: 22px; padding: 0 8px; border-radius: 6px; white-space: nowrap; }
+.au-tag.warn { color: #a85f08; background: #fff4dd; }
+.au-tag.bad { color: #be3047; background: #ffedf0; }
+.au-tag.neutral { color: #64748b; background: #f1f5f9; }
+.au-slow { color: #b45309; font-weight: 600; }
+
+/* 详情区按抽屉宽度换行，明细表只在自己的区域内滚动。 */
+#detailNav { flex: none; overflow-x: auto; padding: 0 16px; background: var(--card); }
+#detailNav .of-tab { min-width: auto; flex: none; white-space: nowrap; }
+#detailBody { background: var(--bg); padding: 16px 20px; }
+#detailBody .au-related { padding: 0; overflow: hidden; }
+#detailBody .au-related .sq-table-scroll { max-height: min(32vh,310px); overscroll-behavior: contain; }
+#detailBody .au-related td:first-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#detailBody .au-related tbody tr:has([aria-expanded=true]) td { --au-row-bg: var(--primary-soft); background: var(--au-row-bg); }
+#detailBody .au-related button[aria-expanded=true] { background: var(--card); }
+#detailBody .au-selected {
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; margin: 2px 0 12px;
+  color: var(--muted); font-size: var(--font-size-secondary); overflow-wrap: anywhere;
+}
+#detailBody .au-related + #relatedDetail .au-selected { margin-top: 18px; }
+#detailBody .au-selected strong { font-size: var(--font-size-section); color: var(--heading); }
+#detailBody section { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: var(--card); }
+#detailBody section + section { margin-top: 14px; }
+#detailBody section > header { margin-bottom: 14px; flex-wrap: wrap; }
+#detailBody h4, #auditExport h4 { margin: 0; font-size: 16px; color: var(--heading); }
+#detailBody .sq-admin-table { min-width: 440px; --sq-cell-x: 10px; }
+#detailBody .sq-admin-table:has(th:nth-child(5)) { min-width: 650px; }
+#detailBody .sq-admin-table:has(th:nth-child(6)) { min-width: 740px; }
+#detailBody .sq-admin-table th { white-space: nowrap; }
+#detailBody .sq-admin-table :is(td,th):last-child:has(button) { width: 98px; }
+#detailBody .sq-admin-table td { line-height: 1.6; }
+.au-values { margin: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 20px; line-height: 1.65; }
+.au-values > div { display: grid; grid-template-columns: 98px minmax(0,1fr); }
+.au-values dt, .au-note { color: var(--muted); }
+.au-values dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.au-values .wide { grid-column: 1 / -1; }
+.au-before, .au-after { padding: 4px 8px; border-radius: 5px; white-space: pre-wrap; }
+.au-before { background: #fff4f4; color: #a33640; }
+.au-after { background: #f0fbf6; color: #087855; }
+@container sq-drawer (max-width: 750px) { .au-values { grid-template-columns: 1fr; } }
+
+/* 只读 SQL 的行号随正文滚动，不让行号数量撑高收起的代码区。 */
+#detailBody .au-statement + .au-statement { margin-top: 14px; }
+#detailBody .sq-sql-action[hidden] { display: none; }
+#detailBody .sq-sql-toolbar { min-height: 42px; height: auto; flex-wrap: wrap; padding-block: 6px; }
+#detailBody .sq-sql-toolbar strong { font-size: var(--font-size-body); }
+#detailBody .sq-sql-lines-inner { position: absolute; top: 12px; right: 8px; }
+#detailBody :is(.sq-sql-body,.sq-sql-code) { min-height: 0; }
+#detailBody .sq-sql-input { display: block; min-height: 90px; max-height: 190px; }
+#detailBody .expanded .sq-sql-input { max-height: none; }
+#detailBody .au-note { line-height: 1.6; margin: 0 0 10px; }
+#detailBody .au-alert { border-color: #f7d7a5; background: #fffaf2; }
+#detailBody .au-alert h4 { color: #a85f08; }
+
+#auditExport { width: min(540px,92vw); border-radius: 14px; }
+#auditExport .au-values { grid-template-columns: 1fr; margin-bottom: 18px; }
+#auditExport h4 { padding-top: 16px; border-top: 1px solid var(--line); }
+#auditExport label { display: flex; gap: 8px; align-items: center; margin: 12px 0; cursor: pointer; }
+#auditExport input { accent-color: var(--primary); }
+#auditExport .au-note { background: var(--primary-panel-bg); padding: 12px; border-radius: 8px; line-height: 1.65; }
+#audit button:disabled { cursor: not-allowed; opacity: .48; }

@@ -182,6 +182,7 @@
     const now = global.ScheduledTaskForm.dateTimeText(new Date());
     nextTask.configChanges = (current.configChanges || []).concat([{ id: token(), conversationId, source: '智能问数', createdAt: now, before: copy(plan.base), after: store.taskSnapshot(nextTask) }]);
     tasks[index] = nextTask; store.save(tasks);
+    global.AuditTrail?.log("定时任务", "修改", "通过智能问数调整任务「" + nextTask.name + "」", {chat:conversationId});
     plan.status = 'saved'; plan.savedAt = now; plan.nextRun = nextTask.nextRun; plan.draft = store.taskSnapshot(nextTask);
     plan.reply = '任务配置已更新，将应用于后续执行。历史执行结果保持不变。';
     return plan;
@@ -198,7 +199,8 @@
     return {
       ...(record.turn || {}), taskId: task.id, mode: record.turn?.mode || 'qa',
       question: record.turn?.question || configuration.prompt,
-      sentAt: record.turn?.sentAt || record.startedAt.replace(' ', 'T') + ':00+08:00',
+      sentAt: record.startedAt.replace(' ', 'T'),
+      answeredAt: record.endedAt?.replace(' ', 'T') || record.turn?.answeredAt,
       context: record.turn?.context || { themes: [configuration.theme], references: [], attachments: [], followup: null },
       scheduledRecord: { taskId: task.id, name: configuration.name, status: record.status, trigger: record.trigger, startedAt: record.startedAt, duration: record.duration, summary: record.summary, error: record.error, failure: record.failure, hasAnswer: Boolean(record.turn) }
     };
@@ -212,10 +214,13 @@
     if (!change) return [{ question: '查看定时任务配置', taskId: task.id, mode: 'scheduled', context, scheduledChange: { ...planFor(task), status: 'view' } }];
     const first = copy(change.before); first.frequency = 'weekdays'; first.time = '08:30';
     return [
-      ['把这个任务改为每个工作日早上 8:30 执行。', first, 'superseded', '已调整执行计划，尚未保存。'],
+      ['把华东区每日销售简报改为每个工作日早上 8:30 执行。', first, 'superseded', '已调整执行计划，尚未保存。'],
       ['分析范围改成华东和华南，增加同比分析。', change.after, 'superseded', '已累计调整执行计划和任务指令，等待确认。'],
       ['确认修改', change.after, 'saved', '任务配置已更新，将应用于后续执行。历史执行结果保持不变。']
-    ].map((item, index) => ({ taskId: task.id, question: item[0], mode: 'scheduled', context: copy(context), sentAt: change.createdAt.replace(' ', 'T') + ':00+08:00', scheduledChange: { token: 'sales-config-history-' + index, taskId: task.id, base: copy(change.before), draft: copy(item[1]), status: item[2], reply: item[3], errors: [], round: index + 1, savedAt: index === 2 ? change.createdAt : '', nextRun: change.after.nextRun } }));
+    ].map((item, index) => ({ taskId: task.id, question: item[0], mode: 'scheduled', context: copy(context),
+      sentAt: new Date(new Date(change.createdAt.replace(' ', 'T')).getTime() - [103, 51, 4][index] * 1000).toISOString(),
+      answeredAt: new Date(new Date(change.createdAt.replace(' ', 'T')).getTime() - [96, 42, 0][index] * 1000).toISOString(),
+      scheduledChange: { token: 'sales-config-history-' + index, taskId: task.id, base: copy(change.before), draft: copy(item[1]), status: item[2], reply: item[3], errors: [], round: index + 1, savedAt: index === 2 ? change.createdAt : '', nextRun: change.after.nextRun } }));
   }
   function render(container, plan) {
     if (!container || !plan) return;

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日志审计 - 智能问数管理后台</title>
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <link rel="stylesheet" href="../../assets/css/admin.css">
+  <link rel="stylesheet" href="../../assets/css/knowledge-indicator.css">
+  <link rel="stylesheet" href="../../assets/css/operation-indicator.css">
+  <link rel="stylesheet" href="../../assets/css/operation-feedback.css">
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css">
+  <link rel="stylesheet" href="../../assets/css/sql-editor.css">
+  <link rel="stylesheet" href="../../assets/css/audit.css?v=20261230-filter-grid">
+  <link rel="stylesheet" href="../../assets/css/drawers.css">
+  <link rel="stylesheet" href="../../assets/css/buttons.css">
+  <script defer src="../../assets/js/admin-tables.js"></script>
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="admin-brand"><div class="logo">管</div><span>智能问数管理后台</span></div>
+      <nav class="admin-menu"></nav>
+    </aside>
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <strong>日志审计</strong>
+        <div class="toolbar">
+          <button class="secondary-btn" data-sq-icon="spark" onclick="goTo('../business/smart-query.html')">智能问数</button>
+          <button class="user-trigger" type="button"><div class="avatar">张</div><strong>张三</strong><span class="dropdown-arrow"></span></button>
+        </div>
+      </header>
+      <section class="admin-content of-page" id="audit">
+        <div class="of-head"><div><h1>日志审计</h1><p>查询系统操作、SQL 执行及数据访问记录，按请求追溯关联行为。</p></div></div>
+        <div class="of-panel">
+          <div class="of-tabs" id="tabs" role="tablist" aria-label="日志类型"></div>
+          <form id="filters" class="of-filter" autocomplete="off" aria-label="日志查询条件"></form>
+          <div class="au-bar"><div id="quick"></div><div id="actions"></div></div>
+          <div id="grid" class="sq-table-scroll"></div>
+          <div id="pager" class="ki-pager of-pager"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="choices" class="hidden of-field"></div>
+  <div id="auditMask" class="modal-mask hidden" data-do="close"></div>
+  <aside id="auditDetail" class="modal hidden" data-sq-drawer="wide" data-mode="view" aria-modal="true">
+    <header class="modal-head"><div><h3 id="detailTitle"></h3><p id="serial"></p></div>
+      <button type="button" data-sq-icon="close" class="close" data-do="close" aria-label="关闭详情" data-sq-tip></button>
+    </header>
+    <nav id="detailNav" class="of-tabs hidden" aria-label="本条日志与关联记录"></nav>
+    <div id="detailBody" class="modal-body"></div>
+    <footer class="modal-foot">
+      <button type="button" data-do="close" data-sq-icon="close" class="ghost-btn">关闭</button>
+    </footer>
+  </aside>
+  <section class="modal hidden" id="auditExport" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <header class="modal-head"><h3 id="exportTitle"></h3><button class="close" data-do="close" data-sq-tip data-sq-icon="close" aria-label="关闭导出"></button></header>
+    <div class="modal-body" id="exportBody"></div>
+    <footer class="modal-foot">
+      <button class="ghost-btn" data-do="close" data-sq-icon="close">取消</button>
+      <button class="primary-btn" data-do="confirm" data-sq-icon="download" id="confirmExport">确认导出</button>
+    </footer>
+  </section>
+  <script src="../../assets/js/drawers.js"></script>
+  <script src="../../assets/js/common.js?v=20261230-relations"></script>
+  <script src="../../assets/js/sql-editor.js"></script>
+  <script src="../../assets/vendor/docx-preview/jszip.min.js"></script>
+  <script src="../../assets/js/audit-store.js"></script>
+  <script src="../../assets/js/audit-data.js"></script>
+  <script src="../../assets/js/audit-record.js?v=20261230-relations"></script>
+  <script src="../../assets/js/audit.js?v=20261230-filter-grid"></script>
+</body>
+</html>

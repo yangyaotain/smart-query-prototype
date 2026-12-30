@@ -510,6 +510,13 @@
     const dept = findOrg(draft.deptId);
     draft.dept = dept ? dept.name : draft.dept;
 
+    const previous = users.find(item => item.id === draft.id);
+    const changes = [
+      ["账号", previous?.account, draft.account], ["姓名", previous?.name, draft.name],
+      ["所属部门", previous?.dept, draft.dept], ["角色", previous && roleList(previous).join("、"), roleList(draft).join("、")]
+    ].filter(([,a,b]) => a !== b).map(([k,a,b]) => [k,a || "—",b]);
+    const action = state.drawer.mode === "create" ? "新增" : "修改";
+    window.AuditTrail?.log("用户管理", action, action + "用户 " + draft.name, { changes });
     if (state.drawer.mode === "create") {
       users.unshift(clone(draft));
       toast("已新增用户");
@@ -661,6 +668,9 @@
     if (!state.confirm) return;
     const type = state.confirm.type;
     const id = state.confirm.id;
+    const action = { "reset-password":"重置密码",disable:"禁用",enable:"启用",delete:"删除","batch-delete":"批量删除" }[type];
+    const target = users.filter(u=>type==="batch-delete"?state.selected.has(u.id):u.id===id).map(u=>u.name).join("、");
+    if (action && target) window.AuditTrail?.log("用户管理", action, action + " · " + target);
 
     if (type === "reset-password") {
       toast("密码已重置为初始密码");
@@ -761,6 +771,7 @@
       } else if (act === "import") {
         toast("导入功能已触发");
       } else if (act === "export") {
+        window.AuditTrail?.log("用户管理", "导出", "发起用户列表导出，共 " + filteredUsers().length + " 条");
         toast("导出功能已触发");
       } else if (act === "prev-page" && state.page > 1) {
         state.page -= 1;

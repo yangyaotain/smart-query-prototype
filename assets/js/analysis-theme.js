@@ -1083,6 +1083,9 @@
     var tables = m.tables || [];
     var curTable = tables[state.drawerActiveTableIdx] || tables[0];
     var found = findSourceById(m.srcId);
+    if (curTable && state.drawerActiveTab === 'preview') {
+      window.AuditStore?.preview(found?.source, curTable.name, curTable, '分析主题', findThemeById(state.activeThemeId)?.name);
+    }
     var srcName = found ? found.source.name : '-';
 
     if (!curTable) {

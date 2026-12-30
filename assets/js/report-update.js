@@ -232,6 +232,12 @@ function createReportUpdates(reports, getActiveId) {
         continue;
       }
       const status = risks[id] ? 'warning' : 'success';
+      if (task.manual) {
+        const title = reports[id].title;
+        window.AuditStore?.log('我的报告', '更新', '更新「' + title + '」', {
+          title, scene: /客户|复购/.test(title) ? 'customer' : /财务|应收/.test(title) ? 'finance' : 'sales'
+        });
+      }
       tasks[id] = { status, startedAt: task.startedAt, finishedAt, updatedAt: finishedAt };
       completed.push({ status, text: '「' + reports[id].title + '」' + states[status].label });
       if (openId === id) paintDrawer();
@@ -263,7 +269,7 @@ function createReportUpdates(reports, getActiveId) {
 
   function start(id) {
     if (!reports[id] || tasks[id]?.status === 'running') return;
-    tasks[id] = { status: 'running', startedAt: Date.now(), previous: tasks[id] };
+    tasks[id] = { status: 'running', startedAt: Date.now(), previous: tasks[id], manual: true };
     save();
     paintButton();
     tick();
@@ -292,6 +298,7 @@ function createReportUpdates(reports, getActiveId) {
     tick();
     const task = tasks[openId];
     if (task?.status !== 'running') return;
+    window.AuditTrail?.log("我的报告", "停止", "停止更新「" + reports[openId].title + "」");
     if (task.previous) tasks[openId] = task.previous;
     else delete tasks[openId];
     save();

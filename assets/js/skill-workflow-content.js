@@ -685,6 +685,8 @@
     trace.status = error ? 'error' : 'success'; trace.expanded = !!error;
     result.mode = mode; result.runId = control?.id || '';
     result.trace = Store.clone(trace);
+    const queries = part.type === 'analysis' ? Store.analysisQueries(part) : [part];
+    window.AuditStore?.skillTest(skill, part, queries, result, trace.durationMs);
     if (selectedId === part.id) renderExecutionTrace();
     return result;
   }

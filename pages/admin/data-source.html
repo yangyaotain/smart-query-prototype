@@ -1446,6 +1446,7 @@
 
   <script src="../../assets/js/drawers.js?v=20261224"></script>
   <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/audit-store.js"></script>
   <script>
     // ============================================================
     // 数据源 + 表 数据集（按业务域两级目录组织）
@@ -3002,6 +3003,7 @@
 
     function renderPreview(tableName) {
       const schema = getPreviewSchema(tableName);
+      window.AuditStore?.preview(findSource(activeSourceId)?.source, tableName, schema);
       renderTableHeading(tableName, '数据预览', '展示前 ' + schema.rows.length + ' 条数据');
       const thead = document.getElementById('dspvThead');
       thead.innerHTML = schema.columns.map((c) => '<th>' + escapeHTML(c) + '</th>').join('');
