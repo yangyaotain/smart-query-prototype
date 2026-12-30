@@ -10,6 +10,10 @@
     catch (error) { return clone(fallback); }
   }
   function write(key, value) { sessionStorage.setItem(key, JSON.stringify(value)); }
+  if (window.performance?.getEntriesByType("navigation")[0]?.type === "reload") {
+    const saved = read(KEY, []);
+    if (saved.some(asset => asset.hotline)) write(KEY, saved.filter(asset => !asset.hotline));
+  }
   const DEFAULT_DIRECTORIES = [
     { id: 'n1', name: '销售分析', children: [
       { id: 'n1-1', name: '区域销售', children: [{ id: 'n1-1-1', name: '华东大区' }, { id: 'n1-1-2', name: '华北大区' }, { id: 'n1-1-3', name: '华南大区' }] },
@@ -91,6 +95,11 @@
     };
   }
   function tableHTML(asset) {
+    if (asset?.hotline) {
+      const { matrix, summary } = window.HotlineQuery.describe(asset.hotline);
+      const [headers, ...rows] = matrix || [['查询结果'], [summary]];
+      asset = { headers, rows };
+    }
     if (!asset?.headers?.length) return '<div class="saved-query-empty">暂无表格数据</div>';
     return '<div class="inline-table"><table><thead><tr>' + asset.headers.map((cell) => '<th>' + escapeHTML(cell) + '</th>').join('') + '</tr></thead><tbody>' + (asset.rows || []).map((row) => '<tr>' + row.map((cell) => '<td>' + escapeHTML(cell) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
   }

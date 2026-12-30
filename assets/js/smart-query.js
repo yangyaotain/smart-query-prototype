@@ -23,10 +23,12 @@ const inlineAnalysisExportTrigger = document.getElementById("inlineAnalysisExpor
 const inlineAnalysisExportMenu = document.getElementById("inlineAnalysisExportMenu");
 const analysisResult = document.getElementById("analysisResult");
 const analysisReportTitle = document.getElementById("analysisReportTitle");
-const resultViewToolbar = document.getElementById("resultViewToolbar");
 const chartResult = document.getElementById("chartResult");
 const tableResult = document.getElementById("tableResult");
 const defaultQaTableHTML = tableResult?.querySelector("table")?.innerHTML || "";
+const answerDetails = document.getElementById("answerDetails");
+const detailTemplate = tableResult.cloneNode(true);
+detailTemplate.removeAttribute("id");
 const defaultQaTagsHTML = conclusionTags?.innerHTML || "";
 const feedbackDetailPanel = document.getElementById("feedbackDetailPanel");
 const chartArea = document.getElementById("chartArea");
@@ -46,11 +48,6 @@ const boardDraftTitle = document.getElementById("boardDraftTitle");
 const boardDraftChangeCount = document.getElementById("boardDraftChangeCount");
 const boardDraftKpiGrid = document.getElementById("boardDraftKpiGrid");
 const fileResult = document.getElementById("fileResult");
-const fileResultAnswerTitle = document.getElementById("fileResultAnswerTitle");
-const fileResultSummary = document.getElementById("fileResultSummary");
-const generatedFileIcon = document.getElementById("generatedFileIcon");
-const generatedFileName = document.getElementById("generatedFileName");
-const generatedFileMeta = document.getElementById("generatedFileMeta");
 const generatedFileStatus = document.getElementById("generatedFileStatus");
 const generatedFileActions = document.getElementById("generatedFileActions");
 const referenceConversationResult = document.getElementById("referenceConversationResult");
@@ -85,10 +82,7 @@ const referencePickerSearch = document.getElementById("referencePickerSearch");
 const referencePickerTree = document.getElementById("referencePickerTree");
 const referencePickerEmpty = document.getElementById("referencePickerEmpty");
 const referenceSelectedCount = document.getElementById("referenceSelectedCount");
-const themeSelectDropdown = document.getElementById("themeSelectDropdown");
-const themeSelectTrigger = document.getElementById("themeSelectTrigger");
-const themeSelectText = document.getElementById("themeSelectText");
-const themeSelectOptions = document.getElementById("themeSelectOptions");
+const themeDropdowns = document.querySelectorAll(".theme-multi-select");
 const followupContextChip = document.getElementById("followupContextChip");
 const followupChipTitle = document.getElementById("followupChipTitle");
 const followupPrefix = document.getElementById("followupPrefix");
@@ -229,7 +223,6 @@ let attributionChart = null;
 let trendChart = null;
 let comparisonChart = null;
 const boardDraftCharts = new Map();
-let currentResultView = "line";
 let lastWordExportScope = null;
 let currentSaveType = "";
 let currentDashboardAssetType = "chart";
@@ -251,18 +244,6 @@ function getSmartQueryChartTheme() {
   return window.getSmartQueryThemeColors();
 }
 
-function getResultChartPalette() {
-  const theme = getSmartQueryChartTheme();
-  return [
-    theme.primary,
-    theme.primaryAccent,
-    theme.focusBorder,
-    theme.primaryBorder,
-    theme.primaryBorderSoft,
-    "#fbbf24",
-    "#f59e0b"
-  ];
-}
 
 const feedbackRecords = {
   sql: {
@@ -689,7 +670,7 @@ const HISTORY_SCENARIOS = {
     answerTitle: "销售经营总览看板分析",
     reference: { key: "board:b1", kind: "board", label: "看板", boardEngine: "component", name: "销售经营总览", meta: "销售经营 / 组件搭建" },
     result: {
-      badge: "引用看板分析",
+      readOnly: true,
       title: "目标完成率为 86%，华东区销售额领先",
       summary: "距离目标还差 14 个百分点，建议优先跟踪重点区域的订单和回款进度。",
       details: [
@@ -706,7 +687,7 @@ const HISTORY_SCENARIOS = {
     answerTitle: "二季度销售复盘报告分析",
     reference: reportHistoryRef,
     result: {
-      badge: "引用报告分析",
+      readOnly: true,
       title: "销售额同比增长 12.4%，库存周转放缓",
       summary: "二季度销售额达到 9,258 万元，目标完成率为 86%。华东区的经营经验可以推广，同时需要关注长尾商品库存。",
       details: [
@@ -801,19 +782,6 @@ const comparisonReportTasks = [
   { id: "comparisonAction2", text: "对比各城市的渠道结构，优先在增速较低的城市核查重点客户的复购情况。", block: 4 },
   { id: "comparisonAction3", text: "周度跟踪销售额、客单价、退货率三项核心指标，同比波动 ±5% 触发预警与干预。", block: 4 }
 ];
-
-function getTemplateReportTasks(profile = buildSkillReportProfile(getActiveSkillRun())) {
-  return [
-    { id: "templateSummary", text: profile.tasks.summary, block: 0 },
-    { id: "templateOverview", text: profile.tasks.overview, block: 1 },
-    { id: "templateRisk1", text: profile.tasks.risks[0], block: 4 },
-    { id: "templateRisk2", text: profile.tasks.risks[1], block: 4 },
-    { id: "templateRisk3", text: profile.tasks.risks[2], block: 4 },
-    { id: "templatePlan1", text: profile.tasks.plans[0], block: 4 },
-    { id: "templatePlan2", text: profile.tasks.plans[1], block: 4 },
-    { id: "templatePlan3", text: profile.tasks.plans[2], block: 4 }
-  ];
-}
 
 // 用户下拉菜单的开关由 common.js 接管，这里只在它打开时关闭其他下拉。
 document.addEventListener("user-menu-open", function () {
@@ -1324,7 +1292,9 @@ function selectEmptySkillVariable(event) {
 
 function syncQuestionEditorEmptyState() {
   if (!questionInput) return;
-  questionInput.dataset.empty = String(!readQuestionEditorText());
+  const empty = !readQuestionEditorText();
+  if (empty) questionInput.style.removeProperty("--composer-height");
+  questionInput.dataset.empty = String(empty);
   syncComposerSendButton();
 }
 
@@ -1573,12 +1543,9 @@ function getThemeSummary(themes) {
   return `${themes.slice(0, 2).join("、")}等${themes.length}个`;
 }
 
-function renderThemeOptions() {
-  if (!themeSelectOptions) return;
-  const focusedTheme = themeSelectOptions.contains(document.activeElement) ? document.activeElement.dataset.themeOption : null;
-  const selected = getSelectedThemeList();
+function renderThemeOptions(selected) {
   const allSelected = hasAllThemes(selected);
-  themeSelectOptions.innerHTML = [ALL_THEMES, ...themeOptionNames].map((theme) => {
+  return [ALL_THEMES, ...themeOptionNames].map((theme) => {
     const isAllOption = theme === ALL_THEMES;
     const isSelected = isAllOption ? allSelected : selected.includes(theme);
     const isMixed = isAllOption && selected.length > 0 && !allSelected;
@@ -1591,30 +1558,34 @@ function renderThemeOptions() {
       </button>
     `;
   }).join("");
-  if (focusedTheme) themeSelectOptions.querySelector(`[data-theme-option="${CSS.escape(focusedTheme)}"]`)?.focus();
 }
 
 function syncThemeSelection() {
   const themes = getSelectedThemeList();
   const summary = getThemeSummary(themes);
-  if (themeSelectText) themeSelectText.textContent = summary;
-  document.getElementById("composerThemeText").textContent = summary;
-  renderThemeOptions();
+  const options = renderThemeOptions(themes);
+  themeDropdowns.forEach((dropdown) => {
+    dropdown.querySelector("[data-theme-summary]").textContent = summary;
+    const menu = dropdown.querySelector(".theme-select-menu");
+    const focusedTheme = menu.contains(document.activeElement) && document.activeElement.dataset.themeOption;
+    menu.innerHTML = options;
+    if (focusedTheme) menu.querySelector(`[data-theme-option="${CSS.escape(focusedTheme)}"]`)?.focus();
+  });
   window.SmartQueryContext?.render(themes);
 }
 
 function toggleThemeDropdown(event) {
-  event?.stopPropagation();
-  if (!themeSelectDropdown || !themeSelectOptions) return;
-  const isOpen = themeSelectDropdown.classList.toggle("open");
-  themeSelectOptions.classList.toggle("hidden", !isOpen);
-  themeSelectTrigger?.setAttribute("aria-expanded", String(isOpen));
+  const dropdown = event.currentTarget.closest(".theme-multi-select");
+  setOpenThemeDropdown(dropdown.classList.contains("open") ? null : dropdown);
 }
 
-function closeThemeDropdown() {
-  themeSelectDropdown?.classList.remove("open");
-  themeSelectOptions?.classList.add("hidden");
-  themeSelectTrigger?.setAttribute("aria-expanded", "false");
+function setOpenThemeDropdown(activeDropdown) {
+  themeDropdowns.forEach((dropdown) => {
+    const isOpen = dropdown === activeDropdown;
+    dropdown.classList.toggle("open", isOpen);
+    dropdown.querySelector(".theme-select-menu").classList.toggle("hidden", !isOpen);
+    dropdown.querySelector(".theme-select-trigger").setAttribute("aria-expanded", String(isOpen));
+  });
 }
 
 function toggleThemeOption(theme, event) {
@@ -1855,14 +1826,19 @@ function buildSpecialAnalysisFileProfile(run) {
   const reportName = `${period}${org}${title}`.replace(/[\\/:*?"<>|\r\n]/g, "");
   const results = run.contentParts?.length ? executeSkillContent(run) : [];
   const scope = skillBindingSummary(results) || [period, org].filter(Boolean).join("、");
+  const summary = `已${scope ? `根据${scope}的业务数据` : "根据本次分析要求"}生成${title}。${skill?.desc || ""}`;
+  const parts = results.map(({ part, result }) => {
+    const rows = part.type === "chart" ? (result.rows || []).map(row => row.category + "　" + row.value) : [];
+    return [part.name, result.text, ...rows].filter(Boolean).join("\n");
+  });
+  const previewText = [reportName, summary, ...parts].join("\n\n");
   return {
     type: "word",
     name: `${reportName}.docx`,
-    meta: "Word 文档 · 专项分析",
+    meta: "Word 文档 · " + formatFileSize((Number(run.reportTemplate?.size) || 0) + new Blob([previewText]).size),
     title: `${title}已生成`,
     generatingTitle: `正在生成${title}`,
-    summary: `已${scope ? `根据${scope}的业务数据` : "根据本次分析要求"}生成${title}。${skill?.desc || "报告包含专项分析结论与改进建议。"}`,
-    skillReport: true
+    summary, previewText, skillReport: true
   };
 }
 
@@ -1910,8 +1886,8 @@ function buildSkillReportProfile(run) {
       tasks: {
         summary: `已读取“${run.reportTemplate?.name || title}”及 ${run.contentParts.length} 项已确认内容配置。${bindings ? '本次查询参数为' + bindings + '。' : ''}Word 格式沿用原模板。`,
         overview: analyses[0]?.result.text || metrics.map((r) => `${r.part.name}：${r.result.text}`).join('；'),
-        risks: [1, 2, 3].map((i) => analyses[i]?.result.text || '当前模板没有更多对应分析内容。'),
-        plans: [4, 5, 6].map((i) => analyses[i]?.result.text || '当前模板没有更多对应分析内容。')
+        risks: analyses.slice(1, 4).map(item => item.result.text),
+        plans: analyses.slice(4).map(item => item.result.text)
       },
       steps: [['读取技能模板', '读取原 Word 模板、内容位置及已确认配置。'], ['识别查询参数', bindings ? '绑定本次查询参数：' + bindings : '按已确认的 SQL 配置准备查询。'], ['执行指标与图表查询', '按每个内容项的 SQL 获取查询结果并生成图表。'], ['生成模块分析', '依据引用数据和各模块提示词生成分析文字。'], ['回填模板内容', '按绑定位置回填内容，保留原 Word 样式与版式。']]
     };
@@ -1979,7 +1955,7 @@ function buildSkillReportProfile(run) {
   const period = may ? "2026 年 5 月" : "本月";
   return {
     title: may ? "华东区 2026 年 5 月销售分析月报" : title,
-    section1: "一、月度业绩概述", section2: "二、核心指标完成情况", section2Intro: "按月度目标对齐，跟踪 5 项核心指标的完成度，颜色越深完成度越高。", section3: "三、区域与渠道贡献", section3Intro: `${period}区域、渠道、产品三个维度 TOP 贡献排名。`, section4: "四、风险预警与下月计划", planTitle: "下月计划",
+    section1: "一、月度业绩概述", section2: "二、核心指标完成情况", section2Intro: "按月度目标统计 5 项核心指标的完成率。", section3: "三、区域与渠道贡献", section3Intro: `${period}区域、渠道、产品三个维度 TOP 贡献排名。`, section4: "四、风险预警与下月计划", planTitle: "下月计划",
     kpis: may ? [
       ["销售额", "3,120", "万元", "目标 3,100 万 · 完成 100.6%", "同比 +38.1%"],
       ["订单量", "16,880", "单", "目标 16,500 单 · 完成 102.3%", "环比 +6.0%"],
@@ -1993,64 +1969,48 @@ function buildSkillReportProfile(run) {
   };
 }
 
-function applySkillReportProfile(profile) {
-  if (!templateResult || !profile) return;
-  if (templateReportTitle) templateReportTitle.textContent = profile.title;
-  const setText = (selector, value) => {
-    const el = templateResult.querySelector(selector);
-    if (el) el.textContent = value;
+function applySkillReportProfile(profile, animate = false) {
+  templateReportTitle.textContent = profile.title;
+  const body = templateResult.querySelector("[data-report-body]");
+  body.replaceChildren();
+  const block = (heading, text, items, table) => {
+    if (!text && !items?.length && !table?.rows.length) return;
+    const section = document.createElement("div");
+    section.className = "analysis-report-block " + (animate ? "report-block-pending" : "report-block-revealed");
+    const add = (tag, value, parent = section) => {
+      const node = document.createElement(tag);
+      node.textContent = value;
+      parent.append(node);
+      return node;
+    };
+    add("h5", heading);
+    if (text) add("p", text);
+    if (items?.length) {
+      const list = add("ul", "");
+      items.forEach(item => add("li", item, list));
+    }
+    if (table?.rows.length) {
+      const detail = detailTemplate.cloneNode(true);
+      fillDetailTable(detail, table.columns, table.rows, table.title);
+      section.append(detail);
+    }
+    body.append(section);
   };
-  setText('[data-template-block="1"] h5', profile.section1);
-  setText('[data-template-block="2"] h5', profile.section2);
-  setText('[data-template-block="2"] .template-block-intro', profile.section2Intro);
-  setText('[data-template-block="3"] h5', profile.section3);
-  setText('[data-template-block="3"] .template-block-intro', profile.section3Intro);
-  setText('[data-template-block="4"] h5', profile.section4);
-  setText('[data-template-block="4"] .template-plan-card.next strong', profile.planTitle);
-
-  templateResult.querySelectorAll(".template-kpi-card").forEach((card, index) => {
-    const item = profile.kpis[index];
-    card.classList.toggle("hidden", !item);
-    if (!item) return;
-    const label = card.querySelector(".template-kpi-label");
-    const value = card.querySelector(".template-kpi-value");
-    const metas = card.querySelectorAll(".template-kpi-meta span");
-    if (label) label.textContent = item[0];
-    if (value) value.innerHTML = `${escapeHtml(item[1])}<span>${escapeHtml(item[2])}</span>`;
-    if (metas[0]) metas[0].textContent = item[3];
-    if (metas[1]) metas[1].textContent = item[4];
+  const { tasks, kpis, progress, contributions } = profile;
+  block("报告摘要", tasks.summary, null, {
+    title: "核心指标", columns: ["指标名称", "统计结果", "目标与完成情况", "变化情况"],
+    rows: kpis.map(([label, value, unit, target, change]) => [label, value + unit, target, change])
   });
-
-  templateResult.querySelectorAll(".template-progress-list li").forEach((row, index) => {
-    const item = profile.progress[index];
-    row.classList.toggle("hidden", !item);
-    if (!item) return;
-    const name = row.querySelector(".template-progress-name");
-    const fill = row.querySelector(".template-progress-fill");
-    const value = row.querySelector(".template-progress-value");
-    if (name) name.textContent = item[0];
-    if (fill) fill.style.setProperty("--w", item[2]);
-    if (value) value.textContent = item[1];
+  block(profile.section1, tasks.overview);
+  block(profile.section2, profile.section2Intro, null, {
+    title: "完成情况", columns: ["统计项目", "完成率"], rows: progress.map(([label, value]) => [label, value])
   });
-
-  templateResult.querySelectorAll(".template-contribution-card").forEach((card, cardIndex) => {
-    const group = profile.contributions[cardIndex];
-    card.classList.toggle("hidden", !group);
-    if (!group) return;
-    const head = card.querySelector(".template-contribution-head");
-    if (head) head.textContent = group[0];
-    card.querySelectorAll("li").forEach((row, rowIndex) => {
-      const item = group[1][rowIndex];
-      row.classList.toggle("hidden", !item);
-      if (!item) return;
-      const name = row.querySelector(".template-contribution-name");
-      const fill = row.querySelector(".template-contribution-bar > span");
-      const value = row.querySelector(".template-contribution-value");
-      if (name) name.textContent = item[0];
-      if (fill) fill.style.setProperty("--w", item[2] || item[1]);
-      if (value) value.textContent = item[1];
-    });
+  block(profile.section3, profile.section3Intro, null, {
+    title: "分类明细", columns: ["分析维度", "项目", "统计结果"],
+    rows: contributions.flatMap(([label, rows]) => rows.map(([item, value]) => [label, item, value]))
   });
+  block(profile.section4, "", tasks.risks);
+  block(profile.planTitle, "", tasks.plans);
 }
 
 function renderThinkingTimeline(mode = "qa") {
@@ -2290,7 +2250,7 @@ function buildReferenceRun(question, references) {
     const primary = refs[0];
     answerTitle = primary ? `${primary.name}分析` : "引用内容分析";
     result = {
-      badge: boardRefs.length && reportRefs.length ? "跨内容引用分析" : boardRefs.length ? "引用看板分析" : "引用报告分析",
+      readOnly: true,
       title: "引用内容分析完成",
       summary: boardRefs.length
         ? "引用看板整体经营趋势向好，但目标达成、区域差异和客户集中度仍是当前需要重点关注的问题。"
@@ -2494,6 +2454,20 @@ function runQuestion(edit = null, options = {}) {
     activeReferenceRun = buildReferenceRun(submittedQuestion, context.references);
     mode = "reference";
     answerTitle = activeReferenceRun.answerTitle;
+    const output = activeReferenceRun.result;
+    if (output.readOnly && /excel|xlsx/i.test(submittedQuestion) && /导出|生成|输出|下载|保存为/.test(submittedQuestion)) {
+      const sameSource = previousTurn?.reference?.key === activeReferenceRun.reference.key
+        && context.references.length === 1 && previousTurn.context?.references?.length === 1;
+      const analysis = sameSource && previousTurn.result?.readOnly ? previousTurn.result : output;
+      const rows = [["分析项目", "分析内容"], ["结论", [analysis.title, analysis.summary].join("。")],
+        ...analysis.details.map((detail, i) => ["要点 " + (i + 1), detail])];
+      mode = "file";
+      activeReferenceRun.artifact = {
+        type: "excel", title: "Excel 明细已生成", name: answerTitle + ".xlsx",
+        summary: "已将" + context.references.map(ref => "《" + ref.name + "》").join("、") + "的分析结论和要点整理为 Excel 工作簿。",
+        meta: "Excel 工作簿 · " + (rows.length - 1) + " 条记录", previewRows: rows
+      };
+    }
     activeSkillRun = null;
   } else if (previousSkill || (!edit && selectedSkillKey !== "general")) {
     activeSkillRun = previousSkill ? { ...previousSkill, prompt: inputText, ...promptBinding } : {
@@ -2543,6 +2517,7 @@ function runQuestion(edit = null, options = {}) {
   startAnswerSimulation({
     mode,
     questionText: submittedQuestion,
+    artifact: activeReferenceRun?.artifact,
     salesScope: mode === "qa" ? inheritedScope : null,
     answerTitle,
     context,
@@ -2673,6 +2648,9 @@ answerBlock.addEventListener("keydown", (event) => {
 });
 
 function prepareCompletedHistoryTurn(scenario) {
+  if (scenario.mode === "template" && isSpecialAnalysisRun(scenario.skillRun)) {
+    scenario = { ...scenario, mode: "file", artifact: scenario.artifact || buildSpecialAnalysisFileProfile(scenario.skillRun) };
+  }
   currentAnswerMode = scenario.mode;
   currentQuestionText = scenario.question;
   activeSkillRun = scenario.skillRun ?? (scenario.mode === "template"
@@ -2719,7 +2697,6 @@ function renderCompletedQaHistory(scenario, options = {}) {
     conclusionTags?.classList.add("hidden");
     tableResult?.classList.add("hidden");
     chartResult?.classList.add("hidden");
-    resultViewToolbar?.classList.add("hidden");
     answerActionBar?.classList.add("hidden");
     return;
   }
@@ -2734,14 +2711,11 @@ function renderCompletedQaHistory(scenario, options = {}) {
   tableResult?.classList.remove("hidden");
   answerActionBar?.classList.remove("hidden");
   if (profile.hideChart) {
-    resultViewToolbar?.classList.add("hidden");
     chartResult?.classList.add("hidden");
     return;
   }
-  currentResultView = "line";
-  resultViewToolbar?.classList.add("hidden");
   chartResult?.classList.remove("hidden");
-  if (!options.skipChartRender) setResultView("line", false);
+  if (!options.skipChartRender) renderResultChart();
 }
 
 function getCompletedReportConfig(mode) {
@@ -2792,14 +2766,6 @@ function renderCompletedReportHistory(scenario) {
   if (scenario.mode === "template") {
     const profile = buildSkillReportProfile(getActiveSkillRun());
     applySkillReportProfile(profile);
-    getTemplateReportTasks(profile).forEach((task) => {
-      const target = document.getElementById(task.id);
-      if (target) target.textContent = task.text;
-    });
-    templateResult?.querySelectorAll(".analysis-report-block").forEach((block) => {
-      block.classList.remove("report-block-pending");
-      block.classList.add("report-block-revealed");
-    });
     templateResult?.classList.remove("hidden");
     document.getElementById("templateFooter")?.classList.add("revealed");
     return;
@@ -2859,42 +2825,104 @@ function getGeneratedFileProfile(question, artifact) {
   return { ...DEFAULT_GENERATED_FILE };
 }
 
-function applyGeneratedFileProfile(profile, completed) {
-  activeGeneratedFile = { ...DEFAULT_GENERATED_FILE, ...(profile || {}) };
-  if (fileResultAnswerTitle) {
-    fileResultAnswerTitle.textContent = completed
-      ? activeGeneratedFile.title
-      : (activeGeneratedFile.generatingTitle || `正在生成 ${activeGeneratedFile.type.toUpperCase()} 文件`);
-  }
-  if (fileResultSummary) fileResultSummary.textContent = activeGeneratedFile.summary;
-  if (generatedFileName) generatedFileName.textContent = activeGeneratedFile.name;
-  if (generatedFileMeta) generatedFileMeta.textContent = activeGeneratedFile.meta;
-  if (generatedFileIcon) {
-    generatedFileIcon.classList.remove("is-word", "is-pdf", "is-excel", "is-ppt");
-    generatedFileIcon.classList.add(`is-${activeGeneratedFile.type}`);
-    generatedFileIcon.textContent = ({ word: "W", pdf: "PDF", excel: "X", ppt: "PPT" })[activeGeneratedFile.type] || "文";
-  }
-  const card = fileResult?.querySelector(".generated-file-card");
-  if (card) {
-    card.dataset.skillReport = JSON.stringify(activeGeneratedFile);
-    const previewable = ["file", "filePdf", "filePpt", "fileExcel"].some(key =>
-      HISTORY_SCENARIOS[key].artifact.name === activeGeneratedFile.name);
-    card.querySelector("[data-generated-preview]").classList.toggle("hidden", !previewable);
-  }
+function applyGeneratedFileProfile(profile, completed, section = fileResult) {
+  const file = { ...DEFAULT_GENERATED_FILE, ...profile };
+  if (section === fileResult) activeGeneratedFile = file;
+  section.querySelector(".file-result-answer h4").textContent = completed
+    ? file.title : (file.generatingTitle || `正在生成 ${file.type.toUpperCase()} 文件`);
+  section.querySelector(".file-result-answer p").textContent = file.summary;
+  section.querySelector(".generated-file-info strong").textContent = file.name;
+  section.querySelector(".generated-file-info span").textContent = file.meta;
+  const icon = section.querySelector(".generated-file-icon");
+  icon.classList.remove("is-word", "is-pdf", "is-excel", "is-ppt");
+  icon.classList.add(`is-${file.type}`);
+  icon.textContent = ({ word: "W", pdf: "PDF", excel: "X", ppt: "PPT" })[file.type] || "文";
+  const card = section.querySelector(".generated-file-card");
+  card.dataset.skillReport = JSON.stringify(file);
+  const previewable = file.previewable || file.previewText || ["word", "pdf", "ppt", "excel"].includes(file.type);
+  card.querySelector("[data-generated-preview]").classList.toggle("hidden", !previewable);
 }
 
-function renderCompletedFileHistory(scenario) {
-  insightBox?.classList.add("hidden");
-  answerActionBar?.classList.add("hidden");
-  applyGeneratedFileProfile(getGeneratedFileProfile(scenario?.question, scenario?.artifact), true);
-  fileResult?.classList.remove("hidden");
-  if (generatedFileStatus) {
-    generatedFileStatus.classList.remove("is-generating");
-    generatedFileStatus.classList.add("is-complete");
-    const statusText = generatedFileStatus.querySelector("span");
-    if (statusText) statusText.textContent = "已生成";
+function renderCompletedFileHistory(scenario, message = currentChatMessage) {
+  message.querySelector(".insight-box").classList.add("hidden");
+  if (message === currentChatMessage) answerActionBar.classList.add("hidden");
+  const section = message.querySelector(".file-result-section");
+  applyGeneratedFileProfile(getGeneratedFileProfile(scenario.question, scenario.artifact), true, section);
+  section.classList.remove("hidden");
+  const status = section.querySelector(".generated-file-status");
+  status.classList.remove("is-generating");
+  status.classList.add("is-complete");
+  status.querySelector("span").textContent = "已生成";
+  section.querySelector(".generated-file-actions").classList.remove("hidden");
+}
+
+// 查询、报告内表格与历史消息复用同一工具栏，数据取自当轮结果。
+function fillDetailTable(detail, columns, rows, title = "明细数据", numericFrom = Infinity) {
+  detail.querySelector(".result-table-toolbar > span").textContent = title;
+  const cells = (values, tag) => values.map((value, i) =>
+    `<${tag}${i >= numericFrom ? ' class="num"' : ""}>${escapeHTML(value)}</${tag}>`).join("");
+  detail.querySelector("table").innerHTML = `<thead><tr>${cells(columns, "th")}</tr></thead>
+    <tbody>${rows.map(row => `<tr>${cells(row, "td")}</tr>`).join("")}</tbody>`;
+  detail.classList.remove("hidden");
+}
+
+function renderHtmlAnswer(turn, { summary, table, chart, sections = [], actions = false }) {
+  insightBox.classList.remove("hidden");
+  aiConclusion.textContent = summary;
+  if (table) fillDetailTable(tableResult, table.columns, table.rows, table.title, 1);
+  if (chart?.points.length) {
+    turn.answerChart = chart;
+    qaChartHeading.textContent = chart.title;
+    chartResult.classList.remove("hidden");
+    renderResultChart();
   }
-  generatedFileActions?.classList.remove("hidden");
+  const blocks = sections.filter(([, lines]) => lines?.length);
+  answerDetails.innerHTML = blocks.map(([heading, lines]) =>
+    `<div class="analysis-report-block"><h5>${escapeHTML(heading)}</h5><ul>${lines.map(line => `<li>${escapeHTML(line)}</li>`).join("")}</ul></div>`).join("");
+  answerDetails.classList.toggle("hidden", !blocks.length);
+  answerActionBar.classList.toggle("hidden", !actions);
+}
+
+function renderIndicatorTrend(turn) {
+  const { name, unit } = turn.indicator.draft;
+  const date = new Date(turn.sentAt);
+  const points = Array.from({ length: 6 }, (_, i) => {
+    const month = new Date(date.getFullYear(), date.getMonth() - 5 + i, 1);
+    return { label: `${month.getFullYear()}年${month.getMonth() + 1}月`, value: 18000 + (i + 1) * 3200 };
+  });
+  resultTitle.textContent = name + "近 6 个月趋势";
+  resultTitle.nextElementSibling.textContent = [...turn.context.themes, points[0].label + "至" + points.at(-1).label].join(" · ");
+  renderHtmlAnswer(turn, {
+    summary: `${name}连续增长，由 ${points[0].value.toLocaleString("zh-CN")} ${unit} 增至 ${points.at(-1).value.toLocaleString("zh-CN")} ${unit}。`,
+    table: { columns: ["月份", name + "（" + unit + "）"], rows: points.map(p => [p.label, p.value.toLocaleString("zh-CN")]) },
+    chart: { title: name + "月度趋势", metric: name, unit, points }, actions: true
+  });
+}
+
+function renderHotlineResult(message, data) {
+  const result = HotlineQuery.describe(data);
+  message.querySelector(".result-title p").textContent = result.meta;
+  const box = message.querySelector(".insight-box");
+  const detail = box.querySelector(".inline-table");
+  const table = detail.querySelector("table");
+  detail.dataset.hotline = "true";
+  detail.classList.add("hidden");
+  table.replaceChildren();
+  box.querySelector("p").textContent = result.summary;
+  if (result.file) {
+    renderCompletedFileHistory({ artifact: result.file }, message);
+    const info = message.querySelector(".file-result-section .generated-file-info");
+    HotlineQuery.fileMeta(result).then(meta => {
+      if (info.querySelector("strong").textContent === result.filename) info.querySelector("span").textContent = meta;
+    }).catch(() => { /* 无法读取文件大小时保留记录数。 */ });
+    return;
+  }
+  message.querySelector(".file-result-section").classList.add("hidden");
+  box.classList.remove("hidden");
+  if (!result.matrix) return;
+  const [headers, ...rows] = result.matrix;
+  detail.querySelector(".table-export-btn").classList.toggle("hidden", !result.filename);
+  fillDetailTable(detail, headers, rows);
 }
 
 function ensureBoardDraftChart(id, option) {
@@ -2988,6 +3016,16 @@ function renderCompletedReferenceHistory(scenario) {
   const result = scenario.result;
   if (!result || !referenceConversationResult) return;
   if (renderBoardDraftResult(scenario)) return;
+  if (!result.reportDraft && !result.feedback && !result.pendingSave && !result.saveBase) {
+    const analysis = result.readOnly;
+    const headline = result.title && result.title !== "引用内容分析完成" ? result.title + "。" : "";
+    renderHtmlAnswer(scenario, {
+      summary: headline + result.summary,
+      sections: [[analysis ? "分析要点" : "处理建议", result.details]],
+      actions: analysis
+    });
+    return;
+  }
   renderReportModificationPreview(scenario);
   applyReferenceResultIcon(scenario.reference);
   insightBox?.classList.add("hidden");
@@ -3179,22 +3217,25 @@ function renderConfirmedQueryResult(confirmation) {
   const region = theme ? "" : "华东区";
   const format = new Intl.NumberFormat("zh-CN");
   const growth = ((values.at(-1) / values[0] - 1) * 100).toFixed(1);
-  resultCard.classList.add("is-confirmation-result");
   resultTitle.textContent = `${region}近 6 个月${label}趋势`;
   const { names, period } = QueryHistory.months(questionTurns.get(currentChatMessage).sentAt);
   resultTitle.nextElementSibling.textContent = [theme || "销售分析", region, period].filter(Boolean).join(" · ");
   const changeNote = values.every((value, index) => index === 0 || value > values[index - 1])
     ? "各月持续增长。" : names[3] + "小幅回落，" + names[4] + "恢复增长。";
-  aiConclusion.textContent = region + label + "从 " + names[0] + "的 " + format.format(values[0]) + " 万元增至 "
-    + names[5] + "的 " + format.format(values.at(-1)) + " 万元，增长 " + growth + "%。" + changeNote;
-  tableResult.querySelector("table").innerHTML = `<thead><tr><th>月份</th><th class="num">${label}（万元）</th><th class="num">环比增长</th></tr></thead><tbody>${values.map((value, index) => {
-    const previous = values[index - 1];
-    const change = previous ? `${value >= previous ? "+" : ""}${((value / previous - 1) * 100).toFixed(1)}%` : "—";
-    return `<tr><td>${names[index]}</td><td class="num">${format.format(value)}</td><td class="num">${change}</td></tr>`;
-  }).join("")}</tbody>`;
-  qaChartHeading.textContent = `${region}${label}月度趋势`;
-  chartResult.classList.remove("hidden");
-  setResultView("line", false);
+  const turn = questionTurns.get(currentChatMessage);
+  renderHtmlAnswer(turn, {
+    summary: region + label + "从 " + names[0] + "的 " + format.format(values[0]) + " 万元增至 "
+      + names[5] + "的 " + format.format(values.at(-1)) + " 万元，增长 " + growth + "%。" + changeNote,
+    table: {
+      columns: ["月份", label + "（万元）", "环比增长"],
+      rows: values.map((value, i) => {
+        const previous = values[i - 1];
+        return [names[i], format.format(value), previous ? `${value >= previous ? "+" : ""}${((value / previous - 1) * 100).toFixed(1)}%` : "—"];
+      })
+    },
+    chart: { title: region + label + "月度趋势", metric: label, unit: "万元", points: values.map((value, i) => ({ label: names[i], value })) },
+    actions: true
+  });
 }
 
 function updateQueryConfirmationDraft(event) {
@@ -3314,11 +3355,7 @@ function renderCompletedHistoryTurn(scenario, options = {}) {
 
 function renderTurnContent(options) {
   const turn = questionTurns.get(currentChatMessage);
-  if (turn.hotline) {
-    insightBox.classList.add("hidden");
-    HotlineQuery.render(document.getElementById("hotlineResult"), turn.hotline, resultTitle.nextElementSibling);
-    return;
-  }
+  if (turn.hotline) return renderHotlineResult(currentChatMessage, turn.hotline);
   if (turn.scheduledChange) {
     insightBox.classList.add("hidden");
     resultTitle.textContent = turn.scheduledChange.draft?.name || "关联任务不可用";
@@ -3328,6 +3365,7 @@ function renderTurnContent(options) {
   }
   if (turn.scheduledRecord && renderScheduledRecordHistory(turn)) return;
   if (turn.mode === "indicator") {
+    if (turn.indicator.action === "analyze") return renderIndicatorTrend(turn);
     insightBox?.classList.add("hidden");
     const indicator = turn.indicator;
     const action = { create: "新增指标", edit: "修改指标", delete: "删除指标", view: "查看指标" }[indicator.action] || "指标维护";
@@ -3617,6 +3655,7 @@ function startAnswerSimulation(options = {}) {
   currentAnswerTitle = options.answerTitle || currentAnswerTitle;
   const turn = {
     ...(currentAnswerMode === "reference" ? activeReferenceRun : null),
+    ...(currentAnswerMode === "file" && options.artifact ? { artifact: options.artifact } : null),
     question: currentQuestionText,
     sentAt: options.sentAt ?? new Date().toISOString(),
     mode: currentAnswerMode,
@@ -3777,7 +3816,7 @@ function scheduleThinkingCompletion(turn, at) {
       return;
     }
     if (currentAnswerMode === "file") {
-      startFileResultSimulation();
+      startFileResultSimulation(turn.artifact);
       return;
     }
     if (currentAnswerMode === "reference") {
@@ -3792,12 +3831,10 @@ function scheduleThinkingCompletion(turn, at) {
 
 function resetAnswerSimulation() {
   if (!thinkingBox || !resultCard) return;
-  const hotline = document.getElementById("hotlineResult");
-  hotline.replaceChildren();
-  hotline.classList.add("hidden");
   document.getElementById("indicatorChatResult")?.classList.add("hidden");
   document.getElementById("scheduledTaskChatResult")?.classList.add("hidden");
-  document.getElementById("scheduledExecutionResult")?.classList.add("hidden");
+  answerDetails.replaceChildren();
+  answerDetails.classList.add("hidden");
   stopThinkingElapsedTimer();
   thinkingElapsedSeconds = 0;
   updateThinkingElapsed();
@@ -3805,16 +3842,16 @@ function resetAnswerSimulation() {
   thinkingBox.classList.remove("hidden");
   thinkingBox.classList.remove("collapsed");
   resultCard.classList.add("hidden");
-  if (resultCard.classList.contains("is-confirmation-result")) {
-    tableResult.querySelector("table").innerHTML = defaultQaTableHTML;
-  }
-  resultCard.classList.remove("is-confirmation-result");
+  tableResult.querySelector("table").innerHTML = defaultQaTableHTML;
+  tableResult.querySelector(".result-table-toolbar > span").textContent = "明细数据";
+  tableResult.querySelector(".table-export-btn").classList.remove("hidden");
+  delete tableResult.dataset.hotline;
   qaChartHeading.textContent = defaultQaChartHeading;
   aiConclusion.textContent = "";
-  aiConclusion.classList.remove("typing-cursor", "hidden", "attachment-preview-summary", "scheduled-record-message", "is-failed");
+  aiConclusion.classList.remove("typing-cursor", "hidden", "attachment-preview-summary");
+  templateResult.querySelector("[data-report-body]").replaceChildren();
   insightBox?.classList.remove("hidden");
   conclusionTags.classList.add("hidden");
-  resultViewToolbar.classList.add("hidden");
   chartResult.classList.add("hidden");
   tableResult.classList.add("hidden");
   analysisResult?.classList.add("hidden");
@@ -3851,10 +3888,6 @@ function resetAnswerSimulation() {
     const label = button.querySelector(".asset-action-label");
     if (label) label.textContent = "添加仪表盘";
   });
-  document.querySelectorAll("#resultViewToolbar [data-view]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.view === "line");
-  });
-  currentResultView = "line";
   thinkingBox.querySelectorAll(".step-dot").forEach((dot) => {
     dot.classList.add("loading");
     dot.textContent = "·";
@@ -3932,15 +3965,7 @@ function resetAnswerSimulation() {
     "comparisonDriverS2",
     "comparisonAction1",
     "comparisonAction2",
-    "comparisonAction3",
-    "templateSummary",
-    "templateOverview",
-    "templateRisk1",
-    "templateRisk2",
-    "templateRisk3",
-    "templatePlan1",
-    "templatePlan2",
-    "templatePlan3"
+    "comparisonAction3"
   ].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.textContent = "";
@@ -4090,9 +4115,8 @@ function startTypewriterConclusion(turn) {
       }, 360);
       scheduleAnswerTask(() => {
         if (!hideChart) {
-          resultViewToolbar.classList.add("hidden");
           chartResult.classList.remove("hidden");
-          setResultView(currentResultView || "line", false);
+          renderResultChart();
         }
         scrollToAnswerBottom();
       }, 600);
@@ -4112,7 +4136,6 @@ function startFileResultSimulation(profile) {
   conclusionTags?.classList.add("hidden");
   tableResult?.classList.add("hidden");
   chartResult?.classList.add("hidden");
-  resultViewToolbar?.classList.add("hidden");
   answerActionBar?.classList.add("hidden");
   analysisResult?.classList.add("hidden");
   attributionResult?.classList.add("hidden");
@@ -4141,10 +4164,26 @@ function getGeneratedFileForAction(button) {
   return profile ? JSON.parse(profile) : activeGeneratedFile;
 }
 
+function resultTurn(button) {
+  return questionTurns.get(button?.closest(".chat-message") || currentChatMessage);
+}
+
 function previewGeneratedFile(button) {
+  const hotline = resultTurn(button)?.hotline;
+  if (hotline) {
+    const { file, matrix } = HotlineQuery.describe(hotline);
+    if (!file) return showToast("当前结果不可预览，请核对数据和权限");
+    return QueryAttachments.preview({ name: file.name, type: "file", meta: file.meta,
+      generated: true, rows: matrix, note: file.summary }, button);
+  }
   const file = getGeneratedFileForAction(button);
   const preview = { name: file.name, type: "file", meta: file.meta + " · 内容摘要", generated: true };
-  if (file.type === "excel") {
+  if (file.previewRows) {
+    preview.note = file.summary;
+    preview.rows = file.previewRows;
+  } else if (file.previewText) {
+    preview.text = file.previewText;
+  } else if (file.type === "excel") {
     preview.note = "2026 年 5 月 · 华东区销售明细 · 区域汇总";
     preview.rows = [["城市", "销售额（万元）", "订单量（单）"], ["上海", "694", "3,780"],
       ["杭州", "588", "3,165"], ["南京", "532", "2,845"], ["苏州", "460", "2,537"],
@@ -4164,24 +4203,31 @@ function previewGeneratedFile(button) {
 }
 
 function downloadGeneratedFile(button) {
+  const turn = resultTurn(button);
+  if (turn?.hotline) return HotlineQuery.download(turn.hotline, button, turn);
   showToast(`“${getGeneratedFileForAction(button).name}”下载已开始`);
 }
 
 function saveGeneratedFileToReport(button) {
-  const profile = getGeneratedFileForAction(button);
+  const hotline = resultTurn(button)?.hotline;
+  const profile = hotline ? HotlineQuery.describe(hotline).file : getGeneratedFileForAction(button);
+  if (!profile) return showToast("当前结果不可保存，请核对数据和权限");
   openSave("report");
   const reportNameInput = document.getElementById("reportNewName");
   if (reportNameInput) reportNameInput.value = profile.name.replace(/\.[^.]+$/, "");
 }
 
 function exportTableData(button) {
+  const turn = resultTurn(button);
+  if (turn?.hotline) return HotlineQuery.download(turn.hotline, button, turn);
   const title = button?.closest?.(".result-table-toolbar")?.querySelector("span")?.textContent?.trim() || "表格";
   const table = button?.closest(".result-table-toolbar")?.parentElement.querySelector("table");
-  window.AuditStore?.output(questionTurns.get(button?.closest(".chat-message") || currentChatMessage), title + ".xlsx", table?.querySelectorAll("tbody tr").length);
+  window.AuditStore?.output(turn, title + ".xlsx", table?.querySelectorAll("tbody tr").length);
   showToast(`${title}导出已开始`);
 }
 
 function addCurrentResultToDashboard(assetType, button) {
+  const turn = resultTurn(button);
   const isTable = assetType === "table";
   const tableToolbar = button?.closest?.(".result-table-toolbar");
   const chartHeader = button?.closest?.(".chart-top, .report-chart-head");
@@ -4190,7 +4236,7 @@ function addCurrentResultToDashboard(assetType, button) {
     : chartHeader?.querySelector("h3, h6")?.textContent?.trim();
   openSave("dashboard", {
     assetType: isTable ? "table" : "chart",
-    assetTitle: title,
+    assetTitle: turn?.hotline ? turn.answerTitle : title,
     triggerButton: button
   });
 }
@@ -4206,9 +4252,18 @@ function captureDashboardAsset(name, directoryId) {
   }
   const node = container?.querySelector(selector);
   if (!node) return null;
-  const asset = { name, directoryId, subject: Array.from(selectedThemes).join("、") || "销售分析", period: "", unit: "" };
+  const source = resultTurn(activeDashboardAssetButton);
+  const asset = { name, directoryId, subject: source?.context?.themes?.join("、") || Array.from(selectedThemes).join("、") || "销售分析",
+    period: source?.scheduledResult?.period || "", unit: "" };
   if (isTable) {
     asset.thumb = "table";
+    const hotline = source?.hotline;
+    if (hotline) {
+      const { matrix, period } = HotlineQuery.describe(hotline);
+      if (!matrix) return null;
+      // 仅保存查询条件，仪表盘展示时按当前角色重新生成表格。
+      return { ...asset, subject: HotlineQuery.theme, period, hotline };
+    }
     asset.headers = Array.from(node.querySelectorAll("thead th")).map((cell) => cell.textContent.trim());
     asset.rows = Array.from(node.querySelectorAll("tbody tr")).map((row) => Array.from(row.querySelectorAll("td")).map((cell) => cell.textContent.trim()));
     if (!asset.headers.length || !asset.rows.length) return null;
@@ -4279,14 +4334,12 @@ function showFeedbackDetail(key) {
   aiConclusion.classList.remove("typing-cursor");
   conclusionTags.classList.remove("hidden");
   tableResult.classList.remove("hidden");
-  resultViewToolbar.classList.add("hidden");
   chartResult.classList.remove("hidden");
   answerActionBar?.classList.remove("hidden");
   answerActionBar.prepend(ratingControls);
   showVote(currentChatMessage, questionTurns.get(currentChatMessage));
   renderFeedbackDetail(record);
-  currentResultView = "line";
-  setResultView(currentResultView || "line", false);
+  renderResultChart();
   requestAnimationFrame(() => scrollToAnswerBottom());
   setTimeout(scrollToAnswerBottom, 180);
 }
@@ -4637,7 +4690,6 @@ function startAnalysisReportSimulation() {
   conclusionTags.classList.add("hidden");
   tableResult.classList.add("hidden");
   chartResult.classList.add("hidden");
-  resultViewToolbar.classList.add("hidden");
   answerActionBar?.classList.add("hidden");
   attributionResult?.classList.add("hidden");
   trendResult?.classList.add("hidden");
@@ -4895,7 +4947,6 @@ function startAttributionReportSimulation() {
   conclusionTags.classList.add("hidden");
   tableResult.classList.add("hidden");
   chartResult.classList.add("hidden");
-  resultViewToolbar.classList.add("hidden");
   answerActionBar?.classList.add("hidden");
   analysisResult?.classList.add("hidden");
   trendResult?.classList.add("hidden");
@@ -5201,7 +5252,6 @@ function startTrendReportSimulation() {
   conclusionTags.classList.add("hidden");
   tableResult.classList.add("hidden");
   chartResult.classList.add("hidden");
-  resultViewToolbar.classList.add("hidden");
   answerActionBar?.classList.add("hidden");
   analysisResult?.classList.add("hidden");
   attributionResult?.classList.add("hidden");
@@ -5491,7 +5541,6 @@ function startComparisonReportSimulation() {
   conclusionTags.classList.add("hidden");
   tableResult.classList.add("hidden");
   chartResult.classList.add("hidden");
-  resultViewToolbar.classList.add("hidden");
   answerActionBar?.classList.add("hidden");
   analysisResult?.classList.add("hidden");
   attributionResult?.classList.add("hidden");
@@ -5506,130 +5555,55 @@ function startComparisonReportSimulation() {
 }
 
 // ==================== 模板分析 (Template) ====================
-function revealTemplateBlock(index) {
-  const block = document.querySelector(
-    `.current-chat-message .template-report-section .analysis-report-block[data-template-block="${index}"]`
-  );
-  if (!block) return;
-  block.classList.remove("report-block-pending");
-  block.classList.add("report-block-revealed");
-  scrollToAnswerBottom();
-}
-
-function revealTemplateFooter() {
-  const footer = document.getElementById("templateFooter");
-  if (!footer) return;
-  footer.classList.add("revealed");
-  scrollToAnswerBottom();
-}
-
 function startTemplateReportTypewriter() {
-  const profile = buildSkillReportProfile(getActiveSkillRun());
-  const tasks = getTemplateReportTasks(profile);
-
-  const revealedBlocks = new Set();
-  let taskIndex = 0;
-
-  const typeText = (task, el, onComplete) => {
-    let idx = 0;
+  const blocks = [...templateResult.querySelectorAll(".analysis-report-block")];
+  function reveal(index) {
+    if (!isAnswering) return;
+    const block = blocks[index];
+    if (!block) {
+      document.getElementById("templateFooter").classList.add("revealed");
+      finishAnswerSimulation();
+      return;
+    }
+    block.classList.remove("report-block-pending");
+    block.classList.add("report-block-revealed");
+    scrollToAnswerBottom();
+    const paragraph = block.querySelector("p");
+    const text = paragraph?.textContent;
+    const next = () => scheduleAnswerTask(() => reveal(index + 1), 280);
+    if (!text) return next();
+    paragraph.textContent = "";
+    let i = 0;
     reportTypingTimer = setInterval(() => {
-      if (!isAnswering) {
+      paragraph.textContent = text.slice(0, ++i);
+      if (!isAnswering || i >= text.length) {
         clearInterval(reportTypingTimer);
         reportTypingTimer = null;
-        return;
-      }
-      el.textContent += task.text[idx] || "";
-      idx += 1;
-      if (idx >= task.text.length) {
-        clearInterval(reportTypingTimer);
-        reportTypingTimer = null;
-        onComplete();
+        if (isAnswering) next();
       }
     }, 18);
-  };
-
-  const typeNext = () => {
-    if (!isAnswering) return;
-    if (taskIndex >= tasks.length) {
-      scheduleAnswerTask(() => {
-        // 摘要后还要展示完成情况、区域贡献两个静态块
-        if (!revealedBlocks.has(2)) {
-          revealedBlocks.add(2);
-          revealTemplateBlock(2);
-        }
-        if (!revealedBlocks.has(3)) {
-          revealedBlocks.add(3);
-          revealTemplateBlock(3);
-        }
-        scheduleAnswerTask(() => {
-          revealTemplateFooter();
-          finishAnswerSimulation();
-        }, 320);
-      }, 240);
-      return;
-    }
-
-    const task = tasks[taskIndex];
-    const el = document.getElementById(task.id);
-    if (!el) {
-      taskIndex += 1;
-      typeNext();
-      return;
-    }
-
-    const startTyping = () => {
-      if (!isAnswering) return;
-      typeText(task, el, () => {
-        taskIndex += 1;
-
-        // 摘要打完后顺势展示业绩概述（block 1）；进入到风险预警块前先展示完成度/区域贡献
-        if (taskIndex < tasks.length && tasks[taskIndex].block === 4) {
-          if (!revealedBlocks.has(2)) {
-            revealedBlocks.add(2);
-            revealTemplateBlock(2);
-          }
-          scheduleAnswerTask(() => {
-            if (!revealedBlocks.has(3)) {
-              revealedBlocks.add(3);
-              revealTemplateBlock(3);
-            }
-            scheduleAnswerTask(typeNext, 360);
-          }, 360);
-          return;
-        }
-
-        scheduleAnswerTask(typeNext, 80);
-      });
-    };
-
-    if (!revealedBlocks.has(task.block)) {
-      revealedBlocks.add(task.block);
-      revealTemplateBlock(task.block);
-      scheduleAnswerTask(startTyping, 280);
-      return;
-    }
-
-    startTyping();
-  };
-
-  typeNext();
+  }
+  reveal(0);
 }
 
 function startTemplateReportSimulation() {
   const run = getActiveSkillRun();
   if (isSpecialAnalysisRun(run)) {
-    startFileResultSimulation(buildSpecialAnalysisFileProfile(run));
+    const turn = questionTurns.get(currentChatMessage);
+    turn.artifact = buildSpecialAnalysisFileProfile(run);
+    currentAnswerMode = turn.mode = "file";
+    resultTitle.nextElementSibling.textContent = answerMetadata(turn);
+    startFileResultSimulation(turn.artifact);
     return;
   }
-  const profile = buildSkillReportProfile(getActiveSkillRun());
-  applySkillReportProfile(profile);
+  const profile = buildSkillReportProfile(run);
+  applySkillReportProfile(profile, true);
   aiConclusion.textContent = "";
   aiConclusion.classList.remove("typing-cursor");
   insightBox?.classList.add("hidden");
   conclusionTags.classList.add("hidden");
   tableResult.classList.add("hidden");
   chartResult.classList.add("hidden");
-  resultViewToolbar.classList.add("hidden");
   answerActionBar?.classList.add("hidden");
   analysisResult?.classList.add("hidden");
   attributionResult?.classList.add("hidden");
@@ -5712,6 +5686,7 @@ function regenerateAnswer() {
   startAnswerSimulation({
     mode: currentAnswerMode,
     questionText: currentQuestionText,
+    artifact: turn?.artifact,
     sentAt: turn?.sentAt,
     answerTitle: currentAnswerTitle,
     context: turn?.context,
@@ -5782,9 +5757,9 @@ function archiveCurrentMessageIfNeeded() {
   closeQuestionEditor();
 
   const sourceBoardDraftCanvases = Array.from(currentMessage.querySelectorAll(".board-draft-section:not(.hidden) canvas"));
-  const canArchiveQueryBoard = !turn.stopped && !turn.confirmation
-    && Object.prototype.hasOwnProperty.call(QUERY_BOARD_MODE_LABELS, currentAnswerMode)
-    && boardDraftResult?.classList.contains("hidden");
+  const canArchiveQueryBoard = !turn.stopped && !resultCard.classList.contains("hidden")
+    && (!answerActionBar.classList.contains("hidden") || getCompletedReportConfig(turn.mode)?.footer?.classList.contains("revealed")
+      || !templateResult.classList.contains("hidden"));
   const queryBoardData = canArchiveQueryBoard ? getCurrentQueryBoardData(getCurrentResultTitle()) : null;
   const archived = currentMessage.cloneNode(true);
   archived.classList.remove("current-chat-message");
@@ -5802,10 +5777,6 @@ function archiveCurrentMessageIfNeeded() {
     el.removeAttribute("onclick");
   });
 
-  archived.querySelectorAll(".chart-switch [data-view]").forEach((btn) => {
-    const type = btn.dataset.view;
-    btn.setAttribute("onclick", `setArchivedResultView('${type}', this)`);
-  });
 
   const archivedCanvas = archived.querySelector(".chart-canvas");
   if (archivedCanvas) {
@@ -5845,8 +5816,7 @@ function archiveCurrentMessageIfNeeded() {
   const archivedChartCard = archived.querySelector(".chart-card");
   const chartShown = archivedChartCard && !archivedChartCard.classList.contains("hidden");
   if (archivedCanvas && chartShown) {
-    const view = currentResultView || "line";
-    requestAnimationFrame(() => renderArchivedChart(archivedCanvas, view));
+    requestAnimationFrame(() => renderArchivedChart(archivedCanvas));
   }
 
   const archivedAnalysisReport = archived.querySelector(".analysis-report-section");
@@ -5887,19 +5857,11 @@ function scrollToAnswerBottom() {
   });
 }
 
-function setResultView(type, animate = true) {
-  document.querySelectorAll("#resultViewToolbar [data-view]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.view === type);
-  });
-
-  tableResult.classList.remove("hidden");
-  if (animate) chartResult.classList.remove("hidden");
-
-  currentResultView = type;
+function renderResultChart() {
   ensureResultChart(() => {
     if (!resultChart) return;
     const turn = questionTurns.get(currentChatMessage);
-    resultChart.setOption(buildResultChartOption(type, turn), true);
+    resultChart.setOption(buildResultChartOption(turn), true);
     resultChart.resize();
   });
 }
@@ -5922,35 +5884,10 @@ function ensureResultChart(callback) {
   if (callback) callback();
 }
 
-function setArchivedResultView(type, btn) {
-  if (!btn) return;
-  const scopeRoot = btn.closest(".archived-message");
-  if (!scopeRoot) return;
-  const toolbar = scopeRoot.querySelector(".chart-switch");
-  const dom = scopeRoot.querySelector(".chart-canvas");
-  if (toolbar) {
-    toolbar.querySelectorAll("[data-view]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.view === type);
-    });
-  }
-  if (!dom || typeof echarts === "undefined") return;
-  let inst = echarts.getInstanceByDom(dom);
-  if (!inst) {
-    if (!dom.clientWidth || !dom.clientHeight) {
-      requestAnimationFrame(() => setArchivedResultView(type, btn));
-      return;
-    }
-    inst = echarts.init(dom, null, { renderer: "canvas" });
-    bindChartResizeHandlerOnce();
-  }
-  inst.setOption(buildResultChartOption(type, questionTurns.get(scopeRoot)), true);
-  inst.resize();
-}
-
-function renderArchivedChart(dom, type) {
+function renderArchivedChart(dom) {
   if (!dom?.isConnected || typeof echarts === "undefined") return;
   if (!dom.clientWidth || !dom.clientHeight) {
-    requestAnimationFrame(() => renderArchivedChart(dom, type));
+    requestAnimationFrame(() => renderArchivedChart(dom));
     return;
   }
   let inst = echarts.getInstanceByDom(dom);
@@ -5959,7 +5896,7 @@ function renderArchivedChart(dom, type) {
     bindChartResizeHandlerOnce();
   }
   const turn = questionTurns.get(dom.closest(".archived-message"));
-  inst.setOption(buildResultChartOption(type, turn), true);
+  inst.setOption(buildResultChartOption(turn), true);
   inst.resize();
 }
 
@@ -6035,79 +5972,21 @@ function bindChartResizeHandlerOnce() {
   });
 }
 
-function buildResultChartOption(type, turn) {
-  const confirmation = turn?.confirmation;
-  if (confirmation?.status === "confirmed") {
-    const { label, values } = getQueryConfirmationConfig(confirmation).metrics[confirmation.metric];
-    const data = QueryHistory.months(turn.sentAt).names.map((name, index) => ({ name, value: values[index] }));
-    return buildAxisChartOption(type, data, label);
+function buildResultChartOption(turn) {
+  if (turn?.answerChart) {
+    const { points, metric, title, unit } = turn.answerChart;
+    const data = points.map(point => ({ name: point.label, value: point.value }));
+    return buildLineChartOption(data, metric || title, unit);
   }
   const names = turn && salesPeriod(turn.salesScope, turn.sentAt).names;
   const data = names ? resultChartData.map((d, i) => ({ ...d, name: names[i] })) : resultChartData;
-  return type === "pie" ? buildPieChartOption(data) : buildAxisChartOption(type, data);
+  return buildLineChartOption(data);
 }
 
-function buildPieChartOption(data) {
-  const theme = getSmartQueryChartTheme();
-  const total = data.reduce((sum, item) => sum + item.value, 0);
-  return {
-    color: getResultChartPalette(),
-    tooltip: {
-      trigger: "item",
-      backgroundColor: "rgba(17, 24, 39, 0.92)",
-      borderWidth: 0,
-      padding: [10, 12],
-      textStyle: { color: "#fff", fontSize: 12 },
-      formatter: (params) => `${params.name}<br/>销售额：${params.value}万 (${params.percent}%)`
-    },
-    legend: {
-      orient: "vertical",
-      right: 28,
-      top: "middle",
-      icon: "circle",
-      itemGap: 12,
-      itemWidth: 10,
-      itemHeight: 10,
-      textStyle: { color: "#3b4a64", fontSize: 12 },
-      formatter: (name) => {
-        const item = data.find((d) => d.name === name);
-        if (!item) return name;
-        const pct = ((item.value / total) * 100).toFixed(1);
-        return `${name}  ${item.value}万 (${pct}%)`;
-      }
-    },
-    series: [{
-      type: "pie",
-      radius: ["44%", "68%"],
-      center: ["32%", "52%"],
-      avoidLabelOverlap: true,
-      itemStyle: {
-        borderColor: "#fff",
-        borderWidth: 2,
-        borderRadius: 4
-      },
-      label: { show: false },
-      labelLine: { show: false },
-      emphasis: {
-        scale: true,
-        scaleSize: 6,
-        itemStyle: {
-          shadowBlur: 18,
-          shadowOffsetY: 4,
-          shadowColor: theme.primaryRgba(0.35)
-        }
-      },
-      data: data.map((d) => ({ name: d.name, value: d.value }))
-    }]
-  };
-}
-
-function buildAxisChartOption(type, data = resultChartData, metric = "销售额") {
+function buildLineChartOption(data, metric = "销售额", unit = "万元") {
   const theme = getSmartQueryChartTheme();
   const months = data.map((d) => d.name);
   const values = data.map((d) => d.value);
-  const isBar = type === "bar";
-  const isArea = type === "area";
   const anomalyIndex = data.findIndex((d) => d.anomaly);
   const anomalyData = anomalyIndex >= 0
     ? [{ name: "异常", coord: [data[anomalyIndex].name, data[anomalyIndex].value] }]
@@ -6155,45 +6034,6 @@ function buildAxisChartOption(type, data = resultChartData, metric = "销售额"
     data: values
   };
 
-  if (isArea) {
-    lineSeries.areaStyle = {
-      color: {
-        type: "linear",
-        x: 0, y: 0, x2: 0, y2: 1,
-        colorStops: [
-          { offset: 0, color: theme.primaryRgba(0.32) },
-          { offset: 1, color: theme.primaryRgba(0) }
-        ]
-      }
-    };
-  }
-
-  const barSeries = {
-    name: metric,
-    type: "bar",
-    barWidth: 22,
-    itemStyle: {
-      borderRadius: [10, 10, 4, 4],
-      color: {
-        type: "linear",
-        x: 0, y: 0, x2: 0, y2: 1,
-        colorStops: [
-          { offset: 0, color: theme.primary },
-          { offset: 1, color: theme.focusBorder }
-        ]
-      }
-    },
-    emphasis: {
-      itemStyle: {
-        shadowBlur: 14,
-        shadowOffsetY: 6,
-        shadowColor: theme.primaryRgba(0.32)
-      }
-    },
-    markPoint,
-    data: values
-  };
-
   return {
     grid: { top: 56, left: 56, right: 28, bottom: 38 },
     tooltip: {
@@ -6211,8 +6051,8 @@ function buildAxisChartOption(type, data = resultChartData, metric = "销售额"
         const idx = p.dataIndex;
         const datum = data[idx];
         const prev = idx > 0 ? data[idx - 1].value : null;
-        let html = `<strong style="font-size:13px;">${datum.name}</strong><br/>${metric}：${datum.value}万`;
-        if (prev != null) {
+        let html = `<strong style="font-size:13px;">${escapeHTML(datum.name)}</strong><br/>${escapeHTML(metric)}：${datum.value}${escapeHTML(unit)}`;
+        if (prev != null && prev !== 0) {
           const pct = ((datum.value - prev) / prev) * 100;
           const sign = pct >= 0 ? "+" : "";
           html += `<br/>环比：${sign}${pct.toFixed(1)}%`;
@@ -6226,21 +6066,21 @@ function buildAxisChartOption(type, data = resultChartData, metric = "销售额"
     xAxis: {
       type: "category",
       data: months,
-      boundaryGap: isBar,
+      boundaryGap: false,
       axisTick: { show: false },
       axisLine: { lineStyle: { color: "#dbe5f7" } },
       axisLabel: { color: "#7e8aa3", fontSize: 12, fontWeight: 500 }
     },
     yAxis: {
       type: "value",
-      name: "万元",
+      name: unit,
       nameTextStyle: { color: "#9aa6bd", fontSize: 11, padding: [0, 0, 6, -28] },
       axisLine: { show: false },
       axisTick: { show: false },
       splitLine: { lineStyle: { color: "#eef2f7", type: "dashed" } },
       axisLabel: { color: "#7e8aa3", fontSize: 11 }
     },
-    series: [isBar ? barSeries : lineSeries]
+    series: [lineSeries]
   };
 }
 
@@ -6262,10 +6102,10 @@ let feedbackTarget = null;
 function canSubmitFeedback(isMetric) {
   return isMetric ? RolePermissionStore.hotlineAccess().feedback : RolePermissionStore.canGiveFeedback();
 }
-function openFeedback(turn = questionTurns.get(currentChatMessage), isMetric = false) {
+function openFeedback(turn = questionTurns.get(currentChatMessage)) {
   if (!turn) return;
-  if (!canSubmitFeedback(isMetric)) return showToast("当前角色没有反馈权限");
-  feedbackTarget = { turn, isMetric };
+  if (!canSubmitFeedback(false)) return showToast("当前角色没有反馈权限");
+  feedbackTarget = turn;
   const question = feedbackModal.querySelector(".hotline-question");
   const select = feedbackModal.querySelector("select");
   const field = feedbackModal.querySelector("textarea");
@@ -6273,11 +6113,9 @@ function openFeedback(turn = questionTurns.get(currentChatMessage), isMetric = f
   const at = new Date(turn.answeredAt);
   const time = turn.answeredAt && QueryHistory.dateKey(at) + " " + QueryHistory.clock(at);
   question.textContent = [turn.question, turn.answerTitle, time].filter(Boolean).join(" · ");
-  feedbackModal.querySelector("h3").textContent = isMetric ? "提交指标需求" : "问题反馈";
-  select.disabled = isMetric;
-  select.lastElementChild.hidden = !isMetric;
-  select.selectedIndex = isMetric ? select.options.length - 1 : 0;
-  field.value = isMetric ? (turn.hotline.kind === "missing" ? "请确认市民幸福指数的统计口径及数据来源，并纳入政务热线指标体系。" : "请核实上述指标的统计口径及可用数据。") : field.defaultValue;
+  select.lastElementChild.hidden = !["missing", "unknown"].includes(turn.hotline?.kind) || !canSubmitFeedback(true);
+  select.selectedIndex = 0;
+  field.value = field.defaultValue;
   closeDrawer();
   modalMask.classList.remove("hidden");
   feedbackModal.classList.remove("hidden");
@@ -6286,7 +6124,8 @@ function openFeedback(turn = questionTurns.get(currentChatMessage), isMetric = f
 
 function submitQueryFeedback() {
   if (!feedbackTarget) return;
-  const { turn, isMetric } = feedbackTarget;
+  const turn = feedbackTarget;
+  const isMetric = feedbackModal.querySelector("select").value === "指标缺失";
   if (!canSubmitFeedback(isMetric)) return showToast("当前角色没有反馈权限");
   const desc = feedbackModal.querySelector("textarea").value.trim();
   if (!desc) return showToast("请填写反馈说明");
@@ -6661,6 +6500,8 @@ function getCurrentResultTitle() {
 
 const QUERY_BOARD_MODE_LABELS = {
   qa: "交互问数",
+  indicator: "指标查询",
+  reference: "引用分析",
   analysis: "数据解读",
   attribution: "归因分析",
   trend: "趋势分析",
@@ -6703,11 +6544,12 @@ function serializeResultNodeForBoard(node, chartOptions) {
 function captureCurrentHtmlResult() {
   const chartOptions = [];
   const content = [];
-  if (currentAnswerMode === "qa") {
+  if (!insightBox.classList.contains("hidden")) {
     content.push(serializeResultNodeForBoard(insightBox, chartOptions));
     if (chartResult && !chartResult.classList.contains("hidden")) {
       content.push(serializeResultNodeForBoard(chartResult, chartOptions));
     }
+    if (!answerDetails.classList.contains("hidden")) content.push(serializeResultNodeForBoard(answerDetails, chartOptions));
   } else {
     const sectionByMode = {
       analysis: analysisResult,
@@ -6720,12 +6562,12 @@ function captureCurrentHtmlResult() {
   }
   return {
     mode: currentAnswerMode,
-    modeLabel: QUERY_BOARD_MODE_LABELS[currentAnswerMode] || "智能问数",
+    modeLabel: questionTurns.get(currentChatMessage)?.scheduledRecord ? "定时任务" : QUERY_BOARD_MODE_LABELS[currentAnswerMode] || "智能问数",
     question: currentQuestionText,
     conclusion: aiConclusion?.textContent.trim() || "",
     contentHtml: content.filter(Boolean).join(""),
     chartOptions,
-    chartView: currentResultView,
+    chartView: "line",
     savedAt: new Date().toLocaleString("zh-CN", { hour12: false })
   };
 }
@@ -7227,7 +7069,8 @@ function askFollowup(type) {
   if (!preset) return;
   const baseTitle = followupSource?.answerTitle || resultTitle?.textContent?.trim() || currentAnswerTitle || "当前问题";
   const source = followupSource?.salesScope ? { salesScope: { ...followupSource.salesScope } } : null;
-  setFollowupContext({ title: baseTitle, action: preset.action, prefill: preset.prefill, source });
+  const contextual = followupSource?.answerChart || followupSource?.scheduledResult || followupSource?.result?.readOnly;
+  setFollowupContext({ title: baseTitle, action: preset.action, prefill: contextual ? "" : preset.prefill, source });
 }
 
 function setFollowupContext(ctx) {
@@ -7393,18 +7236,66 @@ if (questionInput) {
   });
 }
 
-(function bindSuggestPopReposition() {
-  const inputCard = document.querySelector(".input-card");
-  if (!inputCard || !suggestPop) return;
-  const reposition = () => {
-    if (suggestPop.classList.contains("hidden")) return;
-    positionSuggestPop();
-  };
-  if (typeof ResizeObserver !== "undefined") {
-    const ro = new ResizeObserver(reposition);
-    ro.observe(inputCard);
+(function bindComposerResize() {
+  const card = questionInput.closest(".input-card");
+  const shell = card.closest(".input-shell");
+  const grip = card.querySelector(".composer-resize-grip");
+  let minimum, maximum, drag;
+
+  function updateBounds() {
+    minimum = parseFloat(getComputedStyle(questionInput).minHeight);
+    // 保留对话区和常用问题的可见空间，附件、引用和工具栏换行按实际高度扣除。
+    const reserved = mainPanel.classList.contains("initial-state") ? 260 : 180;
+    const otherHeight = card.offsetHeight - questionInput.offsetHeight;
+    maximum = Math.max(minimum, Math.min(Math.floor(mainPanel.clientHeight * 0.6),
+      mainPanel.clientHeight - reserved - otherHeight));
+    questionInput.style.setProperty("--composer-limit", maximum + "px");
+    const space = card.getBoundingClientRect().top - mainPanel.getBoundingClientRect().top - 18;
+    shell.style.setProperty("--composer-popup-space", Math.max(0, space) + "px");
+    grip.setAttribute("aria-valuemin", minimum);
+    grip.setAttribute("aria-valuemax", maximum);
+    grip.setAttribute("aria-valuenow", questionInput.offsetHeight);
+    grip.setAttribute("aria-valuetext", questionInput.offsetHeight + " 像素");
+    if (!suggestPop.classList.contains("hidden")) positionSuggestPop();
   }
-  window.addEventListener("resize", reposition);
+
+  function resize(height) {
+    const value = Math.max(minimum, Math.min(maximum, Math.round(height)));
+    questionInput.style.setProperty("--composer-height", value + "px");
+  }
+
+  function reset() {
+    questionInput.style.removeProperty("--composer-height");
+  }
+
+  grip.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    suggestPop.classList.add("hidden");
+    drag = { id: event.pointerId, y: event.clientY, height: questionInput.offsetHeight };
+    grip.setPointerCapture(drag.id);
+    grip.classList.add("dragging");
+  });
+  grip.addEventListener("pointermove", (event) => {
+    if (drag?.id === event.pointerId) resize(drag.height + drag.y - event.clientY);
+  });
+  grip.addEventListener("lostpointercapture", () => {
+    drag = null;
+    grip.classList.remove("dragging");
+  });
+  grip.addEventListener("dblclick", reset);
+  grip.addEventListener("keydown", (event) => {
+    const height = questionInput.offsetHeight;
+    const next = { ArrowUp: height + 24, ArrowDown: height - 24, Home: minimum, End: maximum }[event.key];
+    if (next == null && event.key !== "Enter") return;
+    event.preventDefault();
+    if (event.key === "Enter") reset();
+    else resize(next);
+  });
+
+  const observer = new ResizeObserver(updateBounds);
+  [mainPanel, shell, card, questionInput].forEach((node) => observer.observe(node));
+  updateBounds();
 })();
 
 document.addEventListener("click", (event) => {
@@ -7429,16 +7320,26 @@ document.addEventListener("click", (event) => {
   if (!event.target.closest("#chartContextMenu")) {
     hideChartContextMenu();
   }
-  if (!event.target.closest("#themeSelectDropdown")) {
-    closeThemeDropdown();
-  }
   if (!event.target.closest("#skillSelectWrap")) {
     closeSkillPicker();
   }
 });
 
+function dismissThemeDropdown(event) {
+  const openDropdown = document.querySelector(".theme-multi-select.open");
+  if (openDropdown && !openDropdown.contains(event.target)) setOpenThemeDropdown(null);
+}
+
+document.addEventListener("click", dismissThemeDropdown, true);
+document.addEventListener("focusin", dismissThemeDropdown);
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closeSkillPicker();
+  if (event.key !== "Escape") return;
+  closeSkillPicker();
+  const openDropdown = document.querySelector(".theme-multi-select.open");
+  if (openDropdown) {
+    setOpenThemeDropdown(null);
+    openDropdown.querySelector(".theme-select-trigger").focus();
+  }
 });
 
 if (modalMask) {
@@ -7943,81 +7844,18 @@ function wordRenderComparisonReport(root, counter) {
 }
 
 // ============== 模板月报 ==============
-function wordRenderTemplateReport(root, counter) {
-  const sec = root.querySelector(".template-report-section");
-  if (!sec || sec.classList.contains("hidden")) return "";
+function wordRenderAnswerBlocks(container, counter) {
+  if (!container || container.classList.contains("hidden")) return "";
   let html = "";
-
-  const block0 = sec.querySelector('[data-template-block="0"]');
-  if (block0) {
-    html += counter.next("报告摘要");
-    html += wordParagraph(block0.querySelector("p")?.textContent?.trim());
-    const kpiCards = block0.querySelectorAll(".template-kpi-card");
-    if (kpiCards.length) {
-      const cells = Array.from(kpiCards).map((card) => {
-        const label = card.querySelector(".template-kpi-label")?.textContent?.trim() || "";
-        const valueEl = card.querySelector(".template-kpi-value");
-        const valueText = valueEl?.firstChild?.textContent?.trim() || "";
-        const unit = valueEl?.querySelector("span")?.textContent?.trim() || "";
-        const target = card.querySelector(".template-kpi-target")?.textContent?.trim() || "";
-        const up = card.querySelector(".template-kpi-up")?.textContent?.trim() || "";
-        return `<td style="padding:8pt;border:0.75pt solid #e2e8f0;vertical-align:top;width:25%;">
-          <div style="font-size:10pt;color:#64748b;margin-bottom:4pt;">${wordEsc(label)}</div>
-          <div style="font-size:14pt;color:#0f172a;font-weight:700;margin-bottom:4pt;">${wordEsc(valueText)}<span style="font-size:10pt;color:#64748b;font-weight:normal;"> ${wordEsc(unit)}</span></div>
-          <div style="font-size:9pt;color:#475569;">${wordEsc(target)}</div>
-          <div style="font-size:9pt;color:#15803d;font-weight:600;">${wordEsc(up)}</div>
-        </td>`;
-      }).join("");
-      html += `<table style="border-collapse:collapse;width:100%;margin:6pt 0;"><tr>${cells}</tr></table>`;
-    }
-  }
-  const block1 = sec.querySelector('[data-template-block="1"]');
-  if (block1) {
-    html += counter.next("月度业绩概述");
-    html += wordParagraph(block1.querySelector("p")?.textContent?.trim());
-  }
-  const block2 = sec.querySelector('[data-template-block="2"]');
-  if (block2) {
-    html += counter.next("核心指标完成情况");
-    const intro = block2.querySelector(".template-block-intro")?.textContent?.trim();
-    if (intro) html += wordParagraph(intro);
-    const items = Array.from(block2.querySelectorAll(".template-progress-list li")).map((li) => {
-      const n = li.querySelector(".template-progress-name")?.textContent?.trim();
-      const v = li.querySelector(".template-progress-value")?.textContent?.trim();
-      return n && v ? `${n}：${v}` : (n || v || "");
-    }).filter(Boolean);
-    html += wordList(items);
-  }
-  const block3 = sec.querySelector('[data-template-block="3"]');
-  if (block3) {
-    html += counter.next("区域与渠道贡献");
-    const intro = block3.querySelector(".template-block-intro")?.textContent?.trim();
-    if (intro) html += wordParagraph(intro);
-    block3.querySelectorAll(".template-contribution-card").forEach((card) => {
-      const head = card.querySelector(".template-contribution-head")?.textContent?.trim();
-      html += `<p style="font-size:10.5pt;color:#0f172a;margin:8pt 0 2pt;font-weight:600;">▌ ${wordEsc(head)}</p>`;
-      const items = Array.from(card.querySelectorAll("ul li")).map((li) => {
-        const n = li.querySelector(".template-contribution-name")?.textContent?.trim();
-        const v = li.querySelector(".template-contribution-value")?.textContent?.trim();
-        return n && v ? `${n}：${v}` : (n || v || "");
-      }).filter(Boolean);
-      html += wordList(items);
-    });
-  }
-  const block4 = sec.querySelector('[data-template-block="4"]');
-  if (block4) {
-    html += counter.next("风险预警与下月计划");
-    const riskItems = Array.from(block4.querySelectorAll(".template-plan-card.warning ul li")).map((li) => li.textContent?.trim()).filter(Boolean);
-    const planItems = Array.from(block4.querySelectorAll(".template-plan-card.next ul li")).map((li) => li.textContent?.trim()).filter(Boolean);
-    if (riskItems.length) {
-      html += `<p style="font-size:10.5pt;color:#b45309;font-weight:600;margin:6pt 0 2pt;">! 风险预警</p>`;
-      html += wordList(riskItems);
-    }
-    if (planItems.length) {
-      html += `<p style="font-size:10.5pt;color:${getSmartQueryChartTheme().primary};font-weight:600;margin:6pt 0 2pt;">→ 下月计划</p>`;
-      html += wordList(planItems);
-    }
-  }
+  container.querySelectorAll(".analysis-report-block:not(.report-block-pending)").forEach(block => {
+    const title = block.querySelector("h5")?.textContent.trim() || "";
+    html += counter.next(title.replace(/^[一二三四五六七八九十]+、/, ""));
+    const text = block.querySelector("p")?.textContent.trim();
+    if (text) html += wordParagraph(text);
+    const table = block.querySelector("table");
+    if (table) html += wordCleanTable(table);
+    html += wordList(Array.from(block.querySelectorAll("li"), item => item.textContent.trim()));
+  });
   return html;
 }
 
@@ -8038,11 +7876,12 @@ function wordBuildReportHTML(root, mode, title) {
   body += wordRenderInsight(root, counter);
   body += wordRenderTable(root, counter);
   body += wordRenderMainChart(root, counter);
+  body += wordRenderAnswerBlocks(root.querySelector("[data-answer-details]"), counter);
   if (mode === "analysis") body += wordRenderAnalysisReport(root, counter);
   else if (mode === "attribution") body += wordRenderAttributionReport(root, counter);
   else if (mode === "trend") body += wordRenderTrendReport(root, counter);
   else if (mode === "comparison") body += wordRenderComparisonReport(root, counter);
-  else if (mode === "template") body += wordRenderTemplateReport(root, counter);
+  else if (mode === "template") body += wordRenderAnswerBlocks(root.querySelector(".template-report-section"), counter);
 
   body += `<hr style="border:none;border-top:0.75pt solid #e2e8f0;margin:24pt 0 6pt;"/>`;
   body += `<p style="text-align:center;font-size:9pt;color:#94a3b8;margin:0;">报告由「智能问数」自动生成 · ${wordEsc(exportTime)}</p>`;
@@ -8255,44 +8094,32 @@ function prependScheduledHistory(payload) {
   activeConversationItem.dataset.scheduledHistory = "";
 }
 
-function renderScheduledExecutionResult(result, record) {
-  const container = document.getElementById("scheduledExecutionResult");
-  const esc = escapeHtml;
-  const block = (title, body) => `<div class="analysis-report-block"><h5>${esc(title)}</h5>${body}</div>`;
-  const list = (items) => `<ul>${items.map(item => `<li>${esc(item)}</li>`).join("")}</ul>`;
-  container.classList.remove("hidden");
-  container.classList.toggle("is-failed", record.status === "failed");
-  insightBox.classList.add("hidden");
+function renderScheduledExecutionResult(turn) {
+  const { scheduledRecord: record, scheduledResult: result } = turn;
   if (record.status === "failed") {
-    const failure = record.failure || {
-      stage: "执行任务", source: "当前任务关联的数据与配置",
-      impact: "本次任务未生成完整分析结果，历史成功记录仍可查看。",
-      suggestion: "根据失败原因检查关联配置或数据源，处理后在任务详情中发起试运行。"
-    };
+    const failure = record.failure || {};
     const statuses = { done: "已完成", failed: "失败", skipped: "未执行" };
-    container.innerHTML = `<h4>本次任务执行失败</h4><p class="scheduled-execution-error">${esc(record.error || "任务执行中断，未生成分析结果。")}</p>`
-      + block("失败详情", `<dl class="scheduled-failure-details"><dt>失败环节</dt><dd>${esc(failure.stage)}</dd><dt>关联范围</dt><dd>${esc(failure.source)}</dd><dt>影响范围</dt><dd>${esc(failure.impact)}</dd></dl>`)
-      + (failure.steps?.length ? block("执行过程", `<ol class="scheduled-execution-steps">${failure.steps.map(step => `<li class="is-${esc(step.status)}"><span>${esc(step.name)}</span><em>${esc(statuses[step.status] || step.status)}</em></li>`).join("")}</ol>`) : "")
-      + block("处理建议", `<p>${esc(failure.suggestion)}</p>`);
+    renderHtmlAnswer(turn, {
+      summary: record.error || "任务执行中断，未生成分析结果。",
+      sections: [
+        ["失败详情", [failure.stage && "失败环节为" + failure.stage, failure.source && "关联范围为" + failure.source,
+          failure.impact || "本次任务未生成完整分析结果，历史成功记录仍可查看。"].filter(Boolean)],
+        ["执行过程", failure.steps?.map(step => step.name + "（" + (statuses[step.status] || step.status) + "）")],
+        ["处理建议", [failure.suggestion || "请核对任务配置与数据源，处理后再试运行。"]]
+      ]
+    });
     return;
   }
-  const metrics = result.metrics.map(metric => `<div class="scheduled-execution-metric"><span>${esc(metric.label)}</span><strong>${esc(metric.value)}</strong>${metric.previous ? `<small>前日 ${esc(metric.previous)}</small>` : ""}${metric.change ? `<small>${esc(metric.comparison || "较前日")} <b>${esc(metric.change)}</b></small>` : ""}</div>`).join("");
-  const table = result.table;
-  const tableHTML = `<div class="scheduled-execution-table inline-table"><table><thead><tr>${table.columns.map(column => `<th scope="col">${esc(column)}</th>`).join("")}</tr></thead><tbody>${table.rows.map(row => `<tr>${row.map((value, index) => `<td${index ? ' class="num"' : ""}>${esc(value)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
-  let chartHTML = "";
-  if (result.chart?.points.length) {
-    const chart = result.chart, max = Math.ceil(Math.max(...chart.points.map(point => point.value)) / 100) * 100;
-    const positions = chart.points.map((point, index) => ({ ...point, x: 64 + index * 660 / Math.max(1, chart.points.length - 1), y: 180 - point.value / max * 145 }));
-    const grid = [0, 1, 2, 3].map(index => {
-      const y = 180 - index * 145 / 3;
-      return `<line x1="64" x2="724" y1="${y}" y2="${y}" class="scheduled-chart-grid"/><text x="54" y="${y + 4}" text-anchor="end">${Math.round(max * index / 3)}</text>`;
-    }).join("");
-    const coordinates = positions.map(point => `${point.x},${point.y}`).join(" ");
-    chartHTML = block(chart.title + "（" + chart.unit + "）", `<div class="scheduled-execution-chart"><svg viewBox="0 0 760 225" role="img" aria-label="${esc(chart.title)}"><title>${esc(chart.points.map(point => point.label + "：" + point.value + chart.unit).join("；"))}</title>${grid}<polygon points="64,180 ${coordinates} 724,180" class="scheduled-chart-area"/><polyline points="${coordinates}" class="scheduled-chart-line"/>${positions.map(point => `<g><circle cx="${point.x}" cy="${point.y}" r="4" class="scheduled-chart-point"><title>${esc(point.label + "：" + point.value + chart.unit)}</title></circle><text x="${point.x}" y="${point.y - 12}" text-anchor="middle" class="scheduled-chart-value">${point.value.toFixed(2)}</text><text x="${point.x}" y="207" text-anchor="middle">${esc(point.label)}</text></g>`).join("")}</svg></div>`);
-  }
-  container.innerHTML = `<h4>执行结果</h4><p class="scheduled-execution-period">统计范围：${esc(result.period)}</p><p class="scheduled-execution-summary">${esc(result.summary)}</p><div class="scheduled-execution-metrics">${metrics}</div>`
-    + block(table.title, tableHTML) + chartHTML
-    + block("主要原因与发现", list(result.findings)) + block("建议跟进", list(result.recommendations));
+  resultTitle.nextElementSibling.textContent += " · " + result.period;
+  const metrics = result.metrics.map(item => [
+    item.label + " " + item.value, item.previous && "前日 " + item.previous,
+    item.change && (item.comparison || "较前日") + " " + item.change
+  ].filter(Boolean).join("，"));
+  renderHtmlAnswer(turn, {
+    summary: result.summary, table: result.table, chart: result.chart,
+    sections: [["核心指标", metrics], ["主要原因与发现", result.findings], ["建议跟进", result.recommendations]],
+    actions: true
+  });
 }
 
 function renderScheduledRecordHistory(turn) {
@@ -8301,13 +8128,11 @@ function renderScheduledRecordHistory(turn) {
   resultTitle.textContent = record.name + " · " + (labels[record.status] || record.status);
   resultTitle.nextElementSibling.textContent = [record.trigger, record.startedAt, record.duration].filter(Boolean).join(" · ");
   if (record.status === "failed" || (record.status === "success" && turn.scheduledResult)) {
-    renderScheduledExecutionResult(turn.scheduledResult, record);
+    renderScheduledExecutionResult(turn);
     return true;
   }
   if (record.status === "success" && record.hasAnswer) return false;
   insightBox.classList.remove("hidden");
-  aiConclusion.classList.add("scheduled-record-message");
-  aiConclusion.classList.toggle("is-failed", record.status === "failed");
   aiConclusion.textContent = record.error || record.summary || (record.status === "running"
     ? "任务正在执行中，完成后可在执行记录中查看结果。" : "本次运行未生成分析结果。");
   return true;
@@ -8440,30 +8265,6 @@ window.addEventListener("pagehide", saveActiveConversation);
   }, 0);
 })();
 
-// 当前结果和归档卡片都从所属消息读取条件，避免追问时套用另一轮的统计月份。
-function runHotlineAction(trigger, action) {
-  const turn = questionTurns.get(trigger.closest(".chat-message"));
-  if (!turn?.hotline || isAnswering || replayingHistory || hasPendingQueryConfirmation()) return;
-  HotlineQuery.activate(trigger, action, turn, (question, hotline) => {
-    if (readQuestionEditorText().trim() || selectedReferences.length || QueryAttachments.getPending().length || selectedSkillKey !== "general") {
-      showToast("请先发送或清空当前提问内容");
-      return;
-    }
-    setQuestionEditorContent(question);
-    runQuestion(null, { hotline });
-  }, turn => openFeedback(turn, true));
-}
-answerBlock.addEventListener("click", event => {
-  const trigger = event.target.closest("[data-hotline-action]");
-  if (trigger) runHotlineAction(trigger, trigger.dataset.hotlineAction);
-});
-answerBlock.addEventListener("change", event => {
-  const select = event.target.closest("[data-hotline-month]");
-  if (!select) return;
-  const index = select.value;
-  select.value = select.querySelector("[selected]").value;
-  runHotlineAction(select, "period-" + index);
-});
 syncHotlineFeedbackList();
 window.addEventListener("pageshow", event => {
   if (!event.persisted) return;
@@ -8474,9 +8275,10 @@ window.addEventListener("pageshow", event => {
 });
 document.addEventListener("sq-profile-saved", refreshHotlineMessages);
 function refreshHotlineMessages() {
+  if (answerBlock.querySelector("[data-hotline]")) QueryAttachments.close();
   answerBlock.querySelectorAll(".chat-message").forEach(message => {
     const data = questionTurns.get(message)?.hotline;
-    if (data) HotlineQuery.render(message.querySelector(".hotline-result"), data, message.querySelector(".result-title p"));
+    if (data) renderHotlineResult(message, data);
   });
 }
 

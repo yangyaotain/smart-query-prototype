@@ -363,8 +363,6 @@
     let body = '';
     if (plan.action === 'help' && plan.status !== 'blocked') {
       body = '<p class="ic-intro">直接告诉我指标的业务口径。我会通过对话补齐信息，给出只读摘要；你明确回复确认后再保存。</p><ul class="ic-examples"><li>“新增平台服务费合计，等于招标平台服务费加非招服务费，放到服务收入目录。”</li><li>“给非招服务费增加同义词‘非招业务服务收入’。”</li><li>“单位还是用元，名称不改了。”</li><li>“加入销售分析主题。”</li><li>“按刚才这三项修改保存。”</li><li>“确认删除招标成交金额”或“这个指标先保留”。</li></ul>';
-    } else if (plan.action === 'analyze') {
-      body = `<p class="ic-intro">已定位「${esc(plan.draft.name)}」。以下为近 6 个月的统计结果，单位为${esc(plan.draft.unit)}。</p><div class="ic-table-wrap"><table class="ic-table"><thead><tr><th>月份</th><th>${esc(plan.draft.name)}</th></tr></thead><tbody>${Array.from({ length: 6 }, (_, index) => { const date = new Date(); date.setDate(1); date.setMonth(date.getMonth() - 5 + index); return `<tr><td>${date.getFullYear()}年${date.getMonth() + 1}月</td><td>${(18000 + (index + 1) * 3200).toLocaleString('zh-CN')}</td></tr>`; }).join('')}</tbody></table></div>`;
     } else {
       if (plan.reply) body += `<p class="ic-intro">${esc(plan.reply)}</p>`;
       if (plan.draft) body += summary(plan, data);

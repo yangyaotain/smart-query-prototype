@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>智能问数 - 业务端</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/indicator-chat.css?v=20261118-natural-dialogue" />
-  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/indicator-chat.css?v=20261230-unified" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261230-fixed-chart" />
   <link rel="stylesheet" href="../../assets/css/asset-save.css?v=20261218" />
   <link rel="stylesheet" href="../../assets/css/query-attachments.css?v=20261116-remove-icon" />
   <link rel="stylesheet" href="../../assets/css/skill-picker.css?v=20260914-skill-copy" />
-  <link rel="stylesheet" href="../../assets/css/scheduled-tasks.css?v=20261224-drawers" />
+  <link rel="stylesheet" href="../../assets/css/scheduled-tasks.css?v=20261230-unified" />
   <style>
     .question-stack { min-width: 0; max-width: 70%; }
     .question-stack .bubble { max-width: none; overflow-wrap: anywhere; }
@@ -47,13 +47,12 @@
       border-top: 1px dashed var(--line);
     }
     .result-body .answer-action-left, .generated-file-actions { flex-wrap: wrap; }
-    .answer-end .hotline-actions { margin: 0 0 0 auto; justify-content: flex-end; pointer-events: auto; }
     .generated-file-card { flex-wrap: wrap; }
     .generated-file-actions { max-width: 100%; margin-left: auto; }
     #historyList .history-clock { font-variant-numeric: tabular-nums; margin-left: auto; }
     #historyList .history-item > span { align-items: center; }
     #historyList .feedback-status { flex: none; }
-    #feedbackModal .hotline-question { max-height: 9em; overflow: auto; }
+    #feedbackModal .hotline-question { max-height: 9em; overflow: auto; overflow-wrap: anywhere; margin: 0 0 16px; font-size: 14px; line-height: 1.6; }
     .question-stack:has(.question-edit) { width: min(100%, 520px); }
     .question-edit {
       display: grid;
@@ -87,7 +86,6 @@
     .query-send-controls { flex-wrap: nowrap; }
     .query-send-controls button:disabled, .question-actions button:disabled { opacity: .5; cursor: default; }
   </style>
-  <link rel="stylesheet" href="../../assets/css/hotline-query.css?v=20261230" />
   <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
@@ -359,9 +357,7 @@
                   </div>
                   <div class="result-body">
                     <section id="indicatorChatResult" class="indicator-chat hidden" aria-label="指标维护结果"></section>
-                    <section id="hotlineResult" class="hotline-result hidden" aria-label="政务热线查询结果"></section>
                     <section id="scheduledTaskChatResult" class="indicator-chat hidden" aria-label="定时任务配置修改"></section>
-                    <section id="scheduledExecutionResult" class="analysis-section scheduled-execution-result hidden" aria-label="定时任务执行结果"></section>
                     <section id="insightBox" class="insight-box">
                       <p id="aiConclusion"></p>
                       <div id="conclusionTags" class="tag-row hidden"><span>持续增长</span><span>6月达到峰值</span><span>4-6月增长明显</span></div>
@@ -394,12 +390,6 @@
                       <div class="chart-top">
                         <h3>华东区销售额月度趋势</h3>
                         <div class="chart-top-actions">
-                          <div id="resultViewToolbar" class="chart-switch hidden">
-                            <button class="active" data-view="line" onclick="setResultView('line')"><svg class="chart-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8"></path></svg><span>折线图</span></button>
-                            <button data-view="bar" onclick="setResultView('bar')"><svg class="chart-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11"></path><path d="M12 19V7"></path><path d="M19 19V13"></path></svg><span>柱状图</span></button>
-                            <button data-view="area" onclick="setResultView('area')"><svg class="chart-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-6 4 3 7-8v11H4z"></path></svg><span>面积图</span></button>
-                            <button data-view="pie" onclick="setResultView('pie')"><svg class="chart-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8h8"></path><path d="M20 12a8 8 0 1 1-8-8"></path></svg><span>饼状图</span></button>
-                          </div>
                           <button class="action-dropdown-btn dashboard-asset-btn" type="button" onclick="addCurrentResultToDashboard('chart', this)">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><path d="M16.5 14v6"></path><path d="M13.5 17h6"></path></svg>
                             <span class="asset-action-label">添加仪表盘</span>
@@ -410,6 +400,7 @@
                         <div id="chartCanvas" class="chart-canvas"></div>
                       </div>
                     </section>
+                    <section id="answerDetails" data-answer-details class="analysis-section hidden"></section>
                     <div id="answerActionBar" class="answer-action-bar hidden">
                       <div class="answer-action-right">
                         <button data-sq-icon="save" class="action-dropdown-btn" type="button" onclick="saveCurrentResultAsBoard(this)"><span>保存看板</span></button>
@@ -856,132 +847,9 @@
                         </div>
                       </div>
                     </section>
-                    <section id="templateResult" class="analysis-section template-report-section hidden">
+                    <section id="templateResult" class="analysis-section analysis-report-section template-report-section hidden">
                       <h4 id="templateReportTitle">5 月份销售分析月报</h4>
-                      <div class="analysis-report-block" data-template-block="0">
-                        <h5>报告摘要</h5>
-                        <p id="templateSummary"></p>
-                        <div class="template-kpi-grid">
-                          <div class="template-kpi-card">
-                            <div class="template-kpi-label">销售额</div>
-                            <div class="template-kpi-value">3,108<span>万元</span></div>
-                            <div class="template-kpi-meta">
-                              <span class="template-kpi-target">目标 2,960 万 · 完成 105.0%</span>
-                              <span class="template-kpi-up">同比 +33.6%</span>
-                            </div>
-                          </div>
-                          <div class="template-kpi-card">
-                            <div class="template-kpi-label">订单量</div>
-                            <div class="template-kpi-value">4.18<span>万单</span></div>
-                            <div class="template-kpi-meta">
-                              <span class="template-kpi-target">目标 4.10 万单 · 完成 102.0%</span>
-                              <span class="template-kpi-up">同比 +28.2%</span>
-                            </div>
-                          </div>
-                          <div class="template-kpi-card">
-                            <div class="template-kpi-label">客单价</div>
-                            <div class="template-kpi-value">743<span>元</span></div>
-                            <div class="template-kpi-meta">
-                              <span class="template-kpi-target">目标 732 元 · 完成 101.5%</span>
-                              <span class="template-kpi-up">同比 +4.2%</span>
-                            </div>
-                          </div>
-                          <div class="template-kpi-card">
-                            <div class="template-kpi-label">毛利率</div>
-                            <div class="template-kpi-value">32.5<span>%</span></div>
-                            <div class="template-kpi-meta">
-                              <span class="template-kpi-target">目标 31.0% · 高 1.5pp</span>
-                              <span class="template-kpi-up">环比 +0.4pp</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="analysis-report-block" data-template-block="1">
-                        <h5>一、月度业绩概述</h5>
-                        <p id="templateOverview"></p>
-                      </div>
-                      <div class="analysis-report-block" data-template-block="2">
-                        <h5>二、核心指标完成情况</h5>
-                        <p class="template-block-intro">按月度目标对齐，跟踪 5 项核心指标的完成度，颜色越深完成度越高。</p>
-                        <ul class="template-progress-list">
-                          <li>
-                            <span class="template-progress-name">销售额完成率</span>
-                            <div class="template-progress-bar"><span class="template-progress-fill" style="--w:105%"></span></div>
-                            <span class="template-progress-value">105.0%</span>
-                          </li>
-                          <li>
-                            <span class="template-progress-name">订单量完成率</span>
-                            <div class="template-progress-bar"><span class="template-progress-fill" style="--w:102%"></span></div>
-                            <span class="template-progress-value">102.0%</span>
-                          </li>
-                          <li>
-                            <span class="template-progress-name">客单价完成率</span>
-                            <div class="template-progress-bar"><span class="template-progress-fill" style="--w:101.5%"></span></div>
-                            <span class="template-progress-value">101.5%</span>
-                          </li>
-                          <li>
-                            <span class="template-progress-name">毛利率完成率</span>
-                            <div class="template-progress-bar"><span class="template-progress-fill" style="--w:104.8%"></span></div>
-                            <span class="template-progress-value">104.8%</span>
-                          </li>
-                          <li>
-                            <span class="template-progress-name">复购率完成率</span>
-                            <div class="template-progress-bar"><span class="template-progress-fill" style="--w:107.2%"></span></div>
-                            <span class="template-progress-value">107.2%</span>
-                          </li>
-                        </ul>
-                      </div>
-                      <div class="analysis-report-block" data-template-block="3">
-                        <h5>三、区域与渠道贡献</h5>
-                        <p class="template-block-intro">5 月份区域、渠道、产品三个维度 TOP 贡献排名。</p>
-                        <div class="template-contribution-grid">
-                          <div class="template-contribution-card">
-                            <div class="template-contribution-head">区域贡献 TOP3</div>
-                            <ul>
-                              <li><span class="template-contribution-name">上海</span><div class="template-contribution-bar"><span style="--w:32.4%"></span></div><span class="template-contribution-value">32.4%</span></li>
-                              <li><span class="template-contribution-name">苏州</span><div class="template-contribution-bar"><span style="--w:21.1%"></span></div><span class="template-contribution-value">21.1%</span></li>
-                              <li><span class="template-contribution-name">杭州</span><div class="template-contribution-bar"><span style="--w:15.3%"></span></div><span class="template-contribution-value">15.3%</span></li>
-                            </ul>
-                          </div>
-                          <div class="template-contribution-card">
-                            <div class="template-contribution-head">渠道贡献 TOP3</div>
-                            <ul>
-                              <li><span class="template-contribution-name">线上自营</span><div class="template-contribution-bar"><span style="--w:41.6%"></span></div><span class="template-contribution-value">41.6%</span></li>
-                              <li><span class="template-contribution-name">线下门店</span><div class="template-contribution-bar"><span style="--w:36.4%"></span></div><span class="template-contribution-value">36.4%</span></li>
-                              <li><span class="template-contribution-name">经销商</span><div class="template-contribution-bar"><span style="--w:22.0%"></span></div><span class="template-contribution-value">22.0%</span></li>
-                            </ul>
-                          </div>
-                          <div class="template-contribution-card">
-                            <div class="template-contribution-head">产品贡献 TOP3</div>
-                            <ul>
-                              <li><span class="template-contribution-name">智能设备</span><div class="template-contribution-bar"><span style="--w:38.5%"></span></div><span class="template-contribution-value">38.5%</span></li>
-                              <li><span class="template-contribution-name">配件类</span><div class="template-contribution-bar"><span style="--w:28.4%"></span></div><span class="template-contribution-value">28.4%</span></li>
-                              <li><span class="template-contribution-name">服务类</span><div class="template-contribution-bar"><span style="--w:16.8%"></span></div><span class="template-contribution-value">16.8%</span></li>
-                            </ul>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="analysis-report-block" data-template-block="4">
-                        <h5>四、风险预警与下月计划</h5>
-                        <div class="template-plan-grid">
-                          <div class="template-plan-card warning">
-                            <div class="template-plan-head"><span class="template-plan-icon">!</span><strong>风险预警</strong></div>
-                            <ul>
-                              <li id="templateRisk1"></li>
-                              <li id="templateRisk2"></li>
-                              <li id="templateRisk3"></li>
-                            </ul>
-                          </div>
-                          <div class="template-plan-card next">
-                            <div class="template-plan-head"><span class="template-plan-icon">→</span><strong>下月计划</strong></div>
-                            <ul>
-                              <li id="templatePlan1"></li>
-                              <li id="templatePlan2"></li>
-                              <li id="templatePlan3"></li>
-                            </ul>
-                          </div>
-                        </div>
-                      </div>
+                      <div data-report-body></div>
                       <div id="templateFooter" class="analysis-report-foot">
                         <div class="answer-action-right">
                           <button data-sq-icon="save" class="action-dropdown-btn" type="button" onclick="saveCurrentResultAsBoard(this)"><span>保存看板</span></button>
@@ -1252,8 +1120,17 @@
           </div>
         </form>
         <div class="input-card">
+          <div class="composer-resize-grip" role="separator" tabindex="0" aria-orientation="horizontal"
+               aria-controls="questionInput" aria-label="上下拖动调整输入框高度，双击恢复自动高度" data-sq-tip></div>
           <div class="input-main">
-            <div class="theme-line">当前主题：<strong id="composerThemeText">销售分析</strong></div>
+            <div class="theme-line theme-multi-select">
+              <button type="button" class="theme-select-trigger" aria-controls="composerThemeOptions" aria-expanded="false" onclick="toggleThemeDropdown(event)">
+                <span>当前主题：</span>
+                <strong id="composerThemeText" data-theme-summary>销售分析</strong>
+                <svg class="theme-select-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+              </button>
+              <div class="theme-select-menu hidden" id="composerThemeOptions" role="group" aria-label="选择分析主题"></div>
+            </div>
             <div id="referencePreviewList" class="reference-preview-list hidden"></div>
             <div id="attachmentPreviewList" class="attachment-preview-list hidden"></div>
             <div id="followupContextChip" class="followup-chip hidden">
@@ -1325,7 +1202,7 @@
         <div class="theme-multi-select" id="themeSelectDropdown">
           <button type="button" class="theme-select-trigger" id="themeSelectTrigger" aria-controls="themeSelectOptions" aria-expanded="false" onclick="toggleThemeDropdown(event)">
             <svg class="theme-select-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h7"/></svg>
-            <span id="themeSelectText">销售分析</span>
+            <span id="themeSelectText" data-theme-summary>销售分析</span>
             <svg class="theme-select-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
           </button>
           <div class="theme-select-menu hidden" id="themeSelectOptions" role="group" aria-label="选择分析主题"></div>
@@ -1551,7 +1428,8 @@
   </div>
 
   <script src="../../assets/js/echarts.min.js"></script>
-  <script src="../../assets/js/dashboard-assets.js?v=20261118"></script>
+  <script src="../../assets/js/hotline-query.js?v=20261230-shared"></script>
+  <script src="../../assets/js/dashboard-assets.js?v=20261230-shared"></script>
   <script src="../../assets/js/drawers.js?v=20261224"></script>
   <script src="../../assets/js/common.js?v=20261230-history"></script>
   <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
@@ -1581,11 +1459,10 @@
   <script src="../../assets/vendor/docx-preview/jszip.min.js"></script>
   <script src="../../assets/js/hotline-feedback.js?v=20261230-history"></script>
   <script src="../../assets/js/audit-store.js"></script>
-  <script src="../../assets/js/hotline-query.js?v=20261230-history"></script>
   <script src="../../assets/js/smart-query-context.js?v=20261230-hotline"></script>
   <script src="../../assets/js/query-attachments.js?v=20261230-history"></script>
-  <script src="../../assets/js/indicator-chat.js?v=20261230-history"></script>
+  <script src="../../assets/js/indicator-chat.js?v=20261230-unified"></script>
   <script src="../../assets/js/query-history.js?v=20261230"></script>
-  <script src="../../assets/js/smart-query.js?v=20261230-history"></script>
+  <script src="../../assets/js/smart-query.js?v=20261230-fixed-chart"></script>
 </body>
 </html>
