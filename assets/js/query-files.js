@@ -62,7 +62,7 @@ window.QueryFiles = (() => {
       const sheets = result ? [sheet(result.sheetName, result.matrix)] : file.previewRows
         ? [sheet("分析结果", file.previewRows)] : salesSheets();
       content = { workbook: { fileName: name, title: name.replace(/\.xlsx$/, ""), sheets },
-        viewerNote: result ? result.summary : sheets.length + " 张工作表" };
+        viewerNote: result ? (result.notice || result.period) : sheets.length + " 张工作表" };
     } else if (format === "ppt") {
       content = { pptData: AssetVersions.current("report:r11", { initial: true }).snapshot.pptData, useSlideVisuals: true };
     } else content = documentContent(file);
@@ -78,7 +78,8 @@ window.QueryFiles = (() => {
     if (snapshot.pdfData) snapshot.pdfData.fileName = name + ".pdf";
     if (source.hotline) {
       snapshot.hotline = { ...source.hotline };
-      snapshot.access = { fields: RolePermissionStore.hotlineAccess().fields, plain: RolePermissionStore.hotlineAccess().plain };
+      const { fields, plain } = RolePermissionStore.hotlineAccess();
+      snapshot.access = { fields, plain };
       delete snapshot.workbook;
     }
     AssetVersions.createReport(name, category, format, snapshot);

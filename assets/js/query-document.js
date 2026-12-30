@@ -153,7 +153,8 @@ window.QueryDocument = (() => {
       await load(path + "gc.spread.sheets.all.min.js").then(() => load(path + "gc.spread.sheets.resources.zh.min.js")).catch(() => {});
     }
     const meta = document.getElementById("attachmentPreviewMeta");
-    meta.textContent = [file.meta, data.viewerNote, "只读预览"].filter(Boolean).join(" · ");
+    const note = data.viewerNote?.replace(/。$/, "");
+    meta.textContent = [file.meta, "只读预览", note].filter(Boolean).join(" · ");
     root.classList.remove("hidden");
     document.getElementById("attachmentPreviewContent").classList.add("hidden");
     viewer.render(format, { title: file.name.replace(/\.[^.]+$/, ""), ...data });

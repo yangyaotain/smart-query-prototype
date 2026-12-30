@@ -310,7 +310,7 @@ window.createReportViewer = function (root, { standalone = false } = {}) {
       const allowed = sheet.filters[columnKey];
       return Array.isArray(allowed) && !allowed.includes(String(entry.row[Number(columnKey)] || ''));
     }));
-    const visibleRowCount = Math.max(displayedRows.length, 14);
+    const visibleRowCount = Math.max(displayedRows.length, Math.min(49, Math.ceil(window.innerHeight / 30)));
     let bodyRows = '';
 
     bodyRows += '<tr><th class="excel-row-number">1</th>' + columns.map((column, columnIndex) => (
@@ -336,7 +336,10 @@ window.createReportViewer = function (root, { standalone = false } = {}) {
         '</div>' +
         '<div class="excel-grid-wrap">' +
           '<table class="excel-preview-grid' + (sheet.view && sheet.view.showGridlines === false ? ' no-gridlines' : '') + '">' +
-            '<colgroup><col style="width:44px">' + columns.map((column, index) => '<col style="width:' + ((sheet.columnWidths || [])[index] || 148) + 'px">').join('') + '</colgroup>' +
+          '<colgroup><col style="width:44px">' + columns.map((column, index) => {
+            const width = Number(sheet.columnWidths?.[index]) || 148;
+            return '<col style="width:' + width + 'px">';
+          }).join('') + '</colgroup>' +
             '<thead><tr><th class="excel-corner"></th>' + columns.map((column, index) => '<th>' + columnLetter(index) + '</th>').join('') + '</tr></thead>' +
             '<tbody>' + bodyRows + '</tbody>' +
           '</table>' +

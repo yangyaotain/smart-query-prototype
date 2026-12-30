@@ -117,7 +117,7 @@ window.HotlineQuery = (() => {
     const notice = !fields.length ? "清单仅包含已授权字段，不含市民姓名和联系电话。"
       : rights.plain ? "已获明文访问授权，请在批准的业务范围内使用个人信息。"
       : fields.map(key => columns[key]).join("和") + "已自动脱敏。";
-    return { matrix, mode, summary: `滨河街道共转办 ${matrix.length - 1} 件市民诉求工单。${notice}` };
+    return { matrix, mode, notice, summary: `滨河街道共转办 ${matrix.length - 1} 件市民诉求工单。${notice}` };
   }
 
   function missingData(data) {

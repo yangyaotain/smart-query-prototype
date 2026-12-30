@@ -1377,8 +1377,24 @@
 .workbook-tabs button[aria-selected="true"] { background: white; color: #16774b; border-bottom-color: currentColor; font-weight: 600; }
 .report-page-body .report-viewer .excel-preview-shell,
 .report-page-body .report-viewer .excel-native-preview-shell { border-radius: 6px 6px 0 0; }
-.report-page-body .attachment-file-root .excel-grid-wrap,
-.report-page-body .attachment-file-root .excel-native-preview-shell { height: calc(100dvh - 200px); min-height: 240px; max-height: none; }
+.report-page-body .attachment-file-root .report-doc-stage.is-excel-preview {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 60px;
+}
+.report-page-body .attachment-file-root .report-page.preview-excel {
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+}
+.report-page-body .attachment-file-root .excel-grid-wrap {
+  height: calc(100% - 34px);
+  min-height: 0;
+  max-height: none;
+}
+.report-page-body .attachment-file-root .excel-preview-shell,
+.report-page-body .attachment-file-root .excel-native-preview-shell { height: 100%; min-height: 0; }
+.report-page-body .attachment-file-root .workbook-tabs { flex-shrink: 0; }
 .report-page-body .report-viewer .excel-preview-grid td { user-select: text; }
 .report-page-body .report-viewer .excel-preview-grid td:focus { outline: 2px solid #217346; outline-offset: -2px; }
 .report-page-body .report-viewer .report-page .source-page { width: 100%; display: block; background: white; }
