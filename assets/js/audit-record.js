@@ -154,6 +154,7 @@ window.AuditRecord = (() => {
       会话编号:r.chat,任务执行编号:r.task,任务名称:r.taskName,任务创建人:r.task?r.name:"",
       来源请求:r.parent,业务对象:r.title,查询范围:r.criteria,
       ...(r.application ? {申请编号:r.application} : {}),
+      ...(r.downloadNumber ? {本次下载:"第 "+r.downloadNumber+" 次"} : {}),
       ...(r.auth ? {授权方式:r.auth} : {}),
       ...(r.reveal?.length && (r.tab==="op" || showFields) ? {涉及明文字段:r.reveal.join("、")} : {}),
       ...(r.tab==="sql"?{

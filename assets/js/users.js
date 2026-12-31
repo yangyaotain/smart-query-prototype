@@ -58,6 +58,10 @@
     user("u008", "chenyi", "陈一", "dept.sales.north", "华北销售部", "normal", "业务分析师", "13800000008", "chenyi@example.com", "负责华北销售专题分析")
   ];
 
+  users.forEach(item => {
+    item.status = RolePermissionStore.accountEnabled(item.account,item.status !== "disabled") ? "normal" : "disabled";
+  });
+
   const state = {
     activeOrgId: "all",
     collapsed: new Set(["dept.sales", "dept.ops"]),
@@ -513,6 +517,8 @@
     draft.dept = dept ? dept.name : draft.dept;
 
     const previous = users.find(item => item.id === draft.id);
+    if (previous && previous.account !== draft.account) RolePermissionStore.setAccountStatus(previous.account,"disabled");
+    RolePermissionStore.setAccountStatus(draft.account,draft.status);
     const changes = [
       ["账号", previous?.account, draft.account], ["姓名", previous?.name, draft.name],
       ["所属部门", previous?.dept, draft.dept], ["角色", previous && roleList(previous).join("、"), roleList(draft).join("、")]
@@ -673,6 +679,11 @@
     const action = { "reset-password":"重置密码",disable:"禁用",enable:"启用",delete:"删除","batch-delete":"批量删除" }[type];
     const target = users.filter(u=>type==="batch-delete"?state.selected.has(u.id):u.id===id).map(u=>u.name).join("、");
     if (action && target) window.AuditTrail?.log("用户管理", action, action + " · " + target);
+    if (["enable","disable","delete","batch-delete"].includes(type)) {
+      users.filter(u=>type==="batch-delete"?state.selected.has(u.id):u.id===id).forEach(u=>{
+        RolePermissionStore.setAccountStatus(u.account,type==="enable" ? "normal" : "disabled");
+      });
+    }
 
     if (type === "reset-password") {
       toast("密码已重置为初始密码");

@@ -21,6 +21,7 @@ function goTo(path) {
   const KEY = "smart-query-role-permissions-runtime-v1";
   const auditKey = "smart-query-audit-runtime-v1";
   const exportKey = "smart-query-export-approval-v1";
+  const statusKey = exportKey + ":account-status";
   const reviewerKey = exportKey + ":reviewer";
   const loginRoleKey = "smart-query-login-role";
   const MAINTAIN_INDICATOR = "biz.query.indicator.maintain";
@@ -29,6 +30,7 @@ function goTo(path) {
     if (global.performance?.getEntriesByType("navigation")[0]?.type === "reload") {
       global.sessionStorage.removeItem(KEY);
       global.sessionStorage.removeItem(exportKey);
+      global.sessionStorage.removeItem(statusKey);
       global.sessionStorage.removeItem(auditKey);
       global.sessionStorage.removeItem(auditKey + ":start");
     }
@@ -60,6 +62,18 @@ function goTo(path) {
     const loginRole = global.sessionStorage.getItem(loginRoleKey);
     if (loginRole) return { ...profile, account:"zhangsan", role:loginRole };
     return profile;
+  }
+
+  function accountEnabled(account, fallback = true) {
+    try {
+      const statuses = JSON.parse(global.sessionStorage.getItem(statusKey) || "{}");
+      return Object.hasOwn(statuses,account) ? statuses[account] === "normal" : fallback;
+    } catch (_) { return false; }
+  }
+
+  function setAccountStatus(account,status) {
+    const statuses = JSON.parse(global.sessionStorage.getItem(statusKey) || "{}");
+    global.sessionStorage.setItem(statusKey,JSON.stringify({...statuses,[account]:status}));
   }
 
   function currentRoleNames() {
@@ -145,7 +159,7 @@ function goTo(path) {
     } catch (_) { return false; }
   }
   global.RolePermissionStore = { read, write, hotlineAccess, canGiveFeedback, canMaintainIndicator, MAINTAIN_INDICATOR, canAudit, profileRole, auditKey,
-    exportKey, reviewerKey, loginRoleKey, activeProfile, exportPermissions };
+    exportKey, reviewerKey, loginRoleKey, activeProfile, exportPermissions, accountEnabled, setAccountStatus };
 })(window);
 
 // 仅记录业务事件及审计元数据，不收集接口报文、连接配置或查询结果。

@@ -2405,7 +2405,10 @@ function runQuestion(edit = null, options = {}) {
     if (!activeConversationItem) createConversationItem(inputText, HotlineQuery.theme);
     handleThemeChange(HotlineQuery.theme);
     conversationChanged = true;
-    renderCompletedHistoryTurn(HotlineQuery.turn(inputText, hotline));
+    const hotlineTurn = HotlineQuery.turn(inputText, hotline);
+    // 同月同条件重新问数生成的新结果不复用旧文件的审批。
+    if (["list","export"].includes(hotline.kind)) hotlineTurn.hotline.resultId = hotlineTurn.sentAt;
+    renderCompletedHistoryTurn(hotlineTurn);
     if (!options.scheduled) window.AuditStore?.query(questionTurns.get(currentChatMessage), activeConversationItem);
     setQuestionEditorContent("");
     clearFollowupContext();

@@ -17,13 +17,13 @@
 .ex-page .task-table th:nth-child(4) { width: 76px; }
 .ex-page .task-table th:nth-child(5) { width: 114px; --sq-col-min: 104px; }
 .ex-page .task-table th:nth-child(6) { width: 98px; }
-.ex-page .task-table th:nth-child(7) { width: 124px; --sq-col-min: 112px; }
+.ex-page .task-table th:nth-child(7) { width: 96px; --sq-col-min: 82px; }
 .ex-page .task-table th.sq-action-head { width: 190px; --sq-col-min: 186px; }
 /* 审批列表只有一项行操作，申请时间和处理时间等宽。 */
 .ex-page .task-table [data-view="review"] th:first-child { width: 27%; }
 .ex-page .task-table [data-view="review"] th:nth-child(3) { width: 168px; }
 .ex-page .task-table [data-view="review"] th:nth-child(4) { width: 82px; }
-.ex-page .task-table [data-view="review"] th:is(:nth-child(5),:nth-child(7)) { width: 126px; }
+.ex-page .task-table [data-view="review"] th:is(:nth-child(5),:nth-child(7)) { width: 126px; --sq-col-min: 104px; }
 .ex-page .task-table [data-view="review"] th:nth-child(6) { width: 104px; }
 .ex-page .task-table [data-view="review"] th.sq-action-head { width: 104px; --sq-col-min: 92px; }
 .ex-page .task-table b { display: block; color: var(--heading); font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }

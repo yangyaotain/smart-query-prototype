@@ -16,7 +16,7 @@
       return;
     }
     const review = tab==="review", f = state[tab];
-    $("exHint").textContent = review ? "核对申请原因、数据范围和敏感字段，处理明文导出申请。" : "查看明文导出申请进度，审批通过后可在 24 小时内下载 1 次。";
+    $("exHint").textContent = review ? "核对申请原因、数据范围和敏感字段，处理明文导出申请。" : "查看明文导出申请进度，审批通过后可重复下载已授权的文件。";
     $("exTabs").innerHTML = [["mine","我的申请"],["review","我的审批"]].filter(([key])=>p[key]).map(([key,name])=>{
       const count = store.list(key).filter(r=>r.state==="pending").length;
       return `<button type="button" aria-pressed="${tab===key}" data-tab="${key}">${name}${count ? "<span>"+count+"</span>" : ""}</button>`;
@@ -30,7 +30,7 @@
     $("exEnd").value = f.end || "";
     $("exHead").dataset.view = tab;
     $("exHead").innerHTML = `<tr><th>导出文件 / 申请编号</th><th>${review?"申请人 / 所属部门":"申请原因"}</th><th>申请明文字段</th>
-      <th>数据量</th><th>申请时间</th><th>审批状态</th><th>${review?"处理时间":"下载状态"}</th><th class="sq-action-head">操作</th></tr>`;
+      <th>数据量</th><th>申请时间</th><th>审批状态</th><th>${review?"处理时间":"下载次数"}</th><th class="sq-action-head">操作</th></tr>`;
     render();
   }
   function render() {
@@ -49,14 +49,13 @@
     const colours = {pending:"running",approved:"success",rejected:"failed",withdrawn:"none"};
     const slice = rows.slice((f.page-1)*size,f.page*size);
     $("exRows").innerHTML = slice.map((row,index)=>{
-      const delivery = store.delivery(row);
       const actions = SensitiveExport.rowActions(row).map((a,i)=>
         `<button type="button" class="sq-row-action" data-row="${index}" data-action="${i}" data-sq-icon="${a.icon}">${a.text}</button>`).join("");
       return `<tr id="ex-row-${keywordHighlight.html(row.id,"")}"><td><b>${hit(row.title)}.xlsx</b><span class="cell-secondary">${hit(row.id)}</span></td>
         <td>${review?hit(row.name)+'<span class="cell-secondary">'+hit(row.dept)+'</span>':'<span class="ex-reason">'+keywordHighlight.html(row.reason,"")+'</span>'}</td>
         <td>${SensitiveExport.names(row.reveal)}</td><td>${row.count} 条</td><td>${dates(row.at)}</td>
         <td><span class="record-status ${colours[row.state]}">${review && row.state==="pending"?"待审批":store.labels[row.state]}</span></td>
-        <td>${review?dates(row.decided):delivery+(delivery==="待下载"?'<span class="cell-secondary">至 '+store.stamp(store.expiry(row)).slice(5,16)+'</span>':"")}</td>
+        <td>${review?dates(row.decided):store.downloads(row)}</td>
         <td><div class="sq-row-tools">${actions}</div></td></tr>`;
     }).join("");
     $("exRows").onclick = event=>{

@@ -135,11 +135,12 @@ window.SensitiveExport = (() => {
     const steps = [[row.at,row.name+" · 提交申请"]];
     if (row.decided) steps.push([row.decided,(row.reviewer || row.name)+" · "+store.labels[row.state],row.opinion]);
     else steps.push([null,"等待业务审批"]);
-    if (row.state==="approved") steps.push([row.used,store.delivery(row),row.used ? "" : "下载有效期至 "+store.stamp(store.expiry(row))+"，限下载 1 次"]);
     const timeline = steps.map(([time,label,info])=>`<li><strong>${esc(label)}</strong><time>${time ? store.stamp(time):""}</time>${info ? "<p>"+esc(info)+"</p>" : ""}</li>`).join("");
     const body = intro(row,row)+block("申请说明",pairs({申请明文字段:names(row.reveal),申请原因:row.reason,保密承诺:"已确认",...(row.previous?{原申请编号:row.previous}:{})}))
       + (!mine ? block("数据预览（已脱敏）",preview(row)) : "")
       + block("审批进度",'<ol class="ex-timeline">'+timeline+"</ol>")
+      + (row.state==="approved" ? block("下载记录",pairs({累计下载次数:store.downloads(row),
+          最近下载时间:row.lastDownloadAt ? store.stamp(row.lastDownloadAt) : "—"})) : "")
       + (reviewing ? block("审批意见",'<div class="field"><textarea maxlength="500" aria-label="审批意见" placeholder="请填写审批意见，驳回时必填"></textarea></div>') : "");
     const actions = [];
     if (reviewing) {
@@ -148,7 +149,7 @@ window.SensitiveExport = (() => {
         if (state === "rejected" && !opinion) return showToast("请填写驳回原因");
         const pass = state === "approved";
         confirm(pass ? "确认通过申请？" : "确认驳回申请？",pass ?
-          `批准 ${row.name} 导出 ${row.count} 条记录中的${names(row.reveal)}原文，24 小时内限下载 1 次。` : opinion,
+          `批准 ${row.name} 导出 ${row.count} 条记录中的${names(row.reveal)}原文。审批通过后，申请人可重复下载本次获批的文件。` : opinion,
           pass?"确认通过":"确认驳回",()=>{if(store.decide(id,state,opinion)) closeAll();},pass?"check":"ban");
       }
       actions.push(action("驳回","ban",()=>decide("rejected"),"ghost-btn"),action("通过","check",()=>decide("approved")));
@@ -157,12 +158,8 @@ window.SensitiveExport = (() => {
   }
   function download(id,button) {
     const row = store.grant(id);
-    if (!row) {
-      AuditTrail.log("导出管理","下载拦截","明文下载授权不可用 · "+id,{status:"权限拒绝",application:id});
-      document.dispatchEvent(new Event("sq-export-changed"));
-      return showToast("下载授权不可用，请核对权限、数据范围及有效期");
-    }
-    confirm("下载明文文件",row.title+"，含"+names(row.reveal)+"原文。本次授权仅可下载 1 次，下载操作将留痕。","确认下载",()=>{
+    if (!row) return store.denyDownload(id);
+    confirm("下载明文文件",row.title+"，含"+names(row.reveal)+"原文。请仅在获批范围内使用并妥善保管文件，每次下载均会留痕。","确认下载",()=>{
       HotlineQuery.download({kind:"export"},button,null,null,{id});
     },"download");
   }
@@ -173,7 +170,7 @@ window.SensitiveExport = (() => {
     if (mine && row.state==="pending" && p.withdraw) result.push(action("撤回","back",()=>{
       confirm("确认撤回申请？","撤回后，本次明文导出申请将停止审批。","确认撤回",()=>{if(store.decide(row.id,"withdrawn")) closeAll();},"back");
     }));
-    if (mine && store.delivery(row)==="待下载" && p.download) result.push(action("下载","download",(_,btn)=>download(row.id,btn)));
+    if (mine && row.state==="approved" && store.grant(row.id)) result.push(action("下载","download",(_,btn)=>download(row.id,btn)));
     if (mine && store.canRetry(row)) result.push(action("重新申请","refresh",()=>apply(row)));
     return result;
   }
@@ -190,20 +187,18 @@ window.SensitiveExport = (() => {
         "审批中":"已提交明文导出申请，审批期间可下载脱敏文件。",
         "已驳回":"明文导出申请已驳回，脱敏文件仍可下载。",
         "已撤回":"明文导出申请已撤回，脱敏文件仍可下载。",
-        "待下载":"申请已通过，授权仅适用于获批字段，24 小时内限下载 1 次。",
-        "已下载":"本次明文下载授权已使用，脱敏文件仍可下载。",
-        "已过期":"本次明文下载授权已过期，脱敏文件仍可下载。"
+        "已通过":store.grant(row.id) ? "申请已通过，可重复下载本次获批的文件，仅获批字段显示明文。" : "申请已通过，当前无权下载该明文文件。"
       };
-      const status = row.state === "approved" ? store.delivery(row) : store.labels[row.state];
+      const status = store.labels[row.state];
       message.querySelector(".file-result-answer p").textContent = HotlineQuery.describe(data).summary
         + (p.mine ? notice[status] : "当前结果已提交过明文导出申请。");
       if (!p.mine) return;
     }
     const actions = row ? rowActions(row) : [];
     if (p.apply && !row) actions.push(action("申请明文导出","fileSettings"));
-    const status = row ? store.labels[row.state]+(row.state==="approved"?" · "+store.delivery(row):"") : "";
+    const status = row ? store.labels[row.state]+(row.state==="approved"?" · 累计下载 "+store.downloads(row):"") : "";
     if (!actions.length && !status) return;
-    target.insertAdjacentHTML("beforeend",`<div class="ex-card"><span>${row ? "明文导出 · "+row.id+" · "+status : "如需敏感信息原文，请提交申请"}</span>
+    target.insertAdjacentHTML("beforeend",`<div class="ex-card"><span>${status ? "明文导出 · "+row.id+" · "+status : "如需敏感信息原文，请提交申请"}</span>
       ${actions.filter(a=>a.text!=="撤回").map(a=>`<button class="action-dropdown-btn" data-sq-icon="${a.icon}" type="button" data-ex-action="${a.text}" data-ex-id="${row?.id||""}">${a.text==="下载"?"下载明文文件":a.text==="查看"?"查看申请":a.text}</button>`).join("")}</div>`);
   }
   function cardAction(btn,turn) {
@@ -220,7 +215,7 @@ window.SensitiveExport = (() => {
     const row = store.last(src);
     const p = store.permissions(), existing = store.active(row);
     const allowed = rights.exempt || (existing ? p.mine : row ? store.canRetry(row) : p.apply);
-    const label = rights.exempt ? "免审批，导出操作将留痕" : !allowed ? "未获得申请权限" : existing ? "查看本次申请" : "需审批";
+    const label = rights.exempt ? "免审批，导出操作将留痕" : !allowed ? "未获得申请权限" : existing ? "查看本次申请" : row ? "可重新申请" : "需审批";
     const html = `<p class="ex-note">共 ${src.count} 条记录，涉及${names(store.sensitive(src.fields))}。</p>
       <label class="ex-choice"><input type="radio" name="exMode" value="masked" checked>脱敏导出 <small>隐藏敏感信息，可直接下载</small></label>
       <label class="ex-choice"><input type="radio" name="exMode" value="plain" ${allowed?"":"disabled"}>明文导出 <small>${label}</small></label>`;

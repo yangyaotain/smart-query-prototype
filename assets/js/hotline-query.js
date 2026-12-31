@@ -97,11 +97,14 @@ window.HotlineQuery = (() => {
       ["5019", "邓悦", "13923768541", "公共停车位标识修补", "交通出行"]
     ]
   ];
-  function sheet(month, rights, categoryFilter = "", reveal = []) {
+  // 申请单只引用固定批次。内容变化时新增版本，旧单仍按原批次及绝对月份还原。
+  const versions = ["hotline-current-v1", "hotline-previous-v1"];
+  const batches = new Map(versions.map((version,i) => [version, Object.freeze(tickets[i].map(row => Object.freeze(row)))]));
+  function sheet(month, rights, categoryFilter = "", reveal = [], version = versions[month], code = months[month]?.code) {
     const fields = rights.fields;
-    const rows = (tickets[month] || []).filter(row => !categoryFilter || row[4] === categoryFilter).map(([id, name, phone, subject, category]) => {
+    const rows = (batches.get(version) || []).filter(row => !categoryFilter || row[4] === categoryFilter).map(([id, name, phone, subject, category]) => {
       const row = {
-        id: "GD" + months[month].code + id, subject, category,
+        id: "GD" + code + id, subject, category,
         name: rights.plain || reveal.includes("name") ? name : name[0] + "*".repeat(name.length - 1),
         phone: rights.plain || reveal.includes("phone") ? phone : phone.slice(0, 3) + "****" + phone.slice(-4)
       };
@@ -226,14 +229,15 @@ window.HotlineQuery = (() => {
     return "Excel 工作簿 · " + (blob.size / 1024).toFixed(1) + " KB";
   }
 
-  // 申请只绑定自然月、筛选条件及字段，不保留原始数据。跨月解析时不重新解释“上月”。
+  // 审批引用固定批次与绝对月份，预览不返回敏感原文。
   function scope(data, fields) {
     const month = data.periodCode ? months.findIndex(m => m.code === data.periodCode) : data.month;
-    if (!months[month]) return null;
-    const matrix = sheet(month, {fields, plain:false}, data.category);
-    const period = months[month];
+    const version = data.version || versions[month];
+    const period = data.version ? {code:data.periodCode,label:data.period} : months[month];
+    if (!period?.code || !batches.has(version)) return null;
+    const matrix = sheet(month, {fields, plain:false}, data.category, [], version, period.code);
     const title = period.label + "滨河街道市民诉求清单";
-    return { month, periodCode: period.code, period: period.label, title, matrix, count: matrix.length - 1 };
+    return { month, version, periodCode: period.code, period: period.label, title, matrix, count: matrix.length - 1 };
   }
 
   async function download(data, trigger, turnData, limit, options = {}) {
@@ -241,33 +245,30 @@ window.HotlineQuery = (() => {
     const rights = { ...current, fields: current.fields.filter(field => !limit || limit.fields.includes(field)) };
     const list = ["list","export"].includes(data.kind);
     const grant = options.id && ExportApproval.grant(options.id);
-    if (options.id && !grant) return showToast("下载授权不可用，请检查权限和有效期");
-    if (grant) {
-      data = { ...grant, kind:"export", month:scope(grant,grant.fields).month };
-      rights.fields = grant.fields;
-    }
+    if (options.id && !grant) return ExportApproval.denyDownload(options.id);
     rights.plain = !!(current.plain && current.exempt && (!limit || limit.plain) && !data.masked && !grant);
     if (list && rights.plain && !options.confirmed) {
       return SensitiveExport.confirmPlain(() => download(data, trigger, turnData, limit, {confirmed:true}));
     }
-    let { matrix, filename, sheetName, mode } = describe(data, rights);
+    if (grant) rights.fields = grant.fields;
+    const { matrix, filename, sheetName, mode } = grant ? {
+      matrix: sheet(null, rights, grant.category, grant.reveal, grant.version, grant.periodCode),
+      filename: grant.title + "-审批授权.xlsx", sheetName:"市民诉求清单", mode:"明文"
+    } : describe(data, rights);
     if (!filename) return showToast("当前结果不可导出，请核对数据和权限");
-    if (grant) {
-      matrix = sheet(data.month,rights,grant.category,grant.reveal);
-      filename = grant.title + "-审批授权.xlsx";
-    }
     trigger.disabled = true;
     try {
       const blob = await workbook(matrix, sheetName);
-      if (JSON.stringify(access()) !== JSON.stringify(current)) return showToast("权限已变化，请重新查询");
-      if (grant && !ExportApproval.grant(grant.id)) return showToast("授权已变化，请重新核对申请");
+      if (!grant && JSON.stringify(access()) !== JSON.stringify(current)) return showToast("权限已变化，请重新查询");
+      let downloadNumber;
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
       link.download = filename;
       document.body.appendChild(link);
       try {
         if (grant) {
-          if (!ExportApproval.consume(grant.id, () => link.click())) return;
+          downloadNumber = ExportApproval.recordDownload(grant.id, () => link.click());
+          if (!downloadNumber) return;
         } else link.click();
       } finally {
         link.remove();
@@ -279,11 +280,15 @@ window.HotlineQuery = (() => {
         AuditTrail.log(grant ? "导出管理" : limit ? "我的报告" : "智能问数", grant ? "审批授权导出" : rights.plain ? "免审批明文导出" : "脱敏导出",
           [grant?.id,auth,filename].filter(Boolean).join(" · "), {
             parent: grant?.parent || turnData?.auditReq, scene:"ticket", fields:rights.fields, count:matrix.length-1,
-            plain:!!reveal.length, file:filename, auth, application:grant?.id, reveal:reveal.map(k=>columns[k])
+            plain:!!reveal.length, file:filename, auth, application:grant?.id, downloadNumber, reveal:reveal.map(k=>columns[k])
           });
       } else window.AuditStore?.output(turnData, filename, matrix.length - 1, mode ? rights : undefined);
       showToast("“" + filename + "”下载已开始");
-    } catch (_) { showToast("文件生成失败，请重试"); }
+    } catch (_) {
+      if (grant) AuditTrail.log("导出管理","审批授权导出",grant.id+" · "+filename,
+        {application:grant.id, status:"失败", error:"文件生成或下载启动失败", parent:grant.parent});
+      showToast("文件生成失败，请重试");
+    }
     finally { trigger.disabled = false; }
   }
 
