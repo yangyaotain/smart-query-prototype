@@ -462,7 +462,7 @@
 .function-group-head {
   min-height: 34px;
   display: grid;
-  grid-template-columns: 16px 18px 180px minmax(0, 1fr);
+  grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   color: #334155;
@@ -470,14 +470,37 @@
   font-weight: 800;
 }
 
-.function-caret {
-  width: 14px;
-  height: 14px;
+.function-block-head label, .function-group-head label {
   display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  cursor: pointer;
+}
+
+.function-block-body > .function-menu-row {
+  padding-left: 28px;
+}
+
+.function-group + .function-menu-row, .function-menu-row + .function-group {
+  border-top: 1px dashed #e2e8f0;
+}
+
+.function-permission-list .function-caret {
+  display: inline-flex;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   align-items: center;
   justify-content: center;
   color: #94a3b8;
+  cursor: pointer;
 }
+.function-caret:hover { color: var(--primary); }
+.function-caret[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.function-permission-list [hidden] { display: none; }
 
 .function-caret svg {
   width: 12px;
@@ -490,11 +513,7 @@
 }
 
 .function-menu-list {
-  padding-left: 42px;
-}
-
-.function-menu-list.is-flat {
-  padding-left: 0;
+  padding-left: 28px;
 }
 
 .function-menu-row {
@@ -526,12 +545,13 @@
 
 .function-action-list {
   display: grid;
-  grid-template-columns: repeat(6, minmax(112px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(136px, (100% - 80px) / 6), 1fr));
   gap: 9px 16px;
 }
 
-.function-action-check.is-wide {
-  grid-column: span 2;
+/* 两组短操作优先排成四列，宽屏沿用相邻权限行的列宽。 */
+.function-action-list.is-maintenance {
+  grid-template-columns: repeat(auto-fill, minmax(max(86px, min(136px, (100% - 48px) / 4), (100% - 80px) / 6), 1fr));
 }
 
 .function-block-head input,
@@ -544,12 +564,10 @@
   accent-color: var(--primary);
 }
 
-.function-menu-check span,
-.function-action-check span {
+.function-menu-check span, .function-action-check span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .permission-check {
@@ -1351,7 +1369,7 @@
   }
 
   .function-action-list {
-    grid-template-columns: repeat(4, minmax(104px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
   }
 
   .model-permission-board {

@@ -471,13 +471,14 @@
     if (old && old.unit !== item.unit && old.type === 'atom' && item.type === 'atom' && old.agg !== 'CUSTOM' && item.agg !== 'CUSTOM') errors.push('原子指标不能仅更改单位标签，请使用自定义函数表达式配置换算倍率。');
     return [...new Set(errors)];
   }
-  function can(action) {
-    return action === 'view' || !!global.RolePermissionStore?.canMaintainIndicator(action);
+  function can(action, origin = "business") {
+    if (origin === "admin") return global.RolePermissionStore.can("admin.indicator." + action);
+    return global.RolePermissionStore.canMaintainIndicator(action);
   }
   function save(item, options = {}) {
     const data = snapshot();
     const current = data.indicators.find((other) => other.id === item.id);
-    if (!can(current ? 'edit' : 'create')) throw new Error('当前用户没有指标维护权限。');
+    if (!can(current ? 'edit' : 'create', options.origin)) throw new Error('当前用户没有指标维护权限。');
     if (options.base && JSON.stringify(current) !== JSON.stringify(options.base)) throw new Error('指标已被其他操作修改或删除，请重新读取最新定义后确认。');
     const next = copy(item);
     if (!next.id) next.id = 'i_chat_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
@@ -511,7 +512,7 @@
   }
   function remove(id, base, origin = 'business') {
     const data = snapshot(), item = data.indicators.find((other) => other.id === id);
-    if (!can('delete')) throw new Error('当前用户没有删除指标的权限。');
+    if (!can('delete', origin)) throw new Error('当前用户没有删除指标的权限。');
     if (!item || (base && JSON.stringify(item) !== JSON.stringify(base))) throw new Error('指标已被修改或删除，请重新读取后确认。');
     const refs = dependents(id, data);
     if (refs.length) throw new Error('无法删除，以下指标仍有引用：' + refs.map((other) => other.name).join('、'));

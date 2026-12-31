@@ -7,7 +7,10 @@ window.AuditStore = (() => {
     const after = JSON.parse(JSON.stringify(role, (_, v) => v instanceof Set ? [...v] : v));
     const diff = (name, a, b) => { if (a !== b) changes.push([name, a || "无", b || "无"]); };
     const status = value => value ? "已授权" : "未授权";
+    const recorded = new Set();
     for (const group of groups) for (const menu of group.menus) for (const [id, name] of menu.actions) {
+      if (recorded.has(id)) continue;
+      recorded.add(id);
       diff(menu.name + " / " + name, status(before?.functions.includes(id)), status(after.functions.includes(id)));
     }
     diff("敏感数据明文访问", status(before?.allowPlain), status(after.allowPlain));

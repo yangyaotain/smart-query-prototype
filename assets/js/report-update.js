@@ -268,6 +268,7 @@ function createReportUpdates(reports, getActiveId) {
   }
 
   function start(id) {
+    if (!RolePermissionStore.check("biz.report.update")) return;
     if (!reports[id] || tasks[id]?.status === 'running') return;
     tasks[id] = { status: 'running', startedAt: Date.now(), previous: tasks[id], manual: true };
     save();
@@ -295,6 +296,7 @@ function createReportUpdates(reports, getActiveId) {
   });
 
   stop.addEventListener('click', () => {
+    if (!RolePermissionStore.check("biz.report.update")) return;
     tick();
     const task = tasks[openId];
     if (task?.status !== 'running') return;

@@ -728,10 +728,12 @@
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/hotline-query.js?v=20261230-shared"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261230-shared"></script>
-  <script src="../../assets/js/common.js?v=20261223-actions"></script>
-  <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
+  <script src="../../assets/js/permission-catalog.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/common.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/permission-controls.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/asset-versions.js?v=20261231-rbac"></script>
   <script src="../../assets/js/board-defaults.js?v=20261218-component-save"></script>
-  <script src="../../assets/js/asset-save.js?v=20261223-actions"></script>
+  <script src="../../assets/js/asset-save.js?v=20261231-rbac"></script>
   <script>
     /* eslint-disable */
     (function () {
@@ -767,7 +769,7 @@
       // ====================================================================
       // 2. 数据：目录树（来自我的仪表盘 dashboard.html 图表目录），叶子=图表
       // ====================================================================
-      const DIR_TREE = DashboardAssets.editorTree();
+      const DIR_TREE = RolePermissionStore.can("biz.dashboard.view") ? DashboardAssets.editorTree() : [];
 
       // ====================================================================
       // 3. 渲染：目录树 + 图表叶子节点

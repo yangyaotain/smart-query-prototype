@@ -117,6 +117,7 @@
     }
   }
   function upload(skillId) {
+    if (!RolePermissionStore.check(skillId ? "admin.skill.analyze" : "admin.skill.create")) return;
     const original = skillId ? Store.load().find((s) => s.id === skillId) : null;
     if (skillId && !original) return message('技能已不存在，请返回列表查看。');
     const reanalyze = !!original;
@@ -247,6 +248,8 @@
     const b = e.target.closest('[data-action]'); if (!b) return;
     const { action, id } = b.dataset;
     const skill = Store.load().find((s) => s.id === id); if (!skill) return render();
+    const required = { basic: "edit", content: "content", reanalyze: "analyze", status: skill.enabled ? "disable" : "enable", delete: "delete" };
+    if (!RolePermissionStore.check("admin.skill." + required[action])) return;
     if (skill.analysisJob) return message('技能正在重新分析，请完成后再操作。');
     if (action === 'reanalyze') {
       if (skill.enabled) return message('请先停用技能，再重新分析。');

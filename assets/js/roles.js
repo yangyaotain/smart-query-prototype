@@ -3,213 +3,9 @@
 
   const $ = (id) => document.getElementById(id);
 
-  const functionGroups = [
-    {
-      id: "group.biz",
-      scope: "biz",
-      title: "业务端",
-      menus: [
-        menu("biz.query", "智能问数", [
-          ["biz.query.new", "新建问数"],
-          ["biz.query.indicator.view", "查看指标"],
-          ["biz.query.indicator.create", "新增指标"],
-          ["biz.query.indicator.edit", "修改指标与目录"],
-          ["biz.query.indicator.delete", "删除指标"],
-          ["biz.query.uploadImage", "上传图片"],
-          ["biz.query.uploadFile", "上传附件"],
-          ["biz.query.feedback", "提交反馈"],
-          ["biz.query.followup", "追问"],
-          ["biz.query.interpret", "数据解读"],
-          ["biz.query.reason", "归因分析"],
-          ["biz.query.trend", "趋势分析"],
-          ["biz.query.compare", "对比分析"],
-          ["biz.query.template", "模板分析"],
-          ["biz.query.exportExcel", "导出 Excel"],
-          ["biz.query.applyPlain", "申请明文导出"],
-          ["biz.query.indicator.maintain", "自然语言维护指标"]
-        ]),
-        menu("biz.dashboard", "我的仪表盘", [
-          ["biz.dashboard.view", "查看"],
-          ["biz.dashboard.create", "新建"],
-          ["biz.dashboard.edit", "编辑"],
-          ["biz.dashboard.delete", "删除"],
-          ["biz.dashboard.save", "保存"],
-          ["biz.dashboard.exportImage", "导出图片"],
-          ["biz.dashboard.exportPdf", "导出 PDF"]
-        ]),
-        menu("biz.board", "我的看板", [
-          ["biz.board.view", "查看"],
-          ["biz.board.create", "新建"],
-          ["biz.board.edit", "编辑"],
-          ["biz.board.delete", "删除"],
-          ["biz.board.share", "分享"],
-          ["biz.board.publish", "发布"]
-        ]),
-        menu("biz.report", "我的报告", [
-          ["biz.report.view", "查看"],
-          ["biz.report.create", "新建"],
-          ["biz.report.edit", "编辑"],
-          ["biz.report.delete", "删除"],
-          ["biz.report.exportWord", "导出 Word"],
-          ["biz.report.exportPdf", "导出 PDF"],
-          ["biz.report.addQuery", "添加问数结果"]
-        ]),
-        menu("biz.feedback", "我的反馈", [
-          ["biz.feedback.view", "查看"],
-          ["biz.feedback.search", "查询"],
-          ["biz.feedback.submit", "提交反馈"]
-        ])
-      ]
-    },
-    {
-      id: "biz.exports",
-      scope: "biz",
-      title: "导出管理",
-      menus: [
-        menu("biz.exports.mine", "我的申请", [
-          ["biz.exports.mine.view", "查看"], ["biz.exports.mine.withdraw", "撤回"],
-          ["biz.exports.mine.retry", "重新申请"], ["biz.exports.mine.download", "下载"]
-        ]),
-        menu("biz.exports.review", "我的审批", [
-          ["biz.exports.review.view", "查看"], ["biz.exports.review.approve", "审批"]
-        ])
-      ]
-    },
-    {
-      id: "group.data",
-      scope: "admin",
-      title: "数据管理",
-      menus: [
-        menu("admin.datasource", "数据源", [
-          ["admin.datasource.view", "查看"],
-          ["admin.datasource.create", "新增"],
-          ["admin.datasource.edit", "编辑"],
-          ["admin.datasource.delete", "删除"],
-          ["admin.datasource.sync", "同步元数据"],
-          ["admin.datasource.preview", "数据预览"]
-        ]),
-        menu("admin.datamodel", "数据模型", [
-          ["admin.datamodel.view", "查看"],
-          ["admin.datamodel.register", "模型注册"],
-          ["admin.datamodel.edit", "编辑"],
-          ["admin.datamodel.delete", "删除"],
-          ["admin.datamodel.topology", "拓扑配置"],
-          ["admin.datamodel.import", "导入"],
-          ["admin.datamodel.export", "导出"]
-        ]),
-        menu("admin.theme", "分析主题", [
-          ["admin.theme.view", "查看"],
-          ["admin.theme.create", "新增"],
-          ["admin.theme.edit", "编辑"],
-          ["admin.theme.delete", "删除"],
-          ["admin.theme.bindModel", "关联模型"]
-        ])
-      ]
-    },
-    {
-      id: "group.knowledge",
-      scope: "admin",
-      title: "知识管理",
-      menus: [
-        menu("admin.indicator", "指标体系", [
-          ["admin.indicator.view", "查看"],
-          ["admin.indicator.create", "新增指标"],
-          ["admin.indicator.edit", "编辑指标"],
-          ["admin.indicator.delete", "删除"],
-          ["admin.indicator.catalog", "目录维护"]
-        ]),
-        menu("admin.example", "示例库", [
-          ["admin.example.view", "查看"],
-          ["admin.example.create", "新增"],
-          ["admin.example.edit", "编辑"],
-          ["admin.example.delete", "删除"],
-          ["admin.example.import", "导入"]
-        ]),
-        menu("admin.industry", "行业知识", [
-          ["admin.industry.view", "查看"],
-          ["admin.industry.create", "新增"],
-          ["admin.industry.edit", "编辑"],
-          ["admin.industry.delete", "删除"]
-        ]),
-        menu("admin.skill", "技能管理", [
-          ["admin.skill.view", "查看"],
-          ["admin.skill.create", "新增技能"],
-          ["admin.skill.edit", "编辑技能"],
-          ["admin.skill.copy", "复制技能"],
-          ["admin.skill.enable", "启用 / 停用"],
-          ["admin.skill.test", "测试执行"],
-          ["admin.skill.delete", "删除"]
-        ])
-      ]
-    },
-    {
-      id: "group.operation",
-      scope: "admin",
-      title: "运营管理",
-      menus: [
-        menu("admin.feedback", "反馈管理", [
-          ["admin.feedback.search", "查询"],
-          ["admin.feedback.process", "处理"],
-          ["admin.feedback.view", "查看"]
-        ]),
-        menu("admin.deposit", "指标沉淀", [
-          ["admin.deposit.search", "查询"],
-          ["admin.deposit.process", "处理"],
-          ["admin.deposit.view", "查看"]
-        ])
-      ]
-    },
-    {
-      id: "group.system",
-      scope: "admin",
-      title: "系统管理",
-      menus: [
-        menu("admin.user", "用户管理", [
-          ["admin.user.search", "查询"],
-          ["admin.user.create", "新增用户"],
-          ["admin.user.edit", "编辑用户"],
-          ["admin.user.disable", "禁用用户"],
-          ["admin.user.bindRole", "绑定角色"]
-        ]),
-        menu("admin.role", "角色管理", [
-          ["admin.role.view", "查看"],
-          ["admin.role.create", "新增角色"],
-          ["admin.role.rename", "重命名"],
-          ["admin.role.delete", "删除角色"],
-          ["admin.role.save", "保存权限"]
-        ]),
-        menu("admin.audit.op", "操作日志", [
-          ["admin.audit.op.search", "查询日志"], ["admin.audit.op.view", "查看详情"], ["admin.audit.op.export", "导出日志"]
-        ]),
-        menu("admin.audit.sql", "SQL 执行日志", [
-          ["admin.audit.sql.search", "查询日志"], ["admin.audit.sql.view", "查看详情"],
-          ["admin.audit.sql.full", "查看完整 SQL"], ["admin.audit.sql.export", "导出日志"],
-          ["admin.audit.sql.exportFull", "导出完整 SQL"]
-        ]),
-        menu("admin.audit.data", "数据访问日志", [
-          ["admin.audit.data.search", "查询日志"], ["admin.audit.data.view", "查看详情"],
-          ["admin.audit.data.fields", "查看字段明细"], ["admin.audit.data.export", "导出日志"]
-        ])
-      ]
-    }
-  ];
-
-  const functionBlocks = [
-    {
-      id: "block.biz",
-      title: "业务端",
-      children: functionGroups.filter((group) => group.scope === "biz")
-    },
-    {
-      id: "block.admin",
-      title: "管理后台",
-      children: functionGroups.filter((group) => group.scope === "admin")
-    }
-  ];
-
-  function menu(id, name, actions) {
-    return { id, name, actions };
-  }
+  const { tree: functionBlocks, branches, menus, defaults } = SQPermissions;
+  const functionGroups = [{ menus }];
+  const collapsedFunctions = new Set();
 
   const topics = [
     { id: "topic.hotline", name: "政务热线", desc: "市民诉求、工单办理、退回情况与服务评价", models: 1 },
@@ -498,12 +294,6 @@
   });
   const modelTree = modelDomains.flatMap((domain) => domain.sources);
 
-  const allFunctionIds = functionGroups.flatMap((group) => functionGroupIds(group));
-  const functionActionIds = new Set(functionGroups.flatMap((group) => group.menus.flatMap((item) => item.actions.map((action) => action[0]))));
-  const businessFunctionIds = functionGroups
-    .filter((group) => group.scope === "biz")
-    .flatMap((group) => functionGroupIds(group))
-    .filter((id) => id !== window.RolePermissionStore.MAINTAIN_INDICATOR && !id.startsWith("biz.exports.review"));
   const allTopicIds = topics.map((topic) => topic.id);
   const allModelIds = modelTree.flatMap((db) => [
     db.id,
@@ -536,38 +326,23 @@
     }
   ];
 
-  function functionGroupIds(group) {
-    return [
-      group.id,
-      ...group.menus.flatMap((item) => [item.id, ...item.actions.map((action) => action[0])])
-    ];
-  }
-
-  function functionBlockIds(block) {
-    return [
-      block.id,
-      ...block.children.flatMap((group) => functionGroupIds(group))
-    ];
-  }
-
-  let roleSeq = 4;
+  let roleSeq = 0;
   let roles;
   const defaultRoles = () => [
-    makeRole("r1", "业务分析师", "业务问数与分析权限", 18, businessFunctionIds, allTopicIds.slice(0, 5), allModelIds, ["dim.region", "dim.channel", "dim.customerLevel"]),
-    makeRole("r2", "运营管理员", "运营后台与业务端权限", 4, allFunctionIds.filter(id => !id.startsWith("admin.audit.") && !id.startsWith("biz.exports.review")), allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"]),
-    makeRole("r3", "系统管理员", "业务端与管理后台全部功能权限", 2, allFunctionIds, allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"]),
-    makeRole("r4", "业务审批员", "审核敏感数据明文导出申请", 1, allFunctionIds.filter(id => id.startsWith("biz.exports.review")), [], [], [])
+    makeRole("r1", "业务分析师", "业务问数与分析权限", defaults.r1, allTopicIds.slice(0, 5), allModelIds, ["dim.region", "dim.channel", "dim.customerLevel"]),
+    makeRole("r2", "运营管理员", "运营后台与业务端权限", defaults.r2, allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"]),
+    makeRole("r3", "系统管理员", "业务端与管理后台全部功能权限", defaults.r3, allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"]),
+    makeRole("r4", "业务审批员", "审核敏感数据明文导出申请", defaults.r4, [], [], [])
   ];
   function restoreRoles() {
     const savedRoles = window.RolePermissionStore.read();
     roles = savedRoles?.length ? savedRoles.map((role) => ({
       ...role,
-      functions: new Set(role.functions),
+      functions: new Set(role.functions.filter(id => SQPermissions.requires.has(id))),
       topics: new Set(role.topics),
       models: new Set(role.models),
       dimensions: Object.fromEntries(Object.entries(role.dimensions).map(([id, config]) => [id, { ...config, selected: new Set(config.selected) }]))
     })) : defaultRoles();
-    roleSeq = Math.max(3, ...roles.map((role) => Number(role.id.slice(1)) || 0)) + 1;
     if (!savedRoles?.length) window.RolePermissionStore.write(roles);
   }
   restoreRoles();
@@ -596,12 +371,11 @@
   let ctxRoleId = null;
   let deleteRoleId = null;
 
-  function makeRole(id, name, desc, users, functions, topicPerms, models, dimensionIds) {
+  function makeRole(id, name, desc, functions, topicPerms, models, dimensionIds) {
     return {
       id,
       name,
       desc,
-      users,
       allowPlain: false,
       allowPlainExport: false,
       functions: new Set(functions),
@@ -648,7 +422,7 @@
         nameHTML,
         '<span class="role-desc" title="' + escapeHTML(role.desc) + '">' + escapeHTML(role.desc) + '</span>',
         '</span>',
-        '<span class="role-badge">' + role.users + '人</span>',
+        '<span class="role-badge">' + RolePermissionStore.roleCount(role.id) + '人</span>',
         '</button>'
       ].join("");
     }).join("");
@@ -680,17 +454,15 @@
     }
     if (activeTab === "function") {
       body.innerHTML = renderFunction(role);
-      body.querySelectorAll('input[data-perm-kind="function"]').forEach((input) => {
-        const state = functionCheckState(role, input.getAttribute("data-perm-id"));
-        input.checked = state.checked;
-        input.indeterminate = state.partial;
-        input.setAttribute("aria-checked", state.partial ? "mixed" : String(state.checked));
-      });
+      syncFunctionChecks(role, body);
     }
     if (activeTab === "theme") body.innerHTML = renderDataPermissionPanel(role, "theme", renderTopics(role));
     if (activeTab === "model") body.innerHTML = renderDataPermissionPanel(role, "model", renderModels(role));
     if (activeTab === "dimension") body.innerHTML = renderDataPermissionPanel(role, "dimension", renderDimension());
     if (activeTab === "sensitive") body.innerHTML = renderSensitive(role.allowPlain === true, role.allowPlainExport === true);
+    if (!RolePermissionStore.can("admin.role.save")) {
+      body.querySelectorAll("[data-perm-kind], [data-act=enable-permission], [data-act=open-dim-add], [data-act=delete-dim]").forEach(control => control.disabled = true);
+    }
   }
 
   function renderSensitive(plain, exempt) {
@@ -808,54 +580,44 @@
       .map((item) => item.label);
   }
 
-  function renderFunction(role) {
-    return '<div class="function-permission-list">' + functionBlocks.map((block) => {
-      return [
-        '<section class="function-block">',
-        '<label class="function-block-head">',
-        '<input type="checkbox" data-perm-kind="function" data-perm-id="' + block.id + '"' + (isFunctionChecked(role, block.id) ? " checked" : "") + ' />',
-        '<strong>' + escapeHTML(block.title) + '</strong>',
-        '</label>',
-        '<div class="function-block-body">',
-        block.id === "block.biz"
-          ? block.children.map(group => group.id === "biz.exports" ? renderFunctionGroup(role, group)
-            : '<div class="function-menu-list is-flat">' + group.menus.map(item => renderFunctionMenu(role, item)).join("") + '</div>').join("")
-          : block.children.map((group) => renderFunctionGroup(role, group)).join(""),
-        '</div>',
-        '</section>'
-      ].join("");
-    }).join("") + '</div>';
+  function syncFunctionChecks(role, body) {
+    body.querySelectorAll('input[data-perm-kind="function"]').forEach((input) => {
+      const state = functionCheckState(role, input.getAttribute("data-perm-id"));
+      input.checked = state.checked;
+      input.indeterminate = state.partial;
+      input.setAttribute("aria-checked", state.partial ? "mixed" : String(state.checked));
+    });
   }
 
-  function renderFunctionGroup(role, group) {
-    const auditMenus = group.menus.filter(item => item.id.startsWith("admin.audit."));
-    return [
-      '<div class="function-group">',
-      '<label class="function-group-head">',
-      '<span class="function-caret">' + chevronIconHTML() + '</span>',
-      '<input type="checkbox" data-perm-kind="function" data-perm-id="' + group.id + '"' + (isFunctionChecked(role, group.id) ? " checked" : "") + ' />',
-      '<strong>' + escapeHTML(group.title) + '</strong>',
-      '</label>',
-      '<div class="function-menu-list">',
-      group.menus.filter(item => !auditMenus.includes(item)).map((item) => renderFunctionMenu(role, item)).join(""),
-      auditMenus.length ? '<label class="function-group-head"><span class="function-caret">' + chevronIconHTML() + '</span><input type="checkbox" data-perm-kind="function" data-perm-id="admin.audit"><strong>日志审计</strong></label>' : "",
-      auditMenus.map(item => renderFunctionMenu(role, item)).join(""),
-      '</div>',
-      '</div>'
-    ].join("");
+  function renderFunction(role) {
+    function render(node, root = false) {
+      if (node.actions) return renderFunctionMenu(role, node);
+      const expanded = !collapsedFunctions.has(node.id);
+      const title = escapeHTML(node.name);
+      const label = (expanded ? "收起" : "展开") + title;
+      return '<section class="' + (root ? "function-block" : "function-group") + '">' +
+        '<div class="' + (root ? "function-block-head" : "function-group-head") + '">' +
+        '<button type="button" class="function-caret" data-fold="' + node.id + '" aria-expanded="' + expanded +
+        '" data-sq-tip aria-label="' + label + '">' + chevronIconHTML() + '</button>' +
+        '<label><input type="checkbox" data-perm-kind="function" data-perm-id="' + node.id + '"><strong>' + title +
+        '</strong></label></div><div class="' + (root ? "function-block-body" : "function-menu-list") +
+        '"' + (expanded ? "" : " hidden") + '>' + node.children.map(child => render(child)).join("") + '</div></section>';
+    }
+    return '<div class="function-permission-list">' + functionBlocks.map(block => render(block, true)).join("") + '</div>';
   }
 
   function renderFunctionMenu(role, item) {
+    const maintenance = item.id === "biz.query.indicator" || item.id === "biz.query.task";
     return [
       '<div class="function-menu-row">',
       '<label class="function-menu-check">',
       '<input type="checkbox" data-perm-kind="function" data-perm-id="' + item.id + '"' + (isFunctionChecked(role, item.id) ? " checked" : "") + ' />',
       '<span title="' + escapeHTML(item.name) + '">' + escapeHTML(item.name) + '</span>',
       '</label>',
-      '<div class="function-action-list">',
+      '<div class="function-action-list' + (maintenance ? ' is-maintenance' : '') + '">',
       item.actions.map((action) => {
         return [
-          '<label class="function-action-check' + (action[0] === window.RolePermissionStore.MAINTAIN_INDICATOR ? ' is-wide' : '') + '">',
+          '<label class="function-action-check">',
           '<input type="checkbox" data-perm-kind="function" data-perm-id="' + action[0] + '"' + (role.functions.has(action[0]) ? " checked" : "") + ' />',
           '<span title="' + escapeHTML(action[1]) + '">' + escapeHTML(action[1]) + '</span>',
           '</label>'
@@ -872,7 +634,7 @@
 
   function functionCheckState(role, id) {
     // 父级状态由实际操作权限决定，避免残留的菜单或分组标记影响全选判断。
-    const ids = findFunctionBranchIds(id).filter((itemId) => functionActionIds.has(itemId));
+    const ids = branches.get(id) || [id];
     const selected = ids.filter((itemId) => role.functions.has(itemId)).length;
     return {
       checked: ids.length > 0 && selected === ids.length,
@@ -1168,15 +930,20 @@
   }
 
   function addRole() {
-    const id = "r" + roleSeq++;
-    const role = makeRole(id, "新建角色", "自定义权限角色", 0, [], [], []);
+    if (!RolePermissionStore.check("admin.role.create")) return;
+    const id = "custom-" + Date.now() + "-" + roleSeq++;
+    let name = "新建角色", suffix = 2;
+    while (roles.some(role => role.name === name)) name = "新建角色" + suffix++;
+    const role = makeRole(id, name, "自定义权限角色", [], [], []);
     roles.push(role);
     saveRoleState();
     window.AuditTrail?.log("角色管理", "新增", "新增角色 " + role.name);
     activeRoleId = id;
+    creatingRole = id;
     renderAll(id);
   }
 
+  let creatingRole = null;
   function beginRename(roleId) {
     activeRoleId = roleId;
     hideCtx();
@@ -1185,12 +952,19 @@
 
   function saveRename(input) {
     const roleId = input.getAttribute("data-role-name-input");
+    if (!RolePermissionStore.check(roleId === creatingRole ? "admin.role.create" : "admin.role.rename")) return;
+    creatingRole = null;
     const role = roles.find((item) => item.id === roleId);
     if (!role) return;
     const nextName = input.value.trim() || role.name;
+    if (roles.some(other => other !== role && other.name === nextName)) {
+      showToast("角色名称已存在");
+      return renderAll();
+    }
     if (role.name !== nextName) window.AuditTrail?.log("角色管理", "修改", "重命名角色 " + role.name, {changes:[["角色名称",role.name,nextName]]});
     role.name = nextName;
     saveRoleState();
+    document.dispatchEvent(new CustomEvent("sq-profile-saved"));
     renderAll();
   }
 
@@ -1205,6 +979,7 @@
   }
 
   function confirmDelete() {
+    if (!RolePermissionStore.check("admin.role.delete")) return;
     if (!deleteRoleId || roles.length <= 1) {
       closeDeleteModal();
       return;
@@ -1213,6 +988,7 @@
     if (index >= 0) window.AuditTrail?.log("角色管理", "删除", "删除角色 " + roles[index].name);
     roles = roles.filter((role) => role.id !== deleteRoleId);
     saveRoleState();
+    document.dispatchEvent(new CustomEvent("sq-profile-saved"));
     if (activeRoleId === deleteRoleId) {
       const next = roles[Math.max(0, index - 1)] || roles[0];
       activeRoleId = next.id;
@@ -1326,7 +1102,7 @@
     }
     if (kind === "function") {
       updateFunctionPermission(role, id, checked);
-      renderPermission();
+      syncFunctionChecks(role, $("rolePermBody"));
     }
     if (kind === "theme") updateSet(role.topics, id, checked);
     if (kind === "model") {
@@ -1349,23 +1125,7 @@
   }
 
   function updateFunctionPermission(role, id, checked) {
-    const ids = findFunctionBranchIds(id);
-    (ids.length ? ids : [id]).forEach((itemId) => updateSet(role.functions, itemId, checked));
-  }
-
-  function findFunctionBranchIds(id) {
-    if (id === "admin.audit") return allFunctionIds.filter(key => key.startsWith("admin.audit."));
-    for (const block of functionBlocks) {
-      if (block.id === id) return functionBlockIds(block);
-    }
-    for (const group of functionGroups) {
-      if (group.id === id) return functionGroupIds(group);
-      for (const item of group.menus) {
-        if (item.id === id) return [item.id, ...item.actions.map((action) => action[0])];
-        if (item.actions.some((action) => action[0] === id)) return [id];
-      }
-    }
-    return [id];
+    SQPermissions.change(role.functions, id, checked);
   }
 
   function updateModelPermission(role, id, checked) {
@@ -1436,7 +1196,7 @@
         const item = event.target.closest(".role-item");
         if (!item) return;
         event.preventDefault();
-        showCtx(event, item.getAttribute("data-role-id"));
+        if (RolePermissionStore.can(["admin.role.create", "admin.role.rename", "admin.role.delete"])) showCtx(event, item.getAttribute("data-role-id"));
       });
       roleList.addEventListener("blur", (event) => {
         if (event.target.matches(".role-name-input")) saveRename(event.target);
@@ -1479,6 +1239,17 @@
     const body = $("rolePermBody");
     if (body) {
       body.addEventListener("click", (event) => {
+        const fold = event.target.closest("[data-fold]");
+        if (fold) {
+          const open = fold.getAttribute("aria-expanded") !== "true";
+          const id = fold.dataset.fold;
+          if (open) collapsedFunctions.delete(id);
+          else collapsedFunctions.add(id);
+          fold.setAttribute("aria-expanded", String(open));
+          fold.setAttribute("aria-label", (open ? "收起" : "展开") + fold.nextElementSibling.textContent);
+          fold.parentElement.nextElementSibling.hidden = !open;
+          return;
+        }
         if (event.target.closest("input[type='checkbox']")) return;
         const permissionEnable = event.target.closest('[data-act="enable-permission"]');
         if (permissionEnable) {
@@ -1611,6 +1382,7 @@
       saveBtn.focus();
     }
     function save(role) {
+      if (!RolePermissionStore.check("admin.role.save")) return;
       const previous = window.RolePermissionStore.read()?.find(item => item.id === role.id);
       if (!saveRoleState(role)) return showToast("权限未能保存，请稍后重试");
       const labels = new Map(topics.map(t => [t.id,t.name]));
@@ -1627,6 +1399,7 @@
       }
       window.AuditStore?.authorization(previous, role, functionGroups, labels);
       window.setupAdminSidebar();
+      window.SQAccess.refresh();
       showToast("已保存「" + role.name + "」的权限，" + (role.allowPlainExport ? "明文导出免审批" : "明文导出需审批"));
     }
     saveBtn.addEventListener("click", () => {
@@ -1639,7 +1412,7 @@
         ? "该角色可查看敏感信息原文，具有导出权限时还可免审批下载明文文件。所有导出操作均会留痕，请确认授权范围。"
         : "该角色可在线查看授权范围内的敏感信息原文，明文导出仍需逐次审批。请确认相关人员具备访问资格。";
       pendingGrant = role;
-      $("plainGrantScope").textContent = role.name + " · 关联 " + role.users + " 人";
+      $("plainGrantScope").textContent = role.name + " · 关联 " + RolePermissionStore.roleCount(role.id) + " 人";
       showModal("plainGrantMask");
       showModal("plainGrantModal");
       $("plainGrantCancel").focus();
@@ -1653,7 +1426,8 @@
     $("plainGrantCancel").addEventListener("click", closeGrant);
     $("plainGrantMask").addEventListener("click", closeGrant);
     window.addEventListener("pageshow", event => {
-      if (!event.persisted || window.RolePermissionStore.read() !== null) return;
+      if (!event.persisted) return;
+      if (window.RolePermissionStore.read() !== null) { renderRoles(); return; }
       if (pendingGrant) closeGrant();
       restoreRoles();
       activeRoleId = currentRole().id;

@@ -34,6 +34,10 @@
       version: "保存为新版本 V" + (base.version + 1),
       new: "另存为新" + type
     };
+    if (!RolePermissionStore.can(base.kind === "board" ? "biz.board.create" : "biz.report.copy")) {
+      if (mode === "new") return showToast("当前角色不能另存副本");
+      delete headings.new;
+    }
     const descriptions = {
       current: "替换当前内容，版本号保持不变",
       version: "保留 V" + base.version + "，将本次修改作为新的当前版本",

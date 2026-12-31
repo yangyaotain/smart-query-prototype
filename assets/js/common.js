@@ -24,11 +24,16 @@ function goTo(path) {
   const statusKey = exportKey + ":account-status";
   const reviewerKey = exportKey + ":reviewer";
   const loginRoleKey = "smart-query-login-role";
-  const MAINTAIN_INDICATOR = "biz.query.indicator.maintain";
+  const accountKey = KEY + ":login";
+  const bindingKey = KEY + ":bindings";
+  const usersKey = KEY + ":users";
+  const { defaults, names: roleNames, routes } = SQPermissions;
   let memory = null;
   try {
     if (global.performance?.getEntriesByType("navigation")[0]?.type === "reload") {
       global.sessionStorage.removeItem(KEY);
+      global.sessionStorage.removeItem(bindingKey);
+      global.sessionStorage.removeItem(usersKey);
       global.sessionStorage.removeItem(exportKey);
       global.sessionStorage.removeItem(statusKey);
       global.sessionStorage.removeItem(auditKey);
@@ -51,17 +56,106 @@ function goTo(path) {
     return true;
   }
 
+  function roleList() {
+    return read() ?? Object.entries(roleNames).map(([id, name]) => ({ id, name, functions: defaults[id] }));
+  }
+
+  function user(id, account, name, deptId, dept, status, role, phone, email, remark) {
+    return { id, account, name, deptId, dept, status, roleIds: [role].flat(), phone, email, remark };
+  }
+  const defaultUsers = [
+    user("u009", "linxiran", "林希然", "dept.ops.hotline", "热线服务中心", "normal", "r4", "13682405973", "linxiran@company.com", "负责敏感数据导出审批"),
+    user("u001", "zhangsan", "张三", "dept.sales.east", "华东销售部", "normal", "r3", "13800000001", "zhangsan@example.com", "负责系统配置与业务审批"),
+    user("u002", "lisi", "李四", "dept.data.ops", "数据运营部", "normal", ["r2", "r1"], "13800000002", "lisi@example.com", "负责问数运营和反馈处理"),
+    user("u003", "wangwu", "王五", "dept.it.system", "系统管理部", "normal", ["r3", "r2"], "13800000003", "wangwu@example.com", "负责系统权限和基础配置"),
+    user("u004", "zhaoliu", "赵六", "dept.sales.south", "华南销售部", "disabled", "r1", "13800000004", "zhaoliu@example.com", "账号临时停用"),
+    user("u005", "sunqi", "孙七", "dept.ops.feedback", "反馈运营部", "normal", "r2", "13800000005", "sunqi@example.com", "负责反馈分派和处理跟踪"),
+    user("u006", "zhouba", "周八", "dept.ops.metric", "指标运营部", "disabled", "r2", "13800000006", "zhouba@example.com", "负责指标沉淀审核"),
+    user("u007", "wujiumei", "吴九妹", "dept.data.model", "模型管理部", "normal", "r2", "13800000007", "wujiu@example.com", "负责数据模型维护"),
+    user("u008", "chenyi", "陈一", "dept.sales.north", "华北销售部", "normal", "r1", "13800000008", "chenyi@example.com", "负责华北销售专题分析")
+  ];
+
+  function accounts() {
+    const records = sessionStorage.getItem(usersKey);
+    return records ? JSON.parse(records) : defaultUsers.map(item => ({ ...item }));
+  }
+
+  function idsFor(account) {
+    return assignedIds(account, defaultUsers.find(item => item.account === account)?.roleIds || []);
+  }
+
+  function roleCount(id) {
+    return accounts().filter(item => idsFor(item.account).includes(id)).length;
+  }
+
+  function bindings() {
+    return JSON.parse(sessionStorage.getItem(bindingKey) || "{}");
+  }
+
+  function assignedIds(account, fallback) {
+    const saved = bindings();
+    return Object.hasOwn(saved, account) ? saved[account] : fallback;
+  }
+
+  function bind(account, ids) {
+    sessionStorage.setItem(bindingKey, JSON.stringify({ ...bindings(), [account]: ids }));
+  }
+
+  function rawProfile() {
+    const reviewer = sessionStorage.getItem(reviewerKey);
+    if (reviewer) return JSON.parse(reviewer);
+    const current = sessionStorage.getItem(accountKey);
+    if (current) {
+      const item = accounts().find(user => user.account === current);
+      if (!item) return { account: current, name: current };
+      return { account: current, name: item.name, avatar: item.name.slice(0,1), dept: item.dept, email: item.email, phone: item.phone, signature: "",
+        ...JSON.parse(sessionStorage.getItem(accountKey + ":profile:" + current) || "{}") };
+    }
+    const profile = JSON.parse(localStorage.getItem("smart-query-user-profile") || "{}");
+    return { ...profile, account: "zhangsan" };
+  }
+
+  function currentRoles() {
+    const profile = rawProfile();
+    const account = accounts().find(item => item.account === profile.account);
+    if (!account || !accountEnabled(account.account, account.status === "normal")) return [];
+    const selected = idsFor(profile.account);
+    return roleList().filter(role => selected.includes(role.id));
+  }
+
   function profileRole() {
-    return "系统管理员";
+    return currentRoles().map(role => role.name).join("、") || "未分配角色";
   }
 
   function activeProfile() {
-    const reviewer = global.sessionStorage.getItem(reviewerKey);
-    if (reviewer) return JSON.parse(reviewer);
-    const profile = JSON.parse(global.localStorage.getItem("smart-query-user-profile") || "{}");
-    const loginRole = global.sessionStorage.getItem(loginRoleKey);
-    if (loginRole) return { ...profile, account:"zhangsan", role:loginRole };
-    return profile;
+    return { ...rawProfile(), role: profileRole() };
+  }
+
+  function grants() {
+    return new Set(currentRoles().flatMap(role => role.functions));
+  }
+
+  function can(id) {
+    const allowed = grants();
+    return Array.isArray(id) ? id.some(key => allowed.has(key)) : allowed.has(id);
+  }
+
+  function check(id) {
+    if (can(id)) return true;
+    showToast("当前角色没有该操作权限");
+    return false;
+  }
+
+  function accessiblePage(page) {
+    return !Object.hasOwn(routes, page) || can(routes[page]);
+  }
+
+  function firstPage(admin) {
+    const allowed = grants();
+    return Object.keys(routes).find(page => {
+      const key = [routes[page]].flat()[0];
+      return key.startsWith(admin ? "admin." : "biz.") && [routes[page]].flat().some(id => allowed.has(id));
+    });
   }
 
   function accountEnabled(account, fallback = true) {
@@ -76,20 +170,9 @@ function goTo(path) {
     global.sessionStorage.setItem(statusKey,JSON.stringify({...statuses,[account]:status}));
   }
 
-  function currentRoleNames() {
-    const profile = activeProfile();
-    const value = profile?.role || profileRole();
-    return (Array.isArray(value) ? value : String(value).split(/[、,，]/)).map(name => String(name).trim()).filter(Boolean);
-  }
-
   function exportPermissions() {
-    const names = currentRoleNames();
-    const saved = read();
-    const ids = new Set(saved?.filter(r => names.includes(r.name)).flatMap(r => r.functions));
-    const has = (id) => saved === null
-      ? (id.startsWith("biz.exports.review.") ? names.some(name => ["系统管理员","业务审批员"].includes(name))
-        : names.some(name => ["业务分析师","运营管理员","系统管理员"].includes(name)))
-      : ids.has(id);
+    const allowed = grants();
+    const has = id => allowed.has(id);
     const mine = has("biz.exports.mine.view"), review = has("biz.exports.review.view");
     return { mine, review, apply: has("biz.query.applyPlain"),
       withdraw: mine && has("biz.exports.mine.withdraw"), retry: mine && has("biz.exports.mine.retry"),
@@ -99,12 +182,11 @@ function goTo(path) {
   function hotlineAccess() {
     const denied = { query: false, plain: false, excel: false, feedback: false, fields: [], reason: "无法核实当前角色的政务热线授权，请联系管理员核对角色配置。" };
     try {
-      const names = currentRoleNames();
+      const matched = currentRoles();
       const roles = read();
       const fields = ["id", "name", "phone", "subject", "category"];
-      if (roles === null) return names.some(name => ["业务分析师", "运营管理员", "系统管理员"].includes(name))
-        ? { query: true, plain: false, excel: true, feedback: true, fields } : denied;
-      const matched = roles.filter(role => names.includes(role.name));
+      if (roles === null) return can("biz.query.new")
+        ? { query: true, plain: false, excel: can("biz.query.exportExcel"), feedback: can("biz.query.feedback"), fields } : denied;
       if (!matched.length) return denied;
       const enabled = matched.filter(role => role.functions.includes("biz.query.new"));
       if (!enabled.length) return { ...denied, reason: "当前角色没有新建问数权限，请联系管理员核对功能授权。" };
@@ -128,37 +210,30 @@ function goTo(path) {
   }
 
   function canGiveFeedback() {
-    try {
-      const names = currentRoleNames();
-      const roles = read();
-      return roles === null ? names.some(name => ["业务分析师", "运营管理员", "系统管理员"].includes(name))
-        : roles.some(role => names.includes(role.name) && role.functions.includes("biz.query.feedback"));
-    } catch (_) { return false; }
+    return can("biz.query.feedback");
+  }
+
+  function canMaintainInChat(kind, action) {
+    const prefix = "biz.query." + kind + ".";
+    if (!SQPermissions.branches.get("biz.query." + kind)?.includes(prefix + action)) return false;
+    const allowed = grants();
+    return allowed.has("biz.query.new") && allowed.has(prefix + "view") && allowed.has(prefix + action);
   }
 
   function canMaintainIndicator(action) {
-    if (!["create", "edit", "delete", "help"].includes(action)) return false;
-    try {
-      const names = currentRoleNames();
-      const roles = read();
-      // 尚未进入角色页时，使用与角色页一致的默认授权。
-      if (roles === null) return names.some((name) => ["运营管理员", "系统管理员"].includes(name));
-      const functions = new Set(roles.filter((role) => names.includes(role.name)).flatMap((role) => role.functions));
-      return functions.has(MAINTAIN_INDICATOR) && (action === "help" || functions.has("biz.query.indicator." + action));
-    } catch (_) { return false; }
+    return canMaintainInChat("indicator", action === "help" || action === "list" ? "view" : action);
+  }
+
+  function canMaintainTask(action) {
+    return canMaintainInChat("task", action);
   }
 
   function canAudit(tab, action = "search") {
-    try {
-      const names = currentRoleNames();
-      const roles = read();
-      if (roles === null) return names.includes("系统管理员");
-      const allowed = new Set(roles.filter(role => names.includes(role.name)).flatMap(role => role.functions));
-      const has = key => allowed.has("admin.audit." + tab + "." + key);
-      return has("search") && has(action) && (action !== "exportFull" || has("export"));
-    } catch (_) { return false; }
+    const allowed = grants();
+    const has = key => allowed.has("admin.audit." + tab + "." + key);
+    return has("search") && has(action) && (action !== "exportFull" || (has("export") && has("full")));
   }
-  global.RolePermissionStore = { read, write, hotlineAccess, canGiveFeedback, canMaintainIndicator, MAINTAIN_INDICATOR, canAudit, profileRole, auditKey,
+  global.RolePermissionStore = { read, write, grants, can, check, accessiblePage, firstPage, roleList, idsFor, bind, usersKey, accounts, roleCount, accountKey, hotlineAccess, canGiveFeedback, canMaintainIndicator, canMaintainTask, canAudit, profileRole, auditKey,
     exportKey, reviewerKey, loginRoleKey, activeProfile, exportPermissions, accountEnabled, setAccountStatus };
 })(window);
 
@@ -235,13 +310,13 @@ window.AuditTrail = (() => {
     </div>`;
   bar.addEventListener("click", e => {
     const page = e.target.closest("[data-page]")?.dataset.page;
-    if (page && page !== active) goTo(page + ".html");
+    if (page && page !== active) goTo((page === "../admin/data-source" ? "../admin/" + RolePermissionStore.firstPage(true) : page) + ".html");
   });
   function sync() {
     const p = RolePermissionStore.exportPermissions();
     const link = bar.querySelector('[data-page="export-management"]');
     link.classList.toggle("hidden", !p.mine && !p.review);
-    bar.querySelector(".admin-link").classList.toggle("hidden", !!sessionStorage.getItem(RolePermissionStore.reviewerKey));
+    bar.querySelector(".admin-link").classList.toggle("hidden", !RolePermissionStore.firstPage(true));
     link.querySelector("em")?.remove();
     if (p.approve && window.ExportApproval) {
       const count = ExportApproval.list("review").filter(r => r.state === "pending").length;
@@ -505,9 +580,13 @@ function filterKeywordTree(tree, keyword, {
   function saveProfile(profile) {
     try {
       if (sessionStorage.getItem(RolePermissionStore.reviewerKey)) sessionStorage.setItem(RolePermissionStore.reviewerKey, JSON.stringify(profile));
+      else if (sessionStorage.getItem(RolePermissionStore.accountKey)) {
+        const { role, ...personal } = profile;
+        sessionStorage.setItem(RolePermissionStore.accountKey + ":profile:" + profile.account, JSON.stringify(personal));
+      }
       else {
-        localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(profile));
-        sessionStorage.removeItem(RolePermissionStore.loginRoleKey);
+        const { role, ...personal } = profile;
+        localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(personal));
       }
     } catch (e) {}
   }
@@ -629,7 +708,7 @@ function filterKeywordTree(tree, keyword, {
       '<div class="field"><label>姓名</label><input id="upmName" type="text" placeholder="请输入姓名" /></div>',
       '<div class="field"><label>账号</label><input id="upmAccount" type="text" disabled /></div>',
       '<div class="field"><label>所属部门</label><input id="upmDept" type="text" placeholder="如：销售运营部" /></div>',
-      '<div class="field"><label>角色</label><input id="upmRole" type="text" placeholder="如：业务分析师" /></div>',
+      '<div class="field"><label>角色</label><input id="upmRole" type="text" readonly /></div>',
       '<div class="field"><label>邮箱</label><input id="upmEmail" type="email" placeholder="name@company.com" /></div>',
       '<div class="field"><label>手机号</label><input id="upmPhone" type="text" placeholder="138 0000 0000" /></div>',
       '<div class="field full"><label>个人简介</label><textarea id="upmSignature" rows="3" placeholder="一句话介绍自己（可选）"></textarea></div>',
@@ -732,7 +811,7 @@ function filterKeywordTree(tree, keyword, {
     const $ = (id) => document.getElementById(id);
     const name = ($("upmName") && $("upmName").value.trim()) || "";
     const dept = ($("upmDept") && $("upmDept").value.trim()) || "";
-    const role = ($("upmRole") && $("upmRole").value.trim()) || "";
+    const role = RolePermissionStore.profileRole();
     const email = ($("upmEmail") && $("upmEmail").value.trim()) || "";
     const phone = ($("upmPhone") && $("upmPhone").value.trim()) || "";
     const signature = ($("upmSignature") && $("upmSignature").value.trim()) || "";
@@ -763,6 +842,7 @@ function filterKeywordTree(tree, keyword, {
 
   window.logoutFromUserMenu = function () {
     AuditTrail.log("登录认证", "退出", "退出登录");
+    sessionStorage.removeItem(RolePermissionStore.accountKey);
     sessionStorage.removeItem(RolePermissionStore.reviewerKey);
     sessionStorage.removeItem(RolePermissionStore.loginRoleKey);
     const path = (window.location && window.location.pathname) || "";
@@ -807,6 +887,7 @@ function filterKeywordTree(tree, keyword, {
     const trigger = document.querySelector(".user-trigger");
     if (trigger) {
       window.addEventListener("pageshow", event => { if (event.persisted) refreshUserMenuContent(); });
+      document.addEventListener("sq-profile-saved", refreshUserMenuContent);
       fixDropdownArrow(trigger);
       bindTriggerClick(trigger);
       ensureUserMenuDOM(trigger);
@@ -924,7 +1005,7 @@ function filterKeywordTree(tree, keyword, {
     nav.innerHTML = ADMIN_MENU.map((g) => {
       const isActiveGroup = g.key === groupKey;
       const childrenHTML = g.children
-        .filter(c => c.href !== "audit.html" || ["op", "sql", "data"].some(tab => RolePermissionStore.canAudit(tab)))
+        .filter(c => RolePermissionStore.accessiblePage(c.href.replace(".html", "")))
         .map((c) => {
           const cls = c.href === childHref ? "adm-item active" : "adm-item";
           return (
@@ -938,6 +1019,7 @@ function filterKeywordTree(tree, keyword, {
           );
         })
         .join("");
+      if (!childrenHTML) return "";
       return [
         '<div class="adm-group',
         isActiveGroup ? " is-open is-active" : "",

@@ -720,7 +720,9 @@
   </div>
 
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/permission-catalog.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/common.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/permission-controls.js?v=20261231-rbac"></script>
   <script>
     (function () {
       var themeMap = {
@@ -820,6 +822,7 @@
       }
 
       function setLogoFile(file, config) {
+        if (!RolePermissionStore.check("admin.config.logo")) return;
         if (!file) return;
         if (!/^image\//.test(file.type || "")) {
           if (typeof showToast === "function") showToast("请上传图片文件");

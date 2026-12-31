@@ -541,6 +541,7 @@
   }
 
   function saveDrawer() {
+    if (!RolePermissionStore.check(state.drawer.mode === "create" ? "admin.example.create" : "admin.example.edit")) return;
     var d = state.drawer.draft || {};
     if (!d.name.trim()) { showToast('请填写名称'); return; }
     if (!d.question.trim()) { showToast('请填写示例问题'); return; }
@@ -561,6 +562,7 @@
   }
 
   function addGroup(parentId) {
+    if (!RolePermissionStore.check("admin.example.catalog")) return;
     var node = { id: uid('g'), name: '新建目录' };
     if (parentId) {
       var found = findGroup(parentId);
@@ -581,6 +583,7 @@
   }
 
   function deleteGroup(id) {
+    if (!RolePermissionStore.check("admin.example.catalog")) return;
     var found = findGroup(id);
     if (!found) return;
     var count = examplesInGroup(id).length;
@@ -641,6 +644,7 @@
   }
 
   function deleteExample(id) {
+    if (!RolePermissionStore.check("admin.example.delete")) return;
     var it = findExample(id);
     if (!it) return;
     openConfirm('删除示例', '确定删除“' + it.name + '”吗？', function () {

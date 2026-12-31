@@ -63,20 +63,31 @@
   }
   function missing(taskId) { return { token: token(), taskId, status: 'missing', errors: [], reply: '该任务已删除，无法继续修改。可返回任务列表查看其他任务。' }; }
 
+  function denied(source = "chat") {
+    const reply = source === "form" ? "当前角色没有编辑定时任务权限。"
+      : !RolePermissionStore.canMaintainTask("view") ? "当前角色没有【自然语言维护定时任务】下的【查看任务】权限。"
+      : "当前角色没有【自然语言维护定时任务】下的【修改任务】权限。";
+    return { status: "denied", reply };
+  }
+
   function resolve(raw, taskId, previous) {
     const text = String(raw || '').trim();
     const confirm = /^(?:确认修改|确认保存|保存(?:本轮|这些)?修改|按.*(?:修改|调整)保存)[。！!]*$/.test(text);
     const cancel = /^(?:取消修改|取消本轮修改|先不改了?|暂不修改)[。！!]*$/.test(text);
-    const view = /(?:查看|打开|看看|编辑)(?:这个|当前)?(?:定时)?任务配置/.test(text);
+    const view = /(?:查看|打开|看看|编辑)(?:这个|当前)?(?:定时)?任务配置/.test(text)
+      || (/(?:查看|打开|看看).+配置/.test(text) && store.load().some(item => text.includes(item.name)));
     const intention = /改|调整|设置|增加|补充|取消技能|不用技能/.test(text) && /任务|执行|调度|频率|时间|计划|分析范围|范围|同比|环比|技能|主题|指令|名称|命名/.test(text);
     if (!confirm && !cancel && !view && !intention) return null;
     let task = getTask(taskId || previous?.taskId);
     const named = store.load().filter(item => text.includes(item.name));
     if (named.length === 1) task = named[0];
+    if (!task && !taskId && !previous?.taskId && !/任务/.test(text)) return null;
+    if (!RolePermissionStore.canMaintainTask("view")) return denied();
+    const canEdit = RolePermissionStore.canMaintainTask("edit");
+    if (!canEdit && !cancel && (confirm || intention)) return denied();
     if (!task) {
       if (taskId || previous?.taskId) return missing(taskId || previous.taskId);
-      if (!/任务/.test(text)) return null;
-      return { token: token(), status: 'missing', errors: [], reply: '请先从定时任务会话打开需要修改的任务，或在消息中写出完整任务名称。' };
+      return { token: token(), status: 'missing', errors: [], reply: '请先打开对应的定时任务会话，或在消息中写出完整任务名称。' };
     }
     if (confirm || cancel) {
       if (!previous || previous.taskId !== task.id || !['pending', 'invalid'].includes(previous.status)) {
@@ -87,13 +98,15 @@
       else plan.confirmRequested = true;
       return plan;
     }
-    const plan = planFor(task, previous);
+    const plan = planFor(task, canEdit ? previous : null);
     if (view && !intention) {
-      if (previous?.taskId === task.id && ['pending', 'invalid'].includes(previous.status)) {
+      if (canEdit && previous?.taskId === task.id && ['pending', 'invalid'].includes(previous.status)) {
         plan.reply = '以下为本轮待保存配置，可继续补充调整，核对后确认修改。';
         return finish(plan);
       }
-      plan.status = 'view'; plan.reply = '以下为任务当前配置，可直接输入修改要求，或打开编辑配置。'; return plan;
+      plan.status = 'view';
+      plan.reply = canEdit ? '以下为任务当前配置，可直接输入修改要求。' : '以下为任务当前配置。';
+      return plan;
     }
     let recognized = false;
     let match;
@@ -166,9 +179,12 @@
     return finish(plan);
   }
 
-  function confirm(plan, conversationId) {
-    delete plan.confirmRequested;
+  function confirm(plan, conversationId, source = "chat") {
     if (!['pending', 'invalid'].includes(plan.status)) return plan;
+    // 手动表单和会话独立授权，文字确认、确认按钮和历史草稿均复核会话权限。
+    const allowed = source === "form" ? RolePermissionStore.can("biz.tasks.edit") : RolePermissionStore.canMaintainTask("edit");
+    if (!allowed) return denied(source);
+    delete plan.confirmRequested;
     const tasks = store.load(), index = tasks.findIndex(task => task.id === plan.taskId);
     if (index < 0) return Object.assign(plan, missing(plan.taskId));
     plan.errors = [...new Set((plan.errors || []).concat(validate(plan)))];
@@ -188,9 +204,10 @@
     return plan;
   }
   function fromForm(taskId, draft, previous) {
+    if (!RolePermissionStore.can("biz.tasks.edit")) return denied("form");
     const task = getTask(taskId);
     if (!task) return missing(taskId);
-    const plan = planFor(task, previous);
+    const plan = planFor(task, RolePermissionStore.canMaintainTask("edit") ? previous : null);
     Object.assign(plan.draft, configuration(draft));
     return finish(plan);
   }
@@ -233,12 +250,14 @@
       body += '<ul class="ic-summary">' + entries.map(row => '<li><strong>' + esc(row[0]) + '：</strong>' + (rows.length ? '<span class="ic-before">' + esc(row[1]) + '</span><span aria-hidden="true"> → </span>' : '') + esc(row[2]) + '</li>').join('') + '</ul>';
     }
     if (plan.errors?.length) body += '<div class="ic-validation is-error" role="status">' + plan.errors.map(error => '<p>' + esc(error) + '</p>').join('') + '</div>';
-    if (plan.status === 'pending') body += '<p class="ic-followup">本轮变更尚未保存，可继续补充调整；核对后点击【确认修改】或回复“确认修改”。</p>';
+    const canConfirm = plan.status === 'pending' && RolePermissionStore.canMaintainTask("edit");
+    if (canConfirm) body += '<p class="ic-followup">本轮变更尚未保存，可继续补充调整；核对后点击【确认修改】或回复“确认修改”。</p>';
+    else if (plan.status === 'pending') body += '<p class="ic-note">当前角色无权确认本轮修改，任务仍按原配置执行。</p>';
     if (plan.status === 'saved') body += '<p class="ic-validation" role="status">保存时间：' + esc(plan.savedAt) + ' · 下次执行：' + esc(plan.nextRun || (plan.draft.status === 'paused' ? '任务已暂停' : '任务已结束')) + '</p>';
     function button(action, label, icon, primary) { return '<button type="button" class="action-dropdown-btn' + (primary ? ' primary' : '') + '" data-scheduled-action="' + action + '" data-sq-icon="' + icon + '"><span>' + label + '</span></button>'; }
     let actions = '';
     if (['pending', 'invalid'].includes(plan.status)) actions += button('cancel', '取消修改', 'close');
-    if (plan.status === 'pending') actions += button('confirm', '确认修改', 'check', true);
+    if (canConfirm) actions += button('confirm', '确认修改', 'check', true);
     container.classList.remove('hidden');
     container.dataset.scheduledToken = plan.token;
     container.innerHTML = '<header class="ic-head"><strong>' + icons.clock + '定时任务配置</strong><span class="ic-status is-' + esc(plan.status) + '">' + esc(labels[plan.status] || '') + '</span></header>' + body + (actions ? '<div class="scheduled-chat-actions">' + actions + '</div>' : '');

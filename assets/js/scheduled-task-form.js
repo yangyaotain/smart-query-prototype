@@ -250,6 +250,7 @@
 
   function save() {
     if (!current) return;
+    if (!RolePermissionStore.check(current.mode === "create" ? "biz.tasks.create" : "biz.tasks.edit")) return;
     if (current.mode === 'view') {
       current.onEdit?.();
       return;
@@ -306,6 +307,7 @@
       ? '配置任务内容和执行计划，创建后即可自动运行。' : '保存后的配置将应用于后续运行。';
     document.getElementById('stfCancel').textContent = view ? '关闭' : '取消';
     const submit = document.getElementById('stfSave');
+    submit.dataset.permission = creating ? "create" : "edit";
     submit.disabled = false;
     submit.dataset.sqIcon = view ? 'edit' : 'save';
     submit.querySelector('span').textContent = view ? '编辑' : creating ? '创建任务' : '保存修改';

@@ -98,10 +98,21 @@
     return item;
   }
 
+  function requireAction(kind, action) {
+    if (!RolePermissionStore.can("biz." + kind + "." + action)) throw new Error("当前角色没有该操作权限");
+  }
+
   function save(base, snapshot, options) {
     const { method, source, summary, restore } = options;
     const original = read(base.key);
     const copy = method === "new";
+    if (original) {
+      if (restore) requireAction(original.kind, "restore");
+      else if (!copy || location.pathname.endsWith("/smart-query.html")) {
+        requireAction(original.kind, location.pathname.endsWith("/smart-query.html") ? "ai" : "edit");
+      }
+      if (copy) requireAction(original.kind, original.kind === "board" ? "create" : "copy");
+    }
     if (original?.snapshot?.boardEngine === "component") throw new Error("请在编辑看板页面保存组件配置");
     const head = original?.versions?.[0];
     if (!head || session !== sessionStorage.getItem(prefix + "session") ||
@@ -159,6 +170,7 @@
   }
 
   function createReport(name, category, fileType, snapshot) {
+    requireAction("report", "create");
     const id = "r-query-" + uid();
     const time = now();
     return audited(write({ key: "report:" + id, id, name, category: category.name, categoryId: category.id,
@@ -167,6 +179,7 @@
   }
 
   function createBoard(id, name, category, snapshot, source, summary) {
+    requireAction("board", "create");
     const time = now();
     if (snapshot.boardEngine === "component") {
       return audited(write(componentRecord({ id, name, category }, snapshot, time, uid())), "新增");
@@ -175,13 +188,15 @@
       versions: [{ version: 1, revision: uid(), time, source, summary, snapshot }] }), "新增");
   }
 
-  function saveComponent(base, name, componentItems) {
+  function saveComponent(base, name, componentItems, renameOnly = false) {
+    requireAction("board", renameOnly ? "rename" : "edit");
     const item = read(base.key);
     if (item?.snapshot?.boardEngine !== "component" || item.revision !== base.revision ||
         session !== sessionStorage.getItem(prefix + "session")) {
       throw new Error("看板已更新或已移除，请返回我的看板重新打开");
     }
     if (!name.trim()) throw new Error("请填写看板名称");
+    if (name.trim() !== item.name) requireAction("board", "rename");
     item.name = name.trim();
     return audited(write(componentRecord(item, { ...item.snapshot, componentItems }, now(), uid())), "保存");
   }
@@ -193,10 +208,11 @@
   }
 
   function rename(key, name) {
+    requireAction(key.split(":")[0], "rename");
     const item = read(key);
     if (!item) return;
     if (item.snapshot?.boardEngine === "component") {
-      return saveComponent(item, name, item.snapshot.componentItems);
+      return saveComponent(item, name, item.snapshot.componentItems, true);
     }
     item.name = name;
     const head = item.versions[0];
@@ -206,6 +222,7 @@
   }
 
   function remove(key) {
+    requireAction(key.split(":")[0], "delete");
     const item = read(key);
     sessionStorage.setItem(prefix + key, JSON.stringify({ deleted: true }));
     if (item) audited(item, "删除");

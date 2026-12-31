@@ -891,6 +891,7 @@
     var dragState = null;
 
     nodeLayer.addEventListener('mousedown', function (e) {
+      if (!RolePermissionStore.can("admin.datamodel.topology")) return;
       // 锚点拖动单独处理 → 此处忽略
       if (e.target.closest && e.target.closest('.dm-anchor')) return;
       var fo = e.target.closest && e.target.closest('foreignObject.dm-node');
@@ -961,6 +962,7 @@
 
     // dragstart：在表行上启动 HTML5 拖拽
     tree.addEventListener('dragstart', function (e) {
+      if (!RolePermissionStore.can("admin.datamodel.topology")) return e.preventDefault();
       var node = e.target.closest && e.target.closest('.dmt-table-node');
       if (!node) return;
       var srcId = node.getAttribute('data-source-id');
@@ -1007,6 +1009,7 @@
     });
 
     wrap.addEventListener('drop', function (e) {
+      if (!RolePermissionStore.check("admin.datamodel.topology")) return e.preventDefault();
       if (!window.__DM._dragTable) return;
       e.preventDefault();
       wrap.classList.remove('dm-canvas-drop-over');
@@ -1048,6 +1051,7 @@
     }
 
     nodeLayer.addEventListener('mousedown', function (e) {
+      if (!RolePermissionStore.can("admin.datamodel.relation")) return;
       var anchor = e.target.closest && e.target.closest('.dm-anchor');
       if (!anchor) return;
       e.stopPropagation();
@@ -1632,6 +1636,7 @@
   }
 
   function startImport() {
+    if (!RolePermissionStore.check("admin.datamodel.import")) return;
     if (importState.importing || !importState.file) return;
     importState.importing = true;
 
@@ -1872,6 +1877,7 @@
   window.__DM.showDmConfirm = showDmConfirm;
 
   function removeSelectedTable() {
+    if (!RolePermissionStore.check("admin.datamodel.topology")) return;
     var DM = window.__DM;
     var found = DM.findSource(DM.activeSourceId);
     if (!found || !DM.selection || DM.selection.type !== 'table') return;
@@ -1907,6 +1913,7 @@
   }
 
   function unlinkSelectedTables() {
+    if (!RolePermissionStore.check("admin.datamodel.relation")) return;
     var DM = window.__DM;
     var found = DM.findSource(DM.activeSourceId);
     if (!found || !DM.selection || DM.selection.type !== 'edge') return;
@@ -2573,6 +2580,9 @@
       + '</div>';
 
     bodyEl.innerHTML = attrsHtml + tabsHtml + schemaHtml + previewHtml;
+    if (!RolePermissionStore.can("admin.datamodel.edit")) {
+      bodyEl.querySelectorAll("select, input, [data-role=biz-picker-trigger]").forEach(el => el.disabled = true);
+    }
     DM.modelAssistant.updateButton();
   }
 
@@ -2687,6 +2697,9 @@
       + '</div>';
 
     bodyEl.innerHTML = bannerHtml + joinHtml + mapHtml + footHtml;
+    if (!RolePermissionStore.can("admin.datamodel.relation")) {
+      bodyEl.querySelectorAll("select, input, button").forEach(el => el.disabled = true);
+    }
 
     // 把当前 rel 暂存到 body data 上，事件代理时读取
     bodyEl.setAttribute('data-edge-id', rel.id);

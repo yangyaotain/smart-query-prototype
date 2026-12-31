@@ -50,6 +50,7 @@ window.QueryAttachments = (() => {
   function add(type, file) {
     if (!file) return;
     const image = type === "image" || file.type.startsWith("image/");
+    if (list && !RolePermissionStore.check(image ? "biz.query.uploadImage" : "biz.query.uploadFile")) return;
     const entry = register({ type: image ? "image" : "file", file, name: file.name, size: file.size, url: URL.createObjectURL(file), meta: `${image ? "图片" : (file.name.split(".").pop() || "文件").toUpperCase()} · ${sizeText(file.size)}` });
     pending.set(entry.id, entry);
     renderPending();
@@ -296,6 +297,7 @@ window.QueryAttachments = (() => {
     const action = button.dataset.previewAction;
     if (action === "close") close();
     else if (action === "download") {
+      if ((list || isFilePage) && !RolePermissionStore.check("biz.query.download")) return;
       const file = activeFiles[activeIndex];
       if (file?.generated) {
         if (!window.opener || window.opener.closed) return showToast("原问数页面已关闭，请重新打开文件");

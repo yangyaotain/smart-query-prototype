@@ -1,7 +1,8 @@
 (function () {
   "use strict";
 
-  const roles = ["业务分析师", "运营管理员", "系统管理员", "业务审批员"];
+  let roles = [];
+  const auth = RolePermissionStore;
   const pageSizes = [5, 10, 20];
 
   const orgTree = [
@@ -46,18 +47,28 @@
     }
   ];
 
-  let users = [
-    user("u009", "linxiran", "林希然", "dept.ops.hotline", "热线服务中心", "normal", "业务审批员", "13682405973", "linxiran@company.com", "负责敏感数据导出审批"),
-    user("u001", "zhangsan", "张三", "dept.sales.east", "华东销售部", "normal", "系统管理员", "13800000001", "zhangsan@example.com", "负责系统配置与业务审批"),
-    user("u002", "lisi", "李四", "dept.data.ops", "数据运营部", "normal", ["运营管理员", "业务分析师"], "13800000002", "lisi@example.com", "负责问数运营和反馈处理"),
-    user("u003", "wangwu", "王五", "dept.it.system", "系统管理部", "normal", ["系统管理员", "运营管理员"], "13800000003", "wangwu@example.com", "负责系统权限和基础配置"),
-    user("u004", "zhaoliu", "赵六", "dept.sales.south", "华南销售部", "disabled", "业务分析师", "13800000004", "zhaoliu@example.com", "账号临时停用"),
-    user("u005", "sunqi", "孙七", "dept.ops.feedback", "反馈运营部", "normal", "运营管理员", "13800000005", "sunqi@example.com", "负责反馈分派和处理跟踪"),
-    user("u006", "zhouba", "周八", "dept.ops.metric", "指标运营部", "disabled", "运营管理员", "13800000006", "zhouba@example.com", "负责指标沉淀审核"),
-    user("u007", "wujiumei", "吴九妹", "dept.data.model", "模型管理部", "normal", "运营管理员", "13800000007", "wujiu@example.com", "负责数据模型维护"),
-    user("u008", "chenyi", "陈一", "dept.sales.north", "华北销售部", "normal", "业务分析师", "13800000008", "chenyi@example.com", "负责华北销售专题分析")
-  ];
-
+  let users;
+  function loadUsers() {
+    roles = auth.roleList().map(role => role.name);
+    const select = $("umRoleFilter");
+    select.replaceChildren(new Option("全部角色", ""), ...roles.map(name => new Option(name, name)));
+    users = auth.accounts();
+    const list = auth.roleList();
+    users.forEach(item => {
+      const ids = auth.idsFor(item.account);
+      item.role = list.filter(role => ids.includes(role.id)).map(role => role.name);
+    });
+    const search = $("umRoleSearch");
+    $("umRoleChoices").replaceChildren(...roles.map(name => new Option(name, name)));
+    select.hidden = roles.length > 10;
+    search.hidden = !select.hidden;
+    search.value = "";
+  }
+  function persistUsers() {
+    sessionStorage.setItem(auth.usersKey, JSON.stringify(users.map(({ role, roleIds, ...user }) => user)));
+    document.dispatchEvent(new CustomEvent("sq-profile-saved"));
+  }
+  loadUsers();
   users.forEach(item => {
     item.status = RolePermissionStore.accountEnabled(item.account,item.status !== "disabled") ? "normal" : "disabled";
   });
@@ -361,6 +372,7 @@
     if ($("umAccountFilter")) $("umAccountFilter").value = "";
     if ($("umNameFilter")) $("umNameFilter").value = "";
     if ($("umRoleFilter")) $("umRoleFilter").value = "";
+    $("umRoleSearch").value = "";
     state.page = 1;
     state.selected.clear();
     renderTable();
@@ -370,7 +382,7 @@
     let draft;
     if (mode === "create") {
       const defaultDept = leafOrgs()[0];
-      draft = user("u" + Date.now(), "", "", defaultDept.id, defaultDept.name, "normal", "业务分析师", "", "", "");
+      draft = user("u" + Date.now(), "", "", defaultDept.id, defaultDept.name, "normal", auth.roleList().find(role => role.id === "r1")?.name || "", "", "", "");
     } else {
       const item = users.find(function (row) { return row.id === id; });
       if (!item) return;
@@ -414,6 +426,11 @@
     title.textContent = titleMap[mode] || "用户详情";
     subtitle.textContent = subtitleMap[mode] || "查看与维护用户信息。";
     body.innerHTML = isView ? renderUserView(draft) : renderUserForm(draft);
+    if (mode === "edit" && !auth.can("admin.user.edit")) {
+      body.querySelectorAll("[data-drawer-field]").forEach(el => el.disabled = true);
+      title.textContent = "绑定角色";
+      subtitle.textContent = "为当前用户分配角色。";
+    }
     foot.innerHTML = isView
       ? '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="close-drawer">关闭</button><button data-sq-icon="edit" type="button" class="primary-btn" data-act="edit" data-id="' + escapeAttr(draft.id) + '">编辑</button>'
       : '<button data-sq-icon="close" type="button" class="ghost-btn" data-act="cancel">取消</button><button type="button" class="primary-btn" data-sq-icon="' + (mode === "create" ? "add" : "save") + '" data-act="save-user">' + (mode === "create" ? "确定新增" : "保存修改") + "</button>";
@@ -474,7 +491,7 @@
 
   function renderStatusSelect(selected) {
     return [
-      '<select data-drawer-field="status">',
+      '<select data-drawer-field="status"' + (auth.can(selected === "disabled" ? "admin.user.enable" : "admin.user.disable") ? "" : " disabled") + ">",
       '<option value="normal"' + (selected === "normal" ? " selected" : "") + ">正常</option>",
       '<option value="disabled"' + (selected === "disabled" ? " selected" : "") + ">已禁用</option>",
       "</select>"
@@ -483,6 +500,7 @@
 
   function renderRoleChecks(item) {
     const selected = roleList(item);
+    if (!auth.can("admin.user.bindRole")) return escapeHTML(roleText(item));
     return [
       '<div class="um-role-checks">',
       roles.map(function (role) {
@@ -495,6 +513,7 @@
   function saveUser() {
     const draft = state.drawer.draft;
     if (!draft) return;
+    if (!auth.check(state.drawer.mode === "create" ? "admin.user.create" : ["admin.user.edit", "admin.user.bindRole"])) return;
     if (!draft.account.trim() || !draft.name.trim()) {
       toast("账号和姓名不能为空");
       return;
@@ -517,7 +536,15 @@
     draft.dept = dept ? dept.name : draft.dept;
 
     const previous = users.find(item => item.id === draft.id);
-    if (previous && previous.account !== draft.account) RolePermissionStore.setAccountStatus(previous.account,"disabled");
+    if (previous && previous.account !== draft.account && !auth.check("admin.user.bindRole")) return;
+    if (previous && !auth.can("admin.user.edit") && Object.keys(previous).some(key => key !== "role" && draft[key] !== previous[key])) return toast("当前角色只能调整角色绑定");
+    if (previous && previous.status !== draft.status && !auth.check("admin.user." + (draft.status === "normal" ? "enable" : "disable"))) return;
+    if (roleText(draft) !== roleText(previous) && !auth.check("admin.user.bindRole")) return;
+    if (previous && previous.account !== draft.account) {
+      auth.setAccountStatus(previous.account,"disabled");
+      auth.bind(previous.account, []);
+    }
+    auth.bind(draft.account, auth.roleList().filter(role => roleList(draft).includes(role.name)).map(role => role.id));
     RolePermissionStore.setAccountStatus(draft.account,draft.status);
     const changes = [
       ["账号", previous?.account, draft.account], ["姓名", previous?.name, draft.name],
@@ -534,6 +561,7 @@
       });
       toast("已保存修改");
     }
+    persistUsers();
     closeDrawer();
     renderTree();
     renderTable();
@@ -676,11 +704,14 @@
     if (!state.confirm) return;
     const type = state.confirm.type;
     const id = state.confirm.id;
+    const code = { "reset-password":"reset", "batch-delete":"batch", "org-delete":"org" }[type] || type;
+    if (!auth.check("admin.user." + code)) return;
     const action = { "reset-password":"重置密码",disable:"禁用",enable:"启用",delete:"删除","batch-delete":"批量删除" }[type];
     const target = users.filter(u=>type==="batch-delete"?state.selected.has(u.id):u.id===id).map(u=>u.name).join("、");
     if (action && target) window.AuditTrail?.log("用户管理", action, action + " · " + target);
     if (["enable","disable","delete","batch-delete"].includes(type)) {
       users.filter(u=>type==="batch-delete"?state.selected.has(u.id):u.id===id).forEach(u=>{
+        if (type.includes("delete")) auth.bind(u.account, []);
         RolePermissionStore.setAccountStatus(u.account,type==="enable" ? "normal" : "disabled");
       });
     }
@@ -705,6 +736,7 @@
       deleteOrg(id);
     }
 
+    persistUsers();
     closeConfirm();
     if (type !== "org-delete") {
       renderTree();
@@ -890,6 +922,25 @@
   }
 
   function init() {
+    const search = $("umRoleSearch"), select = $("umRoleFilter");
+    search.addEventListener("input", () => {
+      if (search.value && !roles.includes(search.value)) return;
+      if (select.value === search.value) return;
+      select.value = search.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    search.addEventListener("blur", () => { search.value = select.value; });
+    window.addEventListener("pageshow", event => {
+      if (!event.persisted) return;
+      closeDrawer();
+      closeConfirm();
+      loadUsers();
+      if (roles.includes(state.filters.role)) $("umRoleFilter").value = state.filters.role;
+      else state.filters.role = "";
+      search.value = state.filters.role;
+      renderTree();
+      renderTable();
+    });
     renderTree();
     renderTable();
     bindEvents();

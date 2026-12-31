@@ -1187,6 +1187,7 @@
   }
 
   function confirmProcess() {
+    if (!RolePermissionStore.check("admin.feedback.process")) return;
     var item = state.drawer.item;
     var draft = state.drawer.draft;
     if (!item || !draft) return;

@@ -69,13 +69,9 @@
                   </select>
                   <input id="umAccountFilter" type="text" placeholder="账号" />
                   <input id="umNameFilter" type="text" placeholder="姓名" />
-                  <select id="umRoleFilter">
-                    <option value="">全部角色</option>
-                    <option value="业务分析师">业务分析师</option>
-                    <option value="业务审批员">业务审批员</option>
-                    <option value="运营管理员">运营管理员</option>
-                    <option value="系统管理员">系统管理员</option>
-                  </select>
+                  <select id="umRoleFilter" aria-label="角色"><option value="">全部角色</option></select>
+                  <input type="search" id="umRoleSearch" list="umRoleChoices" placeholder="全部角色" aria-label="搜索并选择角色" autocomplete="off" hidden />
+                  <datalist id="umRoleChoices"></datalist>
                   <button data-sq-icon="reset" type="button" class="ghost-btn" data-act="reset-filter">重置</button>
                   <button data-sq-icon="search" type="button" class="primary-btn" data-act="search">查询</button>
                 </div>
@@ -144,7 +140,9 @@
   </div>
 
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261231-export"></script>
-  <script src="../../assets/js/users.js?v=20261231-export"></script>
+  <script src="../../assets/js/permission-catalog.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/common.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/permission-controls.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/users.js?v=20261231-rbac"></script>
 </body>
 </html>

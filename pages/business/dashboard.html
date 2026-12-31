@@ -188,7 +188,9 @@
   <script src="../../assets/js/hotline-query.js?v=20261231-export"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261230-shared"></script>
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261231-export"></script>
+  <script src="../../assets/js/permission-catalog.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/common.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/permission-controls.js?v=20261231-rbac"></script>
   <script src="../../assets/js/export-approval-store.js"></script>
   <script>
     (function () {
@@ -651,6 +653,7 @@
 
       // ---- 3. 拖拽排序 / 调整层级 ----
       tree.addEventListener('dragstart', function (e) {
+        if (!RolePermissionStore.can("biz.dashboard.catalog")) return e.preventDefault();
         const node = e.target.closest('.tree-node');
         if (!node) return;
         dragNode = node;

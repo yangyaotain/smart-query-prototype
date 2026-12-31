@@ -1226,6 +1226,7 @@
     var dragId = null;
 
     list.addEventListener('dragstart', function (e) {
+      if (!RolePermissionStore.can("admin.theme.edit")) return e.preventDefault();
       var item = e.target.closest && e.target.closest('.at-theme-item');
       if (!item) return;
       dragId = item.getAttribute('data-id');
@@ -1369,6 +1370,7 @@
   }
 
   function submitThemeForm() {
+    if (!RolePermissionStore.check(state.editingThemeId ? "admin.theme.edit" : "admin.theme.create")) return;
     var nameEl = $('#atThemeName');
     var descEl = $('#atThemeDesc');
     var nameErr = $('#atThemeNameErr');
@@ -1498,6 +1500,7 @@
   }
 
   function toggleThemeStatus(id) {
+    if (!RolePermissionStore.check("admin.theme.edit")) return;
     var t = findThemeById(id);
     if (!t) return;
     var enabled = t.status !== 'disabled';
@@ -1525,6 +1528,7 @@
   }
 
   function deleteTheme(id) {
+    if (!RolePermissionStore.check("admin.theme.delete")) return;
     var idx = -1;
     for (var i = 0; i < THEMES.length; i++) {
       if (THEMES[i].id === id) { idx = i; break; }
@@ -1543,6 +1547,7 @@
   }
 
   function confirmRemoveModel(mid) {
+    if (!RolePermissionStore.check("admin.theme.unbindModel")) return;
     var t = findThemeById(state.activeThemeId);
     var m = findModelById(mid);
     if (!t || !m) return;
@@ -1565,6 +1570,7 @@
   }
 
   function confirmRemoveIndicator(iid) {
+    if (!RolePermissionStore.check("admin.theme.unbindIndicator")) return;
     var t = findThemeById(state.activeThemeId);
     var it = findIndicatorById(iid);
     if (!t || !it) return;
@@ -1780,6 +1786,7 @@
   }
 
   function savePicker() {
+    if (!RolePermissionStore.check("admin.theme.bindModel")) return;
     var t = findThemeById(state.activeThemeId);
     if (!t) { closePicker(); return; }
     var ids = Object.keys(state.pickerSelected);
@@ -2008,6 +2015,7 @@
   }
 
   function saveIndicatorPicker() {
+    if (!RolePermissionStore.check("admin.theme.bindIndicator")) return;
     var t = findThemeById(state.activeThemeId);
     if (!t) { closeIndicatorPicker(); return; }
     var ids = Object.keys(state.indicatorPickerSelected);

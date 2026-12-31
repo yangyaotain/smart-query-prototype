@@ -2756,6 +2756,7 @@
     }
 
     function applyRecommendations(candidates, bulk, button) {
+    if (!RolePermissionStore.check("admin.indicator.apply")) return;
       var task = run;
       var availableAtoms = analysisAvailableAtoms(task.candidates);
       var prerequisites = [];
@@ -3063,6 +3064,7 @@
   }
 
   function exportIndicators() {
+    if (!RolePermissionStore.check("admin.indicator.export")) return;
     var list = getFilteredList();
     if (!list.length) {
       if (typeof showToast === 'function') showToast('没有可导出的指标');
@@ -3244,6 +3246,7 @@
   }
 
   function startIndicatorImport() {
+    if (!RolePermissionStore.check("admin.indicator.import")) return;
     if (indicatorImportState.importing || !indicatorImportState.file) return;
     indicatorImportState.importing = true;
     var prog = $('#kiiProgress');
@@ -3548,6 +3551,7 @@
   }
 
   function addGroup(parentId) {
+    if (!RolePermissionStore.check("admin.indicator.catalog")) return;
     var isRoot = !parentId;
     var id = uid('g');
     var draftName = isRoot ? '新建目录' : '新建子目录';
@@ -3597,6 +3601,7 @@
   }
 
   function renameGroup(gid) {
+    if (!RolePermissionStore.check("admin.indicator.catalog")) return;
     var info = findGroupById(gid); if (!info) return;
     var row = getTreeRow(gid);
     var label = row ? row.querySelector('.ki-tr-name') : null;
@@ -3636,6 +3641,7 @@
   }
 
   function doDeleteGroup(gid) {
+    if (!RolePermissionStore.check("admin.indicator.catalog")) return;
     var info = findGroupById(gid); if (!info) return;
     var name = info.group.name;
     // 收集要被影响的指标 id（一级含全子级）

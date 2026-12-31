@@ -392,6 +392,7 @@
   }
 
   function apply(mode, id) {
+    if (!RolePermissionStore.check("admin.datamodel.apply")) return;
     const run = active();
     const requested = mode === 'all' ? visible.filter(canCheck).map(r => r.id) : mode === 'selected' ? run.selected : [id];
     const ids = new Set(requested);

@@ -1445,8 +1445,10 @@
   </div>
 
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
-  <script src="../../assets/js/audit-store.js"></script>
+  <script src="../../assets/js/permission-catalog.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/common.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/permission-controls.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/audit-store.js?v=20261231-rbac"></script>
   <script>
     // ============================================================
     // 数据源 + 表 数据集（按业务域两级目录组织）
@@ -1822,9 +1824,11 @@
         sourceRow.classList.add('context-active');
         const found = findSourceCtx(sourceRow.dataset.sourceId);
         ctxTarget = { type: 'source', id: sourceRow.dataset.sourceId, domainId: found ? found.domain.id : null };
+        dsCtxMenu.dataset.kind = 'source';
       } else {
         domainRow.classList.add('context-active');
         ctxTarget = { type: 'domain', id: domainRow.dataset.domainId };
+        dsCtxMenu.dataset.kind = 'domain';
       }
       showCtxMenu(e.clientX, e.clientY);
     });
@@ -1918,6 +1922,7 @@
     }
 
     function renameTarget(target) {
+      if (!RolePermissionStore.check(target.type === "domain" ? "admin.datasource.catalog" : "admin.datasource.edit")) return;
       let labelEl = null;
       let original = '';
       if (target.type === 'domain') {
@@ -1953,6 +1958,7 @@
     }
 
     function deleteTarget(target) {
+      if (!RolePermissionStore.check(target.type === "domain" ? "admin.datasource.catalog" : "admin.datasource.delete")) return;
       if (target.type === 'domain') {
         const d = findDomain(target.id);
         if (!d) return;
@@ -2434,6 +2440,7 @@
 
     // 保存
     document.getElementById('dseBtnSave').addEventListener('click', () => {
+      if (!RolePermissionStore.check(dseCurrentMode === "edit" ? "admin.datasource.edit" : "admin.datasource.create")) return;
       const sourceKind = document.getElementById('dseSourceKind').value;
       const domain = getTreeBtnValue(document.getElementById('dseDomainBtn'));
       const type = getTreeBtnValue(document.getElementById('dseTypeBtn'));

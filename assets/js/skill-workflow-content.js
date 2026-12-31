@@ -1168,6 +1168,7 @@
     $('swAIInput').closest('.sw-ai-compose').scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function saveDraft() {
+    if (!RolePermissionStore.check("admin.skill.content")) return;
     if (!draft || !dirty) return true;
     if (!draft.name.trim()) { message('请填写内容名称。'); return false; }
     if (draft.type === 'metric' && (!Number.isInteger(Number(draft.decimals)) || draft.decimals < 0 || draft.decimals > 6)) { message('小数位应为 0 至 6 的整数。'); return false; }
@@ -1244,6 +1245,7 @@
     status(); renderGlobalTest(); updateTestParamLock(); renderConfirmationStats();
   }
   async function test() {
+    if (!RolePermissionStore.check("admin.skill.test")) return;
     if (busy || globalTest || !draft || !saveDraft() || !validateTestParams()) return;
     const captured = Store.clone(draft), settings = params();
     const wasGlobalFailure = !!skill.lastGlobalTest?.failedIds?.includes(captured.id);
@@ -1274,6 +1276,7 @@
     if (requestExecutionStop(globalTest)) renderGlobalTest();
   }
   async function testAll() {
+    if (!RolePermissionStore.check("admin.skill.test")) return;
     if (busy || globalTest) return;
     if (!skill.parts.length) return message('当前没有可测试的内容项。');
     if (!saveDraft() || !validateTestParams()) return;
@@ -1457,6 +1460,7 @@
     if (rejected) message(`${rejected} 个文件格式暂不支持，请选择图片或支持的附件格式。`);
   }
   function confirmPart() {
+    if (!RolePermissionStore.check("admin.skill.confirm")) return;
     if (busy || !draft || dirty || $('swConfirmPart').disabled) return;
     try {
       skill = updateSkill((s) => {
@@ -1470,6 +1474,7 @@
     } catch (e) { fail(e); }
   }
   function confirmAllParts() {
+    if (!RolePermissionStore.check("admin.skill.confirm")) return;
     if (busy || globalTest) return;
     if (!saveDraft()) return;
     const summary = confirmationSummary();

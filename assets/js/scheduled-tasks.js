@@ -186,7 +186,7 @@
   };
 
   window.switchWorkspaceTab = function (tab) {
-    if (tab === "records" && !currentTaskId) return;
+    if (tab === "records" && (!currentTaskId || !RolePermissionStore.check("biz.tasks.records"))) return;
     currentWorkspaceTab = tab === "records" ? "records" : "config";
     const records = currentWorkspaceTab === "records";
     const configTab = document.getElementById("taskConfigTab");
@@ -216,6 +216,7 @@
         workspaceDirty = false;
       },
       onSave(updated) {
+        if (!RolePermissionStore.check(task ? "biz.tasks.edit" : "biz.tasks.create")) return;
         if (task) {
           const index = tasks.findIndex(item => item.id === task.id);
           if (index < 0) return showToast('任务已删除，请返回列表查看');
@@ -234,12 +235,14 @@
   }
 
   window.openNewTask = function () {
+    if (!RolePermissionStore.check("biz.tasks.create")) return;
     clearRecordFilters();
     populateWorkspace(null, 'create');
     window.switchWorkspaceTab('config');
   };
 
   window.openTaskWorkspace = function (taskId, mode = 'view') {
+    if (mode === "edit" && !RolePermissionStore.check("biz.tasks.edit")) return;
     const task = getTask(taskId);
     if (!task) return;
     clearRecordFilters();
@@ -263,6 +266,7 @@
   }
 
   window.trialTask = function (taskId) {
+    if (!RolePermissionStore.check("biz.tasks.trial")) return;
     const task = getTask(taskId);
     if (!task) return;
     if (!skillAvailable(task)) { showToast("当前技能已停用或存在待确认内容，请先修改任务"); return; }
@@ -284,6 +288,7 @@
     const task = getTask(taskId);
     if (!task || task.status === "ended") return;
     const resume = task.status !== "enabled";
+    if (!RolePermissionStore.check(resume ? "biz.tasks.resume" : "biz.tasks.pause")) return;
     openTaskConfirm({
       title: resume ? "确认恢复任务？" : "确认暂停任务？",
       text: resume
@@ -327,6 +332,7 @@
   }
 
   window.confirmDeleteTask = function (taskId) {
+    if (!RolePermissionStore.check("biz.tasks.delete")) return;
     const task = getTask(taskId);
     if (!task) return;
     openTaskConfirm({
@@ -355,6 +361,7 @@
   };
 
   window.openTaskRecordConversation = function (taskId, recordId) {
+    if (!RolePermissionStore.check("biz.tasks.session")) return;
     const task = getTask(taskId);
     const record = task && (task.records || []).find(function (item) { return item.id === recordId; });
     if (!task || !record) return;

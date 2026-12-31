@@ -230,7 +230,9 @@
   </div>
 
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/permission-catalog.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/common.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/permission-controls.js?v=20261231-rbac"></script>
   <script src="../../assets/js/markdown-editor.js?v=20260719-editor-modes"></script>
   <script>
     (function () {
@@ -633,6 +635,7 @@
       }
 
       function saveValue() {
+    if (!RolePermissionStore.check("admin.instructions.edit")) return;
         try {
           localStorage.setItem(STORE_KEY, input.value || '');
           localStorage.setItem(STORE_VERSION_KEY, CURRENT_VERSION);

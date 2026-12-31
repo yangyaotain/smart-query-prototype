@@ -544,6 +544,7 @@
   function addFilter() { var d = state.drawer.draft; if (!d.filterValues) d.filterValues = []; d.filterValues.push({ alias: "", value: "" }); renderDrawer(); }
   function delFilter(idx) { var d = state.drawer.draft; if (!d.filterValues || isNaN(idx)) return; d.filterValues.splice(idx, 1); renderDrawer(); }
   function confirmProcess() {
+    if (!RolePermissionStore.check("admin.deposit.process")) return;
     var item = state.drawer.item, draft = state.drawer.draft;
     if (!item || !draft) return;
     if (!String(draft.name || "").trim()) { showToast("请填写指标名称"); return; }

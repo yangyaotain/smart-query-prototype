@@ -156,7 +156,11 @@
   function refresh(plan, data = store.snapshot()) {
     if (!data.historyReplay && ['create', 'edit', 'delete', 'help'].includes(plan.action) && !store.can(plan.action)) {
       plan.status = 'blocked'; plan.awaiting = null; plan.confirmRequested = false; plan.reply = '';
-      plan.errors = ['当前角色未获授权执行此操作，请联系管理员在【角色管理】中配置【自然语言维护指标】及对应的指标操作权限。你仍可正常问数、查看指标口径。'];
+      if (!store.can('view')) {
+        for (const key of ['draft', 'base', 'original', 'resume', 'dependencies', 'affected', 'notice', 'message']) delete plan[key];
+      }
+      const operation = { create: '新增指标', edit: '修改指标', delete: '删除指标', help: '查看指标' }[plan.action];
+      plan.errors = ['当前角色没有【自然语言维护指标】下的【' + operation + '】权限。'];
       return plan;
     }
     if (!plan.draft) return plan;
@@ -246,7 +250,7 @@
     if (previous?.historyExample && confirmed) {
       const next = nextPlan(previous, text); next.status = 'done'; next.reply = '这条历史记录已结束。如需再次维护，请说明要新增、修改或删除的指标。'; return next;
     }
-    if (previous && /按(?:这个|该|此)示例新增指标/.test(text)) {
+    if (previous?.draft && /按(?:这个|该|此)示例新增指标/.test(text)) {
       const next = fresh('create', text); next.draft = copy(previous.draft); next.draft.id = ''; next.themes = copy(previous.themes || []); next.original = copy(next.draft); return refresh(next, data);
     }
     if (active(previous) && /^(?:取消|不保存(?:了)?|暂不保存|放弃(?:这次修改)?|取消保存|取消删除|(?:这个指标)?先保留|不用修改了|不改了|算了)$/.test(text)) {
@@ -312,6 +316,11 @@
     let targets = locate(targetText, data);
     if (!targets.length && last && (/刚才|这个指标|该指标/.test(text) || (!lookup && changes && previous?.draft))) targets = [last];
     if (action === 'view') {
+      if (!data.historyReplay && !store.can("view")) {
+        plan.status = "blocked";
+        plan.errors = ["当前角色没有【自然语言维护指标】下的【查看指标】权限。"];
+        return plan;
+      }
       if (active(previous) && !previous.historyExample) {
         plan.resume = copy(previous);
         plan.notice = '刚才的维护方案已保留，可以说“继续刚才的修改”。';

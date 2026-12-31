@@ -541,11 +541,13 @@
   <script src="../../assets/js/hotline-query.js?v=20261231-export"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261230-shared"></script>
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261231-export"></script>
+  <script src="../../assets/js/permission-catalog.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/common.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/permission-controls.js?v=20261231-rbac"></script>
   <script src="../../assets/js/export-approval-store.js"></script>
-  <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
+  <script src="../../assets/js/asset-versions.js?v=20261231-rbac"></script>
   <script src="../../assets/js/board-defaults.js?v=20261218-component-save"></script>
-  <script src="../../assets/js/asset-save.js?v=20261223-actions"></script>
+  <script src="../../assets/js/asset-save.js?v=20261231-rbac"></script>
   <script>
     /* eslint-disable */
     (function () {
@@ -1183,6 +1185,7 @@
         if (!row) return;
         e.preventDefault();
         currentNode = row.parentElement;
+        ctxMenu.dataset.kind = currentNode.dataset.type === "category" ? "category" : "asset";
 
         tree.querySelectorAll('.tree-row.context-active').forEach((el) => el.classList.remove('context-active'));
         row.classList.add('context-active');
@@ -1350,6 +1353,7 @@
       }
 
       function deleteNode(node) {
+        if ((node.dataset.type !== "category" || node.querySelector(".tree-node")) && !RolePermissionStore.check("biz.board.delete")) return;
         const labelEl = node.querySelector(':scope > .tree-row > .tree-label');
         const name = labelEl.textContent;
         const isCategory = node.dataset.type === 'category';
@@ -1390,6 +1394,7 @@
       // 7. 拖拽排序
       // ====================================================================
       tree.addEventListener('dragstart', function (e) {
+        if (!RolePermissionStore.can("biz.board.catalog")) return e.preventDefault();
         const node = e.target.closest('.tree-node');
         if (!node) return;
         dragNode = node;
@@ -1628,6 +1633,7 @@
         }
       };
       window.boardExportAction = function (type) {
+        if (!RolePermissionStore.check(type === "word" ? "biz.board.exportWord" : "biz.board.exportPdf")) return;
         exportMenu.classList.add('hidden');
         const map = { pdf: 'PDF', word: 'Word' };
         if (!map[type]) return;

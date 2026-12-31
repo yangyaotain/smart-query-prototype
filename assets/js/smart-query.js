@@ -1038,7 +1038,8 @@ function formatFileSize(size) {
 }
 
 function getAllReferenceItems() {
-  return Object.values(REFERENCE_CATALOG).flatMap((groups) => groups.flatMap((group) => group.items));
+  return Object.values(REFERENCE_CATALOG).flatMap(groups => groups.flatMap(group => group.items))
+    .filter(item => RolePermissionStore.can("biz." + item.kind + ".view"));
 }
 
 function getReferenceItem(key) {
@@ -1124,7 +1125,12 @@ function renderReferencePicker(keyword = "") {
 }
 
 function openReferencePicker() {
+  if (!RolePermissionStore.check("biz.query.reference")) return;
   closeModal();
+  if (!RolePermissionStore.can("biz." + currentReferenceTab + ".view")) {
+    currentReferenceTab = currentReferenceTab === "board" ? "report" : "board";
+    if (!RolePermissionStore.check("biz." + currentReferenceTab + ".view")) return;
+  }
   pendingReferenceKeys = new Set(selectedReferences.map((item) => item.key));
   referenceModalMask?.classList.remove("hidden");
   referenceModal?.classList.remove("hidden");
@@ -1138,6 +1144,7 @@ function closeReferencePicker() {
 }
 
 function switchReferenceTab(tab, button) {
+  if (!RolePermissionStore.check("biz." + tab + ".view")) return;
   currentReferenceTab = tab === "report" ? "report" : "board";
   document.querySelectorAll("[data-reference-tab]").forEach((item) => {
     item.classList.toggle("active", item === button || item.dataset.referenceTab === currentReferenceTab);
@@ -1179,6 +1186,7 @@ function renderReferencePreview() {
 }
 
 function confirmReferenceSelection() {
+  if (!RolePermissionStore.check("biz.query.reference")) return;
   selectedReferences = Array.from(pendingReferenceKeys).map(getReferenceItem).filter(Boolean);
   renderReferencePreview();
   closeReferencePicker();
@@ -2210,7 +2218,9 @@ function buildReferenceRun(question, references) {
   let answerTitle = "引用内容分析";
   let result;
 
-  if ((wantsAppend || wantsModify) && !targetAsset) {
+  if ((wantsAppend || wantsModify) && targetAsset && !RolePermissionStore.can("biz." + targetAsset.kind + ".ai")) {
+    result = { badge: "引用分析", title: "无权执行 AI 编辑", summary: "当前角色可以查看引用内容，但没有该成果的 AI 编辑权限。", details: [] };
+  } else if ((wantsAppend || wantsModify) && !targetAsset) {
     result = {
       badge: "需要明确目标",
       title: "请明确需要处理的看板或报告",
@@ -2334,6 +2344,11 @@ function runQuestion(edit = null, options = {}) {
     attachments: QueryAttachments.getPending()
   };
   const ctx = context.followup;
+  if (!RolePermissionStore.check("biz.query.new")) return;
+  if (ctx && !RolePermissionStore.check(followupPermission(ctx.action))) return;
+  if (context.references.length && (!RolePermissionStore.check("biz.query.reference")
+      || context.references.some(ref => !RolePermissionStore.check("biz." + ref.kind + ".view")))) return;
+  if (!options.scheduled && (selectedSkillKey !== "general" || edit?.turn.skillRun?.skillId) && !RolePermissionStore.check("biz.query.skill")) return;
   const previousTurn = edit?.turn || ctx?.source || questionTurns.get(currentChatMessage);
   const inheritedScope = previousTurn?.salesScope && !previousTurn.confirmation && (ctx || /城市|拆分|按月|只看|表格|图表/.test(inputText))
     && !/华北|华南|西部|东北/.test(inputText) ? { ...previousTurn.salesScope } : null;
@@ -2349,6 +2364,11 @@ function runQuestion(edit = null, options = {}) {
       presentScheduledTaskChange(inputText, plan, edit);
       return;
     }
+  }
+  if (!options.scheduled && !ctx && !context.references.length && selectedSkillKey === "general") {
+    const mode = detectModeFromText(inputText);
+    if (["analysis", "attribution", "comparison", "trend", "template"].includes(mode)
+        && !RolePermissionStore.check(followupPermission(mode))) return;
   }
   const previousHotline = context.themes.includes(HotlineQuery.theme)
     ? (edit?.turn || questionTurns.get(currentChatMessage))?.hotline : null;
@@ -3118,6 +3138,7 @@ function finishAssetSave(item, originalKey, options, result) {
 }
 
 function saveReferenceChanges() {
+  if (!RolePermissionStore.check("biz.report.ai")) return;
   const run = activeReferenceRun;
   const result = run?.result;
   const draft = result?.reportDraft;
@@ -3400,6 +3421,8 @@ function renderTurnContent(options) {
 }
 
 function loadHistoryScenario(key, item) {
+  if (!RolePermissionStore.check("biz.history.view")) return;
+  if (item?.hasAttribute("data-scheduled-execution") && !RolePermissionStore.check("biz.tasks.session")) return;
   const isRevenueThemeExample = key === "revenueThemeConfirmation";
   if (item === activeConversationItem) {
     if (isRevenueThemeExample && !hasAllThemes()) handleThemeChange(ALL_THEMES);
@@ -4183,6 +4206,7 @@ function fileSource(button) {
 }
 
 function previewGeneratedFile(button) {
+  if (!RolePermissionStore.check("biz.query.preview")) return;
   const source = fileSource(button);
   if (!source) return showToast("当前结果不可预览，请核对数据和权限");
   const { file, hotline } = source;
@@ -4194,6 +4218,7 @@ function previewGeneratedFile(button) {
 }
 
 function downloadGeneratedFile(button, source = fileSource(button), previewConfirmed = false) {
+  if (!RolePermissionStore.check("biz.query.download")) return;
   if (!source) return showToast("当前结果不可下载，请核对数据和权限");
   const { file, hotline, turn } = source;
   if (hotline) {
@@ -4204,6 +4229,7 @@ function downloadGeneratedFile(button, source = fileSource(button), previewConfi
 }
 
 function saveGeneratedFileToReport(button) {
+  if (!RolePermissionStore.check("biz.report.create")) return;
   const source = fileSource(button);
   if (!source) return showToast("当前结果不可保存，请核对数据和权限");
   openSave("report");
@@ -4212,6 +4238,7 @@ function saveGeneratedFileToReport(button) {
 }
 
 function exportTableData(button) {
+  if (!RolePermissionStore.check("biz.query.exportExcel")) return;
   const turn = resultTurn(button);
   if (turn?.hotline) return SensitiveExport.table(turn.hotline, button, turn);
   const title = button?.closest?.(".result-table-toolbar")?.querySelector("span")?.textContent?.trim() || "表格";
@@ -4221,6 +4248,7 @@ function exportTableData(button) {
 }
 
 function addCurrentResultToDashboard(assetType, button) {
+  if (!RolePermissionStore.check("biz.dashboard.create")) return;
   const turn = resultTurn(button);
   const isTable = assetType === "table";
   const tableToolbar = button?.closest?.(".result-table-toolbar");
@@ -6607,6 +6635,7 @@ function getCurrentQueryBoardData(title) {
 }
 
 function saveCurrentResultAsBoard(button) {
+  if (!RolePermissionStore.check("biz.board.create")) return;
   const boardTitle = getCurrentResultTitle();
   openSave("board", {
     boardTitle,
@@ -6616,6 +6645,7 @@ function saveCurrentResultAsBoard(button) {
 }
 
 function saveArchivedQueryResult(token, button) {
+  if (!RolePermissionStore.check("biz.board.create")) return;
   const boardData = archivedQueryBoardData.get(token);
   if (!boardData) return;
   openSave("board", {
@@ -6657,6 +6687,7 @@ function updateBoardDraftStatus(section, run) {
 }
 
 function openBoardDraftSave(run, button) {
+  if (!RolePermissionStore.check("biz.board.ai")) return;
   const draft = run?.result?.boardDraft;
   if (!draft || !run.reference || run.result.superseded || (run.result.savedKey && !run.result.saveBase)) return;
   const base = run.result.saveBase || { key: run.reference.key, name: draft.title, category: draft.directory, kind: "board",
@@ -6764,6 +6795,7 @@ function closeModal() {
 }
 
 function saveSuccess() {
+  if (!RolePermissionStore.check("biz." + currentSaveType + ".create")) return;
   if (currentSaveType === "board") {
     const name = (document.getElementById("saveInputName").value || "").trim();
     const directory = (document.getElementById("saveDirText").textContent || "").trim();
@@ -6847,6 +6879,7 @@ function saveSuccess() {
 }
 
 function exportAction(type) {
+  if (!RolePermissionStore.check(type === "word" ? "biz.query.exportWord" : "biz.query.exportPdf")) return;
   hideExport();
   const turn = questionTurns.get(lastWordExportScope);
   if (["list","export"].includes(turn?.hotline?.kind)) {
@@ -7085,9 +7118,15 @@ const FOLLOWUP_PLACEHOLDERS = {
   template: "请输入您要模板分析的要求，例如套用模板的范围、目标月份等"
 };
 
+function followupPermission(action) {
+  return "biz.query." + ({ qa: "followup", analysis: "interpret", attribution: "reason", comparison: "compare",
+    trend: "trend", template: "template" }[action] || "followup");
+}
+
 function askFollowup(type) {
   hideAskMenu();
   const preset = followupActionPresets[type];
+  if (preset && !RolePermissionStore.check(followupPermission(preset.action))) return;
   if (!preset) return;
   const baseTitle = followupSource?.answerTitle || resultTitle?.textContent?.trim() || currentAnswerTitle || "当前问题";
   const source = followupSource?.salesScope ? { salesScope: { ...followupSource.salesScope } } : null;
@@ -7986,6 +8025,8 @@ function hydrateScheduledConversations() {
       if (anchor) anchor.insertAdjacentElement("afterend", item); else list.prepend(item);
     }
     item.dataset.scheduledHistory = "";
+    // 只有包含执行结果的会话才要求查看执行会话权限，配置对话按历史权限回放。
+    if (data.turns.some(turn => turn.scheduledRecord || turn.scheduledExecution)) item.dataset.scheduledExecution = "";
     item.dataset.scheduledTask = data.taskId || "";
     item.dataset.scheduledConversation = id;
     item.querySelector("strong").textContent = data.title;
@@ -7997,7 +8038,8 @@ function hydrateScheduledConversations() {
   filterSideHistory();
 }
 
-function presentScheduledTaskChange(text, plan, edit) {
+function presentScheduledTaskChange(text, plan, edit, source = "chat") {
+  if (plan.status === "denied") return showToast(plan.reply);
   closeQuestionEditor();
   const previous = getScheduledConversationPlan(edit);
   if (edit && edit.message !== currentChatMessage) {
@@ -8008,11 +8050,17 @@ function presentScheduledTaskChange(text, plan, edit) {
       if (card.dataset.scheduledToken === previous.token) window.ScheduledTaskChat.render(card, previous);
     });
   }
-  if (!activeConversationItem) createConversationItem("调整" + (plan.draft?.name || "定时任务配置"), "定时任务 · 配置修改");
+  if (!activeConversationItem) {
+    const viewing = plan.status === "view";
+    createConversationItem((viewing ? "查看" : "调整") + (plan.draft?.name || "定时任务配置"), viewing ? "定时任务 · 查看配置" : "定时任务 · 配置修改");
+  }
   if (plan.taskId) activeConversationItem.dataset.scheduledTask = plan.taskId;
   if (!activeConversationItem.dataset.scheduledConversation) activeConversationItem.dataset.scheduledConversation = "scheduled-chat-" + Date.now() + "-" + Math.random().toString(16).slice(2, 8);
   activeConversationItem.dataset.scheduledHistory = "";
-  if (plan.confirmRequested) window.ScheduledTaskChat.confirm(plan, activeConversationItem.dataset.scheduledConversation);
+  if (plan.confirmRequested) {
+    const result = window.ScheduledTaskChat.confirm(plan, activeConversationItem.dataset.scheduledConversation, source);
+    if (result.status === "denied") return showToast(result.reply);
+  }
   if (!edit || edit.message !== currentChatMessage) archiveCurrentMessageIfNeeded();
   const turn = {
     question: text, sentAt: new Date().toISOString(), mode: "scheduled", taskId: plan.taskId,
@@ -8028,10 +8076,12 @@ function presentScheduledTaskChange(text, plan, edit) {
 }
 
 function openScheduledTaskConfiguration(taskId) {
+  if (!RolePermissionStore.check("biz.tasks.edit")) return;
   const task = scheduledTaskStore.load().find(task => task.id === taskId);
   if (!task) { showToast("该任务已删除，请返回任务列表查看"); return; }
   const previous = getScheduledConversationPlan();
-  const continuing = previous?.taskId === task.id && ['pending', 'invalid'].includes(previous.status) && window.ScheduledTaskChat.equal(task, previous.base);
+  const continuing = RolePermissionStore.canMaintainTask("edit") && previous?.taskId === task.id
+    && ['pending', 'invalid'].includes(previous.status) && window.ScheduledTaskChat.equal(task, previous.base);
   const basePlan = continuing ? previous : null;
   const item = activeConversationItem;
   window.ScheduledTaskForm.open({
@@ -8041,7 +8091,7 @@ function openScheduledTaskConfiguration(taskId) {
       if (activeConversationItem !== item) return;
       const plan = window.ScheduledTaskChat.fromForm(task.id, draft, basePlan);
       plan.confirmRequested = true;
-      presentScheduledTaskChange("修改“" + task.name + "”的任务配置并保存。", plan);
+      presentScheduledTaskChange("修改“" + task.name + "”的任务配置并保存。", plan, null, "form");
     }
   });
 }
@@ -8081,6 +8131,7 @@ function getScheduledTaskDraft() {
 }
 
 function saveScheduledTaskFromComposer(task) {
+  if (!RolePermissionStore.check("biz.tasks.create")) return;
   const tasks = scheduledTaskStore.load();
   tasks.unshift(task);
   scheduledTaskStore.save(tasks);
@@ -8088,6 +8139,7 @@ function saveScheduledTaskFromComposer(task) {
 }
 
 function openScheduledTaskComposer() {
+  if (!RolePermissionStore.check("biz.tasks.create")) return;
   if (!window.ScheduledTaskForm) {
     showToast("定时任务组件加载失败，请刷新页面后重试");
     return;
@@ -8114,6 +8166,7 @@ function prependScheduledHistory(payload) {
   else createConversationItem(payload.name || "定时任务会话", payload.mode === "trial" ? "定时任务试运行" : "定时任务执行");
   activeConversationItem.dataset.scheduledTask = payload.taskId;
   activeConversationItem.dataset.scheduledConversation = payload.conversationId;
+  activeConversationItem.dataset.scheduledExecution = "";
   activeConversationItem.dataset.scheduledHistory = "";
 }
 
@@ -8205,6 +8258,7 @@ function completeScheduledTrialRecord(payload, parameterError, turn) {
     if (payload) sessionStorage.removeItem("smart-query-board-handoff");
   } catch (error) {}
   if (!payload || !questionInput) return;
+  if (!RolePermissionStore.check("biz.board.ai")) return;
   const reference = getReferenceItem(payload.key);
   if (reference?.boardEngine !== "ai-html") return;
   selectedReferences = [reference];
@@ -8225,6 +8279,7 @@ function completeScheduledTrialRecord(payload, parameterError, turn) {
     sessionStorage.removeItem("smart-query-report-handoff");
   } catch (error) {}
   if (!payload?.key || payload.kind !== "report" || !questionInput) return;
+  if (!RolePermissionStore.check("biz.report.ai")) return;
   resetChat();
   syncAssetReferences();
   const reference = getReferenceItem(payload.key);
@@ -8248,6 +8303,7 @@ window.addEventListener("pagehide", saveActiveConversation);
 
 (function restoreScheduledConversation() {
   const payload = scheduledTaskStore.take();
+  if (payload && !RolePermissionStore.check(payload.mode === "record" ? "biz.tasks.session" : "biz.tasks.trial")) return;
   const shouldOpenCreate = new URLSearchParams(window.location.search).get("createTask") === "1";
   if (shouldOpenCreate) window.setTimeout(openScheduledTaskComposer, 0);
   if (!payload || !questionInput) return;

@@ -961,7 +961,9 @@
   </div>
 
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/permission-catalog.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/common.js?v=20261231-rbac"></script>
+  <script src="../../assets/js/permission-controls.js?v=20261231-rbac"></script>
   <script>
     const IK_ICONS = {
       chev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5 10 8l-4.5 4.5z"/></svg>',
@@ -1286,6 +1288,7 @@
     }
 
     function saveEdit() {
+      if (!RolePermissionStore.check(IK_STATE.editMode === "add" ? "admin.industry.create" : "admin.industry.edit")) return;
       const business = document.getElementById('ikFormBusiness').value.trim();
       const synonym = document.getElementById('ikFormSynonym').value.trim();
       const explain = document.getElementById('ikFormExplain').value.trim();
@@ -1378,6 +1381,7 @@
     }
 
     function saveNameModal() {
+      if (!RolePermissionStore.check("admin.industry.catalog")) return;
       const name = document.getElementById('ikNameInput').value.trim();
       if (!name) return showToast('请填写目录名称');
       if (IK_STATE.nameMode === 'rename') {
