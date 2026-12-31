@@ -8,6 +8,7 @@ window.QueryAttachments = (() => {
   const tools = document.getElementById("attachmentImageTools");
   const scripts = new Map();
   const isFilePage = document.body?.dataset.attachmentFilePage === "true";
+  const localFile = location.protocol === "file:";
   const previewTabs = new Map();
   const uploadSession = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   let sequence = 0;
@@ -125,9 +126,20 @@ window.QueryAttachments = (() => {
     overlay.querySelector('[data-preview-action="close"]').focus();
   }
 
+  let receiveFile;
   function requestFile(type) {
     const token = new URLSearchParams(location.search).get("transfer");
-    window.opener.postMessage({ type, token }, location.origin === "null" ? "*" : location.origin);
+    if (!localFile) {
+      window.opener.postMessage({ type, token }, location.origin);
+      return;
+    }
+    // 本地文件无法用 file:// 作为可靠的 targetOrigin。只将请求和专用回传端口发给打开者。
+    const channel = new MessageChannel();
+    channel.port1.onmessage = ({ data }) => {
+      channel.port1.close();
+      receiveFile(data);
+    };
+    window.opener.postMessage({ type, token }, "*", [channel.port2]);
   }
 
   function close() {
@@ -143,7 +155,7 @@ window.QueryAttachments = (() => {
 
   function openFilePage(file, resolve, download) {
     // 在点击调用栈内同步开页，上传的 File 等新页就绪后再结构化传递。
-    const token = `${Date.now()}-${++sequence}`;
+    const token = Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, "0")).join("");
     const query = file.file || resolve ? `transfer=${encodeURIComponent(token)}` : `file=${encodeURIComponent(file.id)}`;
     const page = overlay.dataset.filePreview || "query-attachment-preview.html";
     const tab = window.open(`${page}?${query}`, "_blank");
@@ -158,10 +170,21 @@ window.QueryAttachments = (() => {
     const data = event.data;
     if (!data || !["query-attachment-ready", "query-file-download"].includes(data.type)) return;
     const entry = previewTabs.get(data.token);
-    if (!entry || event.source !== entry.tab || event.origin !== window.location.origin) return;
+    if (!entry || event.source !== entry.tab) return;
+    const replyPort = event.ports?.[0];
+    if (localFile) {
+      if (!replyPort || !["null", "file://"].includes(event.origin)) return;
+    } else if (event.origin !== location.origin) return;
     const current = entry.resolve ? entry.resolve() : entry.file;
-    if (data.type === "query-file-download" && current && entry.download) return entry.download();
-    entry.tab.postMessage({ type: "query-attachment-file", token: data.token, file: current }, event.origin === "null" ? "*" : event.origin);
+    if (data.type === "query-file-download" && current && entry.download) {
+      if (localFile) replyPort.close();
+      return entry.download();
+    }
+    const reply = { type: "query-attachment-file", token: data.token, file: current };
+    if (localFile) {
+      replyPort.postMessage(reply);
+      replyPort.close();
+    } else entry.tab.postMessage(reply, location.origin);
   });
 
   function fallback(file, message) {
@@ -316,7 +339,12 @@ window.QueryAttachments = (() => {
     ["合计", "8420", "8840", "9340", "26600", "100.8%"]
   ];
   const spreadsheet = register({ id: "sample-sales-xlsx", type: "file", name: "2026年二季度区域销售明细.xlsx", meta: "Excel · 5.4 KB", url: "../../assets/docs/query-attachments/regional-sales-q2.xlsx", rows, note: "区域销售明细 · 只读预览 · 2026 年二季度 · 金额单位：万元" });
-  const pdf = register({ id: "sample-sales-pdf", type: "file", name: "2026年二季度销售经营分析报告.pdf", meta: "PDF · 5.4 KB · 2 页", url: "../../assets/docs/query-attachments/sales-review-q2.pdf" });
+  const pdf = register({
+    id: "sample-sales-pdf", type: "file", name: "2026年二季度销售经营分析报告.pdf",
+    meta: "PDF · 5.4 KB · 2 页", url: "../../assets/docs/query-attachments/sales-review-q2.pdf",
+    // 本地双击 HTML 时无法稳定加载 PDF.js 模块，沿用原文档逐页渲染的图片，下载仍取原 PDF。
+    pages: localFile ? [1, 2].map(i => `../../assets/docs/query-attachments/sales-review-q2-page-${i}.png`) : null
+  });
   const word = register({ id: "sample-procurement-word", type: "file", name: "华润建材科技月度采购快报.docx", meta: "Word · 21 页", url: "../../assets/docs/monthly-procurement-report.docx", pages: Array.from({ length: 21 }, (_, i) => `../../assets/docs/monthly-procurement-pages/page-${String(i + 1).padStart(2, "0")}.png`) });
   const ppt = register({ id: "sample-sales-ppt", type: "file", name: "二季度销售经营汇报.pptx", meta: "PPT · 3 页", url: "../../assets/docs/query-attachments/sales-review-q2.pptx", slides: ["overview", "regions", "detail"].map((key) => `../../assets/docs/query-attachments/sales-${key}.png`) });
   const txt = register({ id: "sample-sales-txt", type: "file", name: "二季度销售分析要点.txt", meta: "TXT · UTF-8", url: "../../assets/docs/query-attachments/sales-notes-q2.txt", text: "二季度销售分析要点\n\n统计周期：2026年4月至6月\n金额单位：万元\n\n季度销售额：26,600\n季度目标：26,400\n目标完成率：100.8%\n\n区域表现\n华东：9,218，完成率108.4%\n华南：7,100，完成率101.4%\n华北：6,100，完成率95.3%，缺口300\n西部：4,182，完成率92.9%，缺口318\n\n建议：优先跟进华北重点客户订单与西部渠道转化。\n\n说明：本文件为智能问数原型固定示例数据。\n" });
@@ -352,17 +380,20 @@ window.QueryAttachments = (() => {
     };
     if (transfer && window.opener) {
       const timeout = setTimeout(missing, 8000);
-      window.addEventListener("message", (event) => {
-        if (event.source !== window.opener || event.origin !== window.location.origin || event.data?.type !== "query-attachment-file" || event.data.token !== transfer) return;
+      receiveFile = data => {
+        if (data?.type !== "query-attachment-file" || data.token !== transfer) return;
         clearTimeout(timeout);
-        if (!event.data.file) return missing();
-        if (event.data.file.generated) return showFile(event.data.file);
-        if (!event.data.file.file) return missing();
-        const received = { ...event.data.file, url: URL.createObjectURL(event.data.file.file) };
+        if (!data.file) return missing();
+        if (data.file.generated) return showFile(data.file);
+        if (!data.file.file) return missing();
+        const received = { ...data.file, url: URL.createObjectURL(data.file.file) };
         const previous = files.get(received.id);
         if (previous?.file) URL.revokeObjectURL(previous.url);
         files.delete(received.id);
         showFile(received);
+      };
+      if (!localFile) window.addEventListener("message", (event) => {
+        if (event.source === window.opener && event.origin === location.origin) receiveFile(event.data);
       });
       requestFile("query-attachment-ready");
     } else {

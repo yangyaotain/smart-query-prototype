@@ -143,9 +143,10 @@ window.QueryDocument = (() => {
     if (!data && format === "excel") {
       const sheets = file.rows ? [{ name: file.note.split(" · ")[0], columns: file.rows[0], rows: file.rows.slice(1) }] : await readWorkbook(file, load);
       data = { workbook: { fileName: file.name, sheets } };
-    } else if (!data && format === "ppt") {
-      const pages = file.slides ? file.slides.map((src, i) => ({ label: "第 " + (i + 1) + " 页", source: true, html: '<img src="' + esc(src) + '" alt="">' })) : await readSlides(file, load);
-      data = { pptData: { pages } };
+    } else if (!data && (format === "ppt" || (format === "pdf" && file.pages))) {
+      const images = format === "ppt" ? file.slides : file.pages;
+      const pages = images ? images.map((src, i) => ({ label: "第 " + (i + 1) + " 页", source: true, html: '<img src="' + esc(src) + '" alt="">' })) : await readSlides(file, load);
+      data = format === "ppt" ? { pptData: { pages } } : { pdfData: { fileName: file.name, pages } };
     } else if (!data && format === "word") data = await readWord(file, load);
     else if (!data && format === "pdf") data = await readPdf(file);
     if (format === "excel" && (!location.hostname || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname))) {
