@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>导出管理 - 智能问数</title>
+  <link rel="stylesheet" href="../../assets/css/theme.css">
+  <link rel="stylesheet" href="../../assets/css/business.css">
+  <link rel="stylesheet" href="../../assets/css/scheduled-tasks.css">
+  <link rel="stylesheet" href="../../assets/css/export-management.css">
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
+  <script defer src="../../assets/js/admin-tables.js"></script>
+  <link rel="stylesheet" href="../../assets/css/drawers.css">
+  <link rel="stylesheet" href="../../assets/css/buttons.css">
+</head>
+<body class="schedule-page-body">
+  <header class="topbar" data-business-nav="export-management"></header>
+  <main class="schedule-shell">
+    <section class="schedule-view ex-page">
+      <div class="schedule-page-head"><div><h1>导出管理</h1><p id="exHint"></p></div></div>
+      <section class="task-list-card" id="exList">
+        <nav id="exTabs" aria-label="导出管理"></nav>
+        <form class="task-filter-bar" id="exFilters">
+          <div class="task-keyword-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16 16l5 5"></path></svg>
+            <input type="search" id="exKeyword" aria-label="搜索申请" placeholder="申请编号、文件名称">
+          </div>
+          <select id="exState" aria-label="审批状态"></select>
+          <label>申请时间 <input type="date" id="exStart" aria-label="申请开始日期"></label>
+          <label>至 <input type="date" id="exEnd" aria-label="申请结束日期"></label>
+          <button type="submit" class="primary-btn filter-query-btn" data-sq-icon="search">查询</button>
+          <button type="button" id="exReset" class="ghost-btn filter-reset-btn" data-sq-icon="reset">重置</button>
+        </form>
+        <div class="task-table-wrap">
+          <table class="task-table" data-sq-table="exports" aria-label="导出申请"><thead id="exHead"></thead><tbody id="exRows"></tbody></table>
+          <div id="exEmpty" class="task-empty hidden"><strong>没有符合条件的申请</strong><p>请调整筛选条件后再查询。</p></div>
+        </div>
+        <div class="task-list-foot"><span id="exCount"></span><div id="exPager"></div></div>
+      </section>
+    </section>
+  </main>
+  <script src="../../assets/vendor/docx-preview/jszip.min.js"></script>
+  <script src="../../assets/js/drawers.js"></script>
+  <script src="../../assets/js/common.js?v=20261231-export"></script>
+  <script src="../../assets/js/hotline-query.js?v=20261231-export"></script>
+  <script src="../../assets/js/export-approval-store.js"></script>
+  <script src="../../assets/js/sensitive-export.js"></script>
+  <script src="../../assets/js/export-management.js"></script>
+</body>
+</html>

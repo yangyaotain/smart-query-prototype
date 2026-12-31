@@ -1,33 +1,36 @@
-// 管理端业务表格。文档内容、富文本编辑区和导出用的表格不参与。
+// 两端共用。业务端仅接入显式标记的表格，避免改变文档、画布和导出内容。
 (() => {
   'use strict';
-  const selector = 'table:is(.data-table,.ki-table,.ik-table,.ks-table,.um-table,.of-table,.oi-table,.at-models-table,.dmd-table,.dmd-fields-table,.sw-result-table)';
+  const selector = document.querySelector('.admin-shell')
+    ? 'table:is([data-sq-table],.sq-admin-table,.data-table,.ki-table,.ik-table,.ks-table,.um-table,.of-table,.oi-table,.at-models-table,.dmd-table,.dmd-fields-table,.sw-result-table)'
+    : 'table[data-sq-table]';
   const layouts = new Map();
   const mounted = new WeakMap();
   let drag = null;
 
-  function minimum(cell, label) {
-    const configured = parseFloat(getComputedStyle(cell).getPropertyValue('--sq-col-min'));
+  function minimum(cell, label, style) {
+    const configured = parseFloat(style.getPropertyValue('--sq-col-min'));
     if (configured) return configured;
     // 操作列的原始宽度按最多按钮数预留，筛选到操作较少的行时也不缩窄。
     if (label === '操作') return parseFloat(cell.style.width) || 124;
     if (cell.querySelector('.oi-sort-head')) return label.length * 13 + 40;
     if (cell.matches('.sortable')) return 100;
     if (label.includes('状态')) return 88;
+    if (cell.closest('[data-sq-table]')) return Math.max(68, Math.min(160, label.length * 13 + 26));
     return 68;
   }
 
   // 手动调整的列使用像素值。缩窄后优先把空白交给右侧未调整的内容列。
   function columnWidths(state) {
-    const { columns, changes, available } = state;
+    const { columns, changes } = state;
     const widths = columns.map((col, i) => changes.get(i) ?? col.base);
-    const spare = available - widths.reduce((sum, width) => sum + width, 0);
-    if (spare > 0.5) {
-      const last = Math.max(-1, ...changes.keys());
-      const free = columns.map((col, i) => i > last && !col.fixed);
-      let index = free.findLastIndex((ok, i) => ok && !columns[i].action);
-      if (index < 0) index = free.lastIndexOf(true);
-      if (index !== -1) widths[index] += spare;
+    // 按默认列宽计算差额，窄屏已有的横向滚动不计入拖动量。
+    for (const [index, width] of changes) {
+      const spare = columns[index].base - width;
+      const free = (col, i) => i > index && !changes.has(i) && !col.fixed && !col.action;
+      let target = columns.findIndex((col, i) => free(col, i) && col.grow);
+      if (target < 0 && spare > 0) target = columns.findIndex(free);
+      if (target >= 0) widths[target] = Math.max(columns[target].min, widths[target] + spare);
     }
     return widths;
   }
@@ -38,10 +41,14 @@
     const sized = widths.some((width, i) => width !== columns[i].natural);
     table.classList.toggle('sq-sized', sized);
     if (sized) table.style.setProperty('--sq-table-width', widths.reduce((a, b) => a + b, 0) + 'px');
+    else table.style.removeProperty('--sq-table-width');
     columns.forEach(({ cell, col, grip }, i) => {
       if (sized) {
         cell.style.setProperty('--sq-col-width', widths[i] + 'px');
         if (col) col.style.setProperty('--sq-col-width', widths[i] + 'px');
+      } else {
+        cell.style.removeProperty('--sq-col-width');
+        col?.style.removeProperty('--sq-col-width');
       }
       if (grip) grip.setAttribute('aria-valuenow', Math.round(widths[i]));
     });
@@ -73,6 +80,8 @@
   }
 
   function resize(state, index, width) {
+    if (!state.available) measure(state);
+    if (!state.available) return;
     const column = state.columns[index];
     if (width == null) state.changes.delete(index);
     else state.changes.set(index, Math.max(column.min, Math.round(width)));
@@ -172,12 +181,15 @@
     if (!row?.cells.length || !table.isConnected) return;
     const old = mounted.get(table);
     if (old?.row === row && old.columns.length === row.cells.length &&
-        old.columns.every((col, i) => col.cell === row.cells[i])) return;
-    if (old) old.columns.forEach(col => col.grip?.remove());
+        old.columns.every((col, i) => col.cell === row.cells[i] && (col.fixed || col.grip?.isConnected))) return;
+    // 历史问答会复制整块 DOM，复制的分隔线没有事件，必须重新绑定。
+    table.querySelectorAll(':scope > thead .sq-col-grip').forEach(grip => grip.remove());
     let wrap = table.parentElement;
     // 带内边距的卡片、映射区还包含空状态和操作按钮，只有表格本身滚动。
-    if (wrap.matches('.admin-card-body, .dmd-section')) {
+    if (wrap.matches('.admin-card-body, .dmd-section, .sensitive-preview, .dash-table-wrap') ||
+        table.previousElementSibling?.matches('.result-table-toolbar')) {
       wrap = document.createElement('div');
+      wrap.dataset.sqTableWrap = '';
       table.before(wrap);
       wrap.appendChild(table);
     }
@@ -188,10 +200,13 @@
     const columns = Array.from(row.cells, (cell, i) => {
       const label = (cell.querySelector('.oi-sort-head > span') || cell).textContent.trim();
       const fixed = !label || label === '序号' || !!cell.querySelector('input[type=checkbox]');
-      return { cell, label, fixed, col: cols[i], action: label === '操作', min: fixed ? 0 : minimum(cell, label) };
+      const style = getComputedStyle(cell);
+      return { cell, label, fixed, col: cols[i], action: label === '操作',
+        grow: style.getPropertyValue('--sq-col-grow').trim() === '1',
+        min: fixed ? 0 : minimum(cell, label, style) };
     });
     // 表头可能因查询、排序、切换页签或重建抽屉被整体替换。按列结构隔离本页内存记录。
-    const key = JSON.stringify([table.className, ...columns.map(item => item.label)]);
+    const key = JSON.stringify([table.dataset.sqTable, table.className, ...columns.map(item => item.label)]);
     if (!layouts.has(key)) layouts.set(key, new Map());
     const state = { table, wrap, row, columns, changes: layouts.get(key) };
     mounted.set(table, state);
@@ -200,6 +215,19 @@
     measure(state);
   }
 
+  // 仅处理用于保存的副本，保留源表格和当前页面的列宽。
+  window.SQTable = {
+    cleanClone(root) {
+      root.querySelectorAll('table[data-sq-table]').forEach(table => {
+        table.querySelectorAll('.sq-col-grip').forEach(grip => grip.remove());
+        table.classList.remove('sq-admin-table', 'sq-sized');
+        table.style.removeProperty('--sq-table-width');
+        table.querySelectorAll('th, col').forEach(cell => cell.style.removeProperty('--sq-col-width'));
+        table.removeAttribute('data-sq-table');
+        if (table.parentElement?.hasAttribute('data-sq-table-wrap')) table.parentElement.replaceWith(table);
+      });
+    }
+  };
   document.querySelectorAll(selector).forEach(mount);
   new MutationObserver(records => {
     if (drag && !drag.grip.isConnected) endDrag(true);

@@ -299,6 +299,7 @@ window.QueryAttachments = (() => {
       const file = activeFiles[activeIndex];
       if (file?.generated) {
         if (!window.opener || window.opener.closed) return showToast("原问数页面已关闭，请重新打开文件");
+        if (file.plainExport) return SensitiveExport.confirmPlain(()=>requestFile("query-file-download"));
         requestFile("query-file-download");
         return;
       }

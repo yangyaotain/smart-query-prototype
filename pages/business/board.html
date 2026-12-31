@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>我的看板 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261231-export" />
   <link rel="stylesheet" href="../../assets/css/asset-save.css?v=20261218" />
   <style>
     .board-page .module-content {
@@ -135,17 +135,7 @@
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body class="board-page">
-  <header class="topbar">
-    <div class="top-left"><div class="logo">数</div><div class="product-name">智能问数</div></div>
-    <nav class="top-menu">
-      <button class="menu-item" onclick="goTo('smart-query.html')">智能问数</button>
-      <button class="menu-item" onclick="goTo('dashboard.html')">我的仪表盘</button>
-      <button class="menu-item active">我的看板</button>
-      <button class="menu-item" onclick="goTo('report.html')">我的报告</button>
-      <button class="menu-item" onclick="goTo('scheduled-tasks.html')">定时任务</button>
-    </nav>
-    <div class="top-actions"><a class="requirements-link icon-btn" href="requirements.html" target="_blank" rel="noopener noreferrer" aria-label="新窗口打开需求说明"><span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg></span><span>需求说明</span></a><button data-sq-icon="settings" class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')">管理后台</button><button class="user-trigger" type="button"><div class="avatar">张</div><strong>张三</strong><span class="dropdown-arrow"></span></button></div>
-  </header>
+  <header class="topbar" data-business-nav="board"></header>
 
   <main class="business-page">
     <aside class="module-sidebar">
@@ -548,10 +538,11 @@
   </aside>
 
   <script src="../../assets/js/echarts.min.js"></script>
-  <script src="../../assets/js/hotline-query.js?v=20261230-shared"></script>
+  <script src="../../assets/js/hotline-query.js?v=20261231-export"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261230-shared"></script>
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/common.js?v=20261231-export"></script>
+  <script src="../../assets/js/export-approval-store.js"></script>
   <script src="../../assets/js/asset-versions.js?v=20261221-history-save"></script>
   <script src="../../assets/js/board-defaults.js?v=20261218-component-save"></script>
   <script src="../../assets/js/asset-save.js?v=20261223-actions"></script>
@@ -1640,6 +1631,21 @@
         exportMenu.classList.add('hidden');
         const map = { pdf: 'PDF', word: 'Word' };
         if (!map[type]) return;
+        const items = BOARD_DATA[currentBoardId]?.componentItems || [];
+        const lists = items.map(item => item.chartId && (DashboardAssets.get(item.chartId,true) || item.assetSnapshot)?.hotline)
+          .filter(data => ['list','export'].includes(data?.kind));
+        if (lists.length) {
+          const rights = RolePermissionStore.hotlineAccess();
+          if (!rights.query || !rights.excel) return showToast('当前无权导出看板中的热线明细');
+          const masked = lists.map(data => HotlineQuery.describe(data, {...rights,plain:false}));
+          if (masked.some(result => !result.matrix)) return showToast('明细数据已变化，请重新核对看板');
+          const auth = masked.some(result => result.mode === '脱敏') ? '脱敏导出' : '授权字段导出';
+          AuditTrail.log('我的看板',auth,'看板明细按授权范围导出为 '+map[type],{
+            file: '看板明细.' + (type === 'word' ? 'doc' : 'pdf'), auth, scene:'ticket', plain:false,
+            fields:rights.fields, count:masked.reduce((sum,result)=>sum+result.matrix.length-1,0)
+          });
+          return showToast('已按'+auth+'规则导出为 '+map[type]);
+        }
         showToast('已导出为 ' + map[type]);
       };
 

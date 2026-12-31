@@ -193,9 +193,13 @@
 #detailBody section + section { margin-top: 14px; }
 #detailBody section > header { margin-bottom: 14px; flex-wrap: wrap; }
 #detailBody h4, #auditExport h4 { margin: 0; font-size: 16px; color: var(--heading); }
-#detailBody .sq-admin-table { min-width: 440px; --sq-cell-x: 10px; }
-#detailBody .sq-admin-table:has(th:nth-child(5)) { min-width: 650px; }
-#detailBody .sq-admin-table:has(th:nth-child(6)) { min-width: 740px; }
+#detailBody .sq-admin-table { --sq-cell-x: 10px; }
+#detailBody .sq-admin-table:not(.sq-sized) { min-width: 440px; }
+#detailBody .sq-admin-table:not(.sq-sized):has(th:nth-child(5)) { min-width: 650px; }
+#detailBody .sq-admin-table:not(.sq-sized):has(th:nth-child(6)) { min-width: 740px; }
+#detailBody .au-related th:first-child { width: 164px; --sq-col-min: 104px; }
+#detailBody .au-related th:nth-child(3) { --sq-col-grow: 1; }
+#detailBody .au-related:has([data-do=select-record]) th:last-child { width: 98px; --sq-col-min: 94px; }
 #detailBody .sq-admin-table th { white-space: nowrap; }
 #detailBody .sq-admin-table :is(td,th):last-child:has(button) { width: 98px; }
 #detailBody .sq-admin-table td { line-height: 1.6; }

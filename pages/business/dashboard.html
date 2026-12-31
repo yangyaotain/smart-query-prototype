@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>我的仪表盘 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261231-export" />
   <style>
     .preview-drawer .drawer-head > div:first-child {
       min-width: 0;
@@ -23,25 +23,13 @@
     }
 
   </style>
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
+  <script defer src="../../assets/js/admin-tables.js"></script>
   <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="top-left"><div class="logo">数</div><div class="product-name">智能问数</div></div>
-    <nav class="top-menu">
-      <button class="menu-item" onclick="goTo('smart-query.html')">智能问数</button>
-      <button class="menu-item active">我的仪表盘</button>
-      <button class="menu-item" onclick="goTo('board.html')">我的看板</button>
-      <button class="menu-item" onclick="goTo('report.html')">我的报告</button>
-      <button class="menu-item" onclick="goTo('scheduled-tasks.html')">定时任务</button>
-    </nav>
-    <div class="top-actions">
-      <a class="requirements-link icon-btn" href="requirements.html" target="_blank" rel="noopener noreferrer" aria-label="新窗口打开需求说明"><span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg></span><span>需求说明</span></a>
-      <button data-sq-icon="settings" class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')">管理后台</button>
-      <button class="user-trigger" type="button"><div class="avatar">张</div><strong>张三</strong><span class="dropdown-arrow"></span></button>
-    </div>
-  </header>
+  <header class="topbar" data-business-nav="dashboard"></header>
 
   <main class="business-page">
     <aside class="module-sidebar">
@@ -110,7 +98,7 @@
 
         <!-- 表格视图 -->
         <div class="dash-table-wrap hidden" id="tableView">
-          <table class="dash-table" id="dashTable">
+          <table class="dash-table" id="dashTable" data-sq-table="dashboard">
             <thead>
               <tr>
                 <th class="col-check"><label class="cb"><input type="checkbox" id="checkAll" /><span class="cb-box"></span></label></th>
@@ -165,7 +153,7 @@
           <span class="chart-meta" id="previewTableMeta">近 30 天数据</span>
         </div>
         <div class="inline-table">
-          <table id="previewTable"></table>
+          <table id="previewTable" data-sq-table="dashboard-preview"></table>
         </div>
       </section>
 
@@ -197,10 +185,11 @@
   </section>
 
   <script src="../../assets/js/echarts.min.js"></script>
-  <script src="../../assets/js/hotline-query.js?v=20261230-shared"></script>
+  <script src="../../assets/js/hotline-query.js?v=20261231-export"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261230-shared"></script>
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/common.js?v=20261231-export"></script>
+  <script src="../../assets/js/export-approval-store.js"></script>
   <script>
     (function () {
       const tree = document.getElementById('dirTree');

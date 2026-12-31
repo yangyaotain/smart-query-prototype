@@ -5,28 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>定时任务 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261231-export" />
   <link rel="stylesheet" href="../../assets/css/skill-picker.css?v=20260914-skill-copy" />
   <link rel="stylesheet" href="../../assets/css/scheduled-tasks.css?v=20261224-drawers" />
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
+  <script defer src="../../assets/js/admin-tables.js"></script>
   <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body class="schedule-page-body">
-  <header class="topbar">
-    <div class="top-left"><div class="logo">数</div><div class="product-name">智能问数</div></div>
-    <nav class="top-menu">
-      <button class="menu-item" onclick="goTo('smart-query.html')">智能问数</button>
-      <button class="menu-item" onclick="goTo('dashboard.html')">我的仪表盘</button>
-      <button class="menu-item" onclick="goTo('board.html')">我的看板</button>
-      <button class="menu-item" onclick="goTo('report.html')">我的报告</button>
-      <button class="menu-item active">定时任务</button>
-    </nav>
-    <div class="top-actions">
-      <a class="requirements-link icon-btn" href="requirements.html" target="_blank" rel="noopener noreferrer" aria-label="新窗口打开需求说明"><span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg></span><span>需求说明</span></a>
-      <button data-sq-icon="settings" class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')">管理后台</button>
-      <button class="user-trigger" type="button"><div class="avatar">张</div><strong>张三</strong><span class="dropdown-arrow"></span></button>
-    </div>
-  </header>
+  <header class="topbar" data-business-nav="scheduled-tasks"></header>
 
   <main class="schedule-shell">
     <section id="taskListView" class="schedule-view">
@@ -52,7 +40,7 @@
           <button data-sq-icon="reset" class="ghost-btn filter-reset-btn" type="button" onclick="resetTaskFilters()"><span>重置</span></button>
         </div>
         <div class="task-table-wrap">
-          <table class="task-table"><thead><tr><th>任务名称</th><th>分析配置</th><th>执行计划</th><th>任务状态</th><th>下次执行</th><th>最近执行</th><th class="sq-action-head">操作</th></tr></thead><tbody id="taskTableBody"></tbody></table>
+          <table class="task-table" data-sq-table="tasks"><thead><tr><th>任务名称</th><th>分析配置</th><th>执行计划</th><th>任务状态</th><th>下次执行</th><th>最近执行</th><th class="sq-action-head">操作</th></tr></thead><tbody id="taskTableBody"></tbody></table>
           <div id="taskEmpty" class="task-empty hidden"><span><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"></rect><path d="M9 9h6"></path><path d="M9 13h6"></path></svg></span><strong>没有找到符合条件的任务</strong><p>调整查询条件，或点击“新建任务”创建任务。</p></div>
         </div>
         <div class="task-list-foot"><span id="taskCountText">共 0 条任务</span><span>时间均为北京时间（UTC+8）</span></div>
@@ -83,7 +71,7 @@
           <button data-sq-icon="reset" class="ghost-btn record-reset-btn" type="button" onclick="resetRecordFilters()"><span>重置</span></button>
         </div>
         <div class="record-table-wrap">
-          <table class="record-table"><thead><tr><th>执行时间</th><th>触发方式</th><th>执行状态</th><th>执行耗时</th><th>执行结果</th><th>操作</th></tr></thead><tbody id="recordTableBody"></tbody></table>
+          <table class="record-table" data-sq-table="records"><thead><tr><th>执行时间</th><th>触发方式</th><th>执行状态</th><th>执行耗时</th><th>执行结果</th><th>操作</th></tr></thead><tbody id="recordTableBody"></tbody></table>
           <div id="recordEmpty" class="task-empty records-empty hidden"><span><svg viewBox="0 0 24 24"><path d="M8 6h12"></path><path d="M8 12h12"></path><path d="M8 18h12"></path><circle cx="4" cy="6" r="1"></circle><circle cx="4" cy="12" r="1"></circle><circle cx="4" cy="18" r="1"></circle></svg></span><strong>没有符合条件的执行记录</strong><p>调整查询条件后重新查看。</p></div>
         </div>
         <div class="record-pagination">
@@ -104,7 +92,9 @@
   <div id="toast" class="toast hidden">操作成功</div>
 
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/common.js?v=20261231-export"></script>
+  <script src="../../assets/js/hotline-query.js?v=20261231-export"></script>
+  <script src="../../assets/js/export-approval-store.js"></script>
   <script src="../../assets/js/skill-template-sample.js?v=20260911"></script>
   <script src="../../assets/js/analysis-theme.js?v=20261224-drawers"></script>
   <script src="../../assets/js/skill-workflow-store.js?v=20261127-unified-analysis"></script>

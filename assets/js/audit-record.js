@@ -33,7 +33,8 @@ window.AuditRecord = (() => {
     return (start?"…":"")+line.slice(start,start+64)+(line.length>start+64?"…":"");
   }
   const fieldHead = ["数据表","字段名称","物理字段","字段用途","敏感类型","处理方式"];
-  const fields = r => r.fields.map(f=>[f.name+" / "+f.table,f.label,f.key,f.usage,f.sensitive||"—",f.sensitive ? r.mask : "—"]);
+  const fields = r => r.fields.map(f=>[f.name+" / "+f.table,f.label,f.key,f.usage,f.sensitive ? f.sensitive : "—",
+    !f.sensitive ? "—" : r.file && r.reveal ? (r.reveal.includes(f.label)?"明文":"脱敏") : r.mask]);
   const basic = r => ({
     日志编号:r.id,请求编号:r.req,时间:stamp(r.time,true),操作人:r.name,账号:r.account,所属部门:r.dept,
     操作时角色:r.role,"来源 IP":r.ip,终端:r.auto?"调度服务":"Windows / Chrome",所属端:r.end,功能模块:r.module,
@@ -56,6 +57,7 @@ window.AuditRecord = (() => {
     if (!can(target)) return [];
     return db[target].filter(t=>{
       if (r.id===t.id) return false;
+      if (r.application && t.application===r.application) return true;
       if (r.tab==="sql" && target==="data") return t.sqlId===r.id;
       if (r.tab==="data" && target==="sql") return t.id===r.sqlId;
       if (target==="op" && r.tab==="op") return t.req===r.parent || t.parent===r.req;
@@ -125,6 +127,7 @@ window.AuditRecord = (() => {
   }
   function detail(r,db) {
     const items=basic(r);
+    const showFields = can("data","fields") && (r.tab==="data" || can("sql","full"));
     const overview={
       [({op:"操作时间",sql:"开始时间",data:"访问时间"})[r.tab]]:items.时间,
       [r.tab==="data"?"访问人":"操作人"]:r.name+"（"+r.account+"）",
@@ -150,6 +153,9 @@ window.AuditRecord = (() => {
       所属部门:r.dept,操作时角色:r.role,"来源 IP":r.ip,终端:items.终端,执行身份:items.执行身份,
       会话编号:r.chat,任务执行编号:r.task,任务名称:r.taskName,任务创建人:r.task?r.name:"",
       来源请求:r.parent,业务对象:r.title,查询范围:r.criteria,
+      ...(r.application ? {申请编号:r.application} : {}),
+      ...(r.auth ? {授权方式:r.auth} : {}),
+      ...(r.reveal?.length && (r.tab==="op" || showFields) ? {涉及明文字段:r.reveal.join("、")} : {}),
       ...(r.tab==="sql"?{
         结束时间:r.ms==null?"—":stamp(r.time+r.ms,true),数据库类型:r.engine,数据库名称:r.db||"—",
         生成方式:r.retry?"AI 自动修正":r.module==="智能问数"?"AI 自动生成":"业务配置"
@@ -164,10 +170,9 @@ window.AuditRecord = (() => {
         attempts.map(o=>[stamp(o.time,true),o.stage,o.status,cost(o.ms),o.error||"修正后执行成功"])));
     }
     if (r.tab!=="op") {
-      const showFields = can("data","fields") && (r.tab==="data" || can("sql","full"));
       html += section("数据资源明细",showFields?grid(fieldHead,fields(r)):values({数据表:resources(r),涉及敏感字段:r.sensitive?"是":"否"}));
       if (r.sensitive) html += section("敏感数据处理",values({敏感字段:showFields?r.fields.filter(f=>f.sensitive).map(f=>f.label).join("、"):"涉及敏感字段",
-        明文访问:r.mask==="—"?"未输出":r.plain?"已授权":"未授权",实际处理:r.mask==="—"?"未输出敏感数据":r.plain?"明文展示":"姓名及联系方式按类型脱敏"}),r.mask!=="—"?tag(r.mask):"");
+        明文访问:r.mask==="—"?"未输出":r.plain?"已授权":"未授权",实际处理:r.mask==="—"?"未输出敏感数据":r.plain?r.application?"仅审批字段明文导出":"明文展示":"姓名及联系方式按类型脱敏"}),r.mask!=="—"?tag(r.mask):"");
     }
     if (r.file) html += section("导出信息",values({文件名称:r.file,文件格式:r.file.split(".").pop().toUpperCase(),导出数量:number(r.count),
       字段数量:r.tab==="data"?r.fields.filter(f=>f.usage==="结果输出").length:null,权限校验:r.status==="成功"?"通过":"—",处理方式:r.mask}));
@@ -187,11 +192,11 @@ window.AuditRecord = (() => {
   }
   function sheets(t,rows,selected) {
     if (!can(t,"export") || selected.some(k=>!options(t).includes(k))) throw Error("权限已变化");
-    const headers = [...Object.keys(basic(rows[0])),"操作内容","会话编号","任务执行编号","来源请求","数据源","分析主题"];
+    const headers = [...Object.keys(basic(rows[0])),"操作内容","会话编号","任务执行编号","来源请求","数据源","分析主题","申请编号","授权方式"];
     if (t==="sql") headers.push("SQL 摘要","执行耗时（ms）","返回行数","涉及敏感数据");
     if (t==="data") headers.push("数据表","数据量","处理方式","涉及敏感数据","关联 SQL 编号");
     const matrix = rows.map(r=>{
-      const line = [...Object.values(basic(r)),r.text,r.chat,r.task,r.parent,r.source,r.theme];
+      const line = [...Object.values(basic(r)),r.text,r.chat,r.task,r.parent,r.source,r.theme,r.application,r.auth];
       if (t==="sql") line.push(r.type+" · "+r.stage,r.ms,r.count,r.sensitive?"是":"否");
       if (t==="data") line.push(resources(r),r.count,r.mask,r.sensitive?"是":"否",r.sqlId);
       return line;

@@ -2838,6 +2838,7 @@ function applyGeneratedFileProfile(profile, completed, section = fileResult) {
   icon.classList.add(`is-${file.type}`);
   icon.textContent = ({ word: "W", pdf: "PDF", excel: "X", ppt: "PPT" })[file.type] || "文";
   const card = section.querySelector(".generated-file-card");
+  card.querySelector(".ex-card")?.remove();
   card.dataset.skillReport = JSON.stringify(file);
   const previewable = file.previewable || file.previewText || ["word", "pdf", "ppt", "excel"].includes(file.type);
   card.querySelector("[data-generated-preview]").classList.toggle("hidden", !previewable);
@@ -2911,6 +2912,7 @@ function renderHotlineResult(message, data) {
   box.querySelector("p").textContent = result.summary;
   if (result.file) {
     renderCompletedFileHistory({ artifact: result.file }, message);
+    SensitiveExport.card(message, questionTurns.get(message));
     const info = message.querySelector(".file-result-section .generated-file-info");
     HotlineQuery.fileMeta(result).then(meta => {
       if (info.querySelector("strong").textContent === result.filename) info.querySelector("span").textContent = meta;
@@ -4185,13 +4187,16 @@ function previewGeneratedFile(button) {
     const output = QueryFiles.describe(file, hotline);
     return output?.name === file.name ? output : null;
   };
-  QueryAttachments.openFilePage(file, resolve, () => downloadGeneratedFile(button, source));
+  QueryAttachments.openFilePage(file, resolve, () => downloadGeneratedFile(button, source, true));
 }
 
-function downloadGeneratedFile(button, source = fileSource(button)) {
+function downloadGeneratedFile(button, source = fileSource(button), previewConfirmed = false) {
   if (!source) return showToast("当前结果不可下载，请核对数据和权限");
   const { file, hotline, turn } = source;
-  if (hotline) return HotlineQuery.download(hotline, button, turn);
+  if (hotline) {
+    if (HotlineQuery.describe(hotline).file?.name !== file.name) return showToast("访问权限已变化，请重新查看文件");
+    return HotlineQuery.download(hotline, button, turn, null, {confirmed:previewConfirmed});
+  }
   return QueryFiles.download(file, turn);
 }
 
@@ -4205,7 +4210,7 @@ function saveGeneratedFileToReport(button) {
 
 function exportTableData(button) {
   const turn = resultTurn(button);
-  if (turn?.hotline) return HotlineQuery.download(turn.hotline, button, turn);
+  if (turn?.hotline) return SensitiveExport.table(turn.hotline, button, turn);
   const title = button?.closest?.(".result-table-toolbar")?.querySelector("span")?.textContent?.trim() || "表格";
   const table = button?.closest(".result-table-toolbar")?.parentElement.querySelector("table");
   window.AuditStore?.output(turn, title + ".xlsx", table?.querySelectorAll("tbody tr").length);
@@ -6509,6 +6514,7 @@ function cloneSerializableChartOption(dom) {
 function serializeResultNodeForBoard(node, chartOptions) {
   if (!node) return "";
   const clone = node.cloneNode(true);
+  window.SQTable?.cleanClone(clone);
   clone.classList.remove("hidden");
   const sourceCharts = Array.from(node.querySelectorAll(".chart-canvas, .report-chart-canvas"));
   const clonedCharts = Array.from(clone.querySelectorAll(".chart-canvas, .report-chart-canvas"));
@@ -6839,6 +6845,23 @@ function saveSuccess() {
 
 function exportAction(type) {
   hideExport();
+  const turn = questionTurns.get(lastWordExportScope);
+  if (["list","export"].includes(turn?.hotline?.kind)) {
+    const rights = RolePermissionStore.hotlineAccess();
+    if (!rights.excel || !rights.query) return showToast("当前角色无权导出该清单");
+    // 整体回答不复用在线明文 DOM，也不复用单次 Excel 下载授权。
+    const result = HotlineQuery.describe({...turn.hotline,kind:"list",file:false},{...rights,plain:false});
+    if (!result.matrix) return showToast("当前结果不可导出，请重新查询");
+    const name = result.sheetName + "-" + result.mode + (type==="word" ? ".doc" : ".pdf");
+    if (type==="word") {
+      const root = lastWordExportScope.cloneNode(true);
+      root.querySelector(".insight-box p").textContent = result.summary;
+      fillDetailTable(root.querySelector(".inline-table"),result.matrix[0],result.matrix.slice(1));
+      wordTriggerDownload(wordBuildReportHTML(root,"qa",result.sheetName),name);
+    }
+    window.AuditStore?.output(turn,name,result.matrix.length-1,{...rights,plain:false});
+    return showToast(result.mode+"清单导出已开始");
+  }
   if (type === "word") {
     exportWordReport(lastWordExportScope);
     return;
@@ -7521,7 +7544,8 @@ function wordCleanTable(tableEl) {
   const clone = tableEl.cloneNode(true);
   clone.removeAttribute("class");
   clone.removeAttribute("style");
-  clone.querySelectorAll("svg").forEach((s) => s.remove());
+  clone.querySelectorAll("svg, .sq-col-grip").forEach((s) => s.remove());
+  clone.removeAttribute("data-sq-table");
   clone.querySelectorAll("*").forEach((el) => {
     el.removeAttribute("class");
     if (el.hasAttribute("style")) {
@@ -8270,6 +8294,11 @@ window.addEventListener("pageshow", event => {
   refreshHotlineMessages();
 });
 document.addEventListener("sq-profile-saved", refreshHotlineMessages);
+document.addEventListener("sq-export-changed", refreshHotlineMessages);
+answerBlock.addEventListener("click",event=>{
+  const btn = event.target.closest("[data-ex-action]");
+  if (btn) SensitiveExport.cardAction(btn,resultTurn(btn));
+});
 function refreshHotlineMessages() {
   if (answerBlock.querySelector("[data-hotline]")) QueryAttachments.close();
   answerBlock.querySelectorAll(".chat-message").forEach(message => {

@@ -1,0 +1,82 @@
+/* 使用业务端的任务列表、公共弹窗和可调宽度抽屉。 */
+.ex-page .task-filter-bar { flex-wrap: wrap; }
+.ex-page .task-keyword-wrap { width: 280px; }
+.ex-page .task-filter-bar label { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); }
+.ex-page input[type=date] { height: 36px; width: 146px; color: var(--text); font-size: 13px; padding: 0 9px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
+#exTabs { padding: 0 18px; border-bottom: 1px solid var(--line); display: flex; gap: 24px; }
+#exTabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; height: 52px; padding: 0 3px; color: var(--muted); font-size: 14px; font-weight: 600; }
+#exTabs button:hover, #exTabs button[aria-pressed=true] { color: var(--primary); }
+#exTabs button[aria-pressed=true] { border-color: var(--primary); }
+#exTabs span { background: var(--primary-soft); color: var(--primary); margin-left: 7px; padding: 2px 7px; border-radius: 12px; font-size: 12px; }
+.ex-page .task-table { min-width: 1190px; }
+/* 固定布局只留一列自动伸展。短字段不随窗口放大，文件名与申请原因共享余量。 */
+.ex-page .task-table th:first-child { width: 22%; --sq-col-min: 186px; }
+.ex-page .task-table th:nth-child(2) { width: auto; --sq-col-min: 132px; --sq-col-grow: 1; }
+.ex-page .ex-reason { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.6; }
+.ex-page .task-table th:nth-child(3) { width: 156px; --sq-col-min: 110px; }
+.ex-page .task-table th:nth-child(4) { width: 76px; }
+.ex-page .task-table th:nth-child(5) { width: 114px; --sq-col-min: 104px; }
+.ex-page .task-table th:nth-child(6) { width: 98px; }
+.ex-page .task-table th:nth-child(7) { width: 124px; --sq-col-min: 112px; }
+.ex-page .task-table th.sq-action-head { width: 190px; --sq-col-min: 186px; }
+/* 审批列表只有一项行操作，申请时间和处理时间等宽。 */
+.ex-page .task-table [data-view="review"] th:first-child { width: 27%; }
+.ex-page .task-table [data-view="review"] th:nth-child(3) { width: 168px; }
+.ex-page .task-table [data-view="review"] th:nth-child(4) { width: 82px; }
+.ex-page .task-table [data-view="review"] th:is(:nth-child(5),:nth-child(7)) { width: 126px; }
+.ex-page .task-table [data-view="review"] th:nth-child(6) { width: 104px; }
+.ex-page .task-table [data-view="review"] th.sq-action-head { width: 104px; --sq-col-min: 92px; }
+.ex-page .task-table b { display: block; color: var(--heading); font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.ex-page .task-table td { overflow-wrap: anywhere; }
+.ex-page .task-list-foot, #exPager { display: flex; align-items: center; gap: 12px; }
+#exPager button[data-sq-icon] { height: 30px; --sq-icon-size: 14px; padding: 0 10px; }
+#exPager button:disabled { opacity: .45; cursor: not-allowed; }
+.ex-layer .modal-mask { z-index: 1200; }
+.ex-layer .ex-dialog { z-index: 1201; }
+.ex-confirm .modal-mask { z-index: 1202; }
+.ex-confirm .ex-dialog { z-index: 1203; border-radius: 14px; max-width: 94vw; }
+body:has(.ex-layer) .toast { z-index: 1210; }
+.ex-dialog .modal-body { line-height: 1.65; font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
+.ex-dialog :is(.modal-head,.modal-foot) { flex: none; }
+.ex-dialog .modal-head h3 { margin: 0; font-size: 17px; }
+.ex-dialog section + section { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.ex-dialog h4 { margin: 0 0 13px; color: var(--heading); font-size: 16px; }
+.ex-dialog dl { margin: 0; display: grid; grid-template-columns: 104px minmax(0,1fr); gap: 9px 14px; }
+.ex-dialog dt,.ex-dialog small,.ex-tip { color: var(--muted); }
+.ex-dialog dd,.ex-note { margin: 0; white-space: pre-wrap; }
+.ex-confirm .ex-receipt { width: 440px; }
+.ex-receipt .modal-head { justify-content: center; padding: 24px 44px 0; border: 0; text-align: center; }
+.ex-receipt .modal-head .close { position: absolute; top: 12px; right: 14px; }
+.ex-success { display: grid; place-items: center; width: 46px; height: 46px; margin: 0 auto 12px; border-radius: 50%; color: #168247; background: #eaf8f0; --sq-icon-size: 26px; }
+.ex-receipt .modal-body { padding: 10px 24px 20px; }
+.ex-receipt .ex-note { text-align: center; font-size: 14px; color: var(--muted); }
+.ex-receipt dl { grid-template-columns: 64px minmax(0,1fr); margin-top: 18px; padding: 14px 16px; background: #f8fafc; border-radius: 9px; }
+.ex-pending { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--primary); }
+.ex-pending::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ex-receipt .modal-foot { justify-content: center; flex-wrap: wrap; padding: 0 20px 22px; border: 0; }
+.ex-page .task-table tr.ex-located td { background: var(--primary-soft); }
+.ex-page .task-table tr.ex-located td:first-child { box-shadow: inset 3px 0 var(--primary); }
+.ex-fields table { min-width: 420px; table-layout: fixed; }
+.ex-fields th:first-child { width: 34%; --sq-col-min: 112px; }
+.ex-fields th:last-child { width: 112px; }
+.ex-preview table { min-width: 680px; }
+.ex-dialog input { accent-color: var(--primary); vertical-align: middle; }
+.ex-dialog .field textarea { border-radius: 8px; font-size: 13px; resize: vertical; line-height: 1.6; min-height: 92px; }
+.ex-dialog .field textarea:focus,.ex-page input[type=date]:focus { outline: 0; border-color: var(--focus-border); box-shadow: 0 0 0 3px var(--focus-ring); }
+.ex-tip { margin: 9px 0 0; font-size: 12px; }
+.ex-pledge { display: flex; gap: 7px; align-items: baseline; }
+.ex-pledge input { flex: none; }
+.ex-choice { display: grid; align-items: center; grid-template-columns: 16px auto; gap: 3px 9px; margin-top: 12px; padding: 11px 14px; border: 1px solid var(--border); border-radius: 9px; cursor: pointer; font-weight: 600; }
+.ex-choice small { grid-column: 2; font-size: 12px; font-weight: 400; }
+.ex-choice:has(:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.ex-choice:has(:disabled) { opacity: .6; cursor: not-allowed; }
+.ex-timeline { margin: 0; padding: 0 0 0 6px; list-style: none; }
+.ex-timeline li { position: relative; padding: 0 0 18px 18px; border-left: 1px solid var(--border); }
+.ex-timeline li:last-child { padding-bottom: 0; border-color: transparent; }
+.ex-timeline li::before { position: absolute; content: ""; top: 5px; left: -5px; height: 9px; width: 9px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.ex-timeline time,.ex-timeline p { margin: 4px 0 0; color: var(--muted); }
+.ex-timeline time { margin-left: 14px; font-size: 12px; }
+.generated-file-card:has(.ex-card) { flex-wrap: wrap; }
+.generated-file-card:has(.ex-card) .generated-file-main { min-width: min(220px,100%); }
+.ex-card { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.ex-card > span { color: var(--muted); font-size: 13px; margin-right: auto; overflow-wrap: anywhere; }

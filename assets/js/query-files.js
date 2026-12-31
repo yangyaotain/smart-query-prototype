@@ -67,7 +67,7 @@ window.QueryFiles = (() => {
       content = { pptData: AssetVersions.current("report:r11", { initial: true }).snapshot.pptData, useSlideVisuals: true };
     } else content = documentContent(file);
     const snapshot = { ...content, metaTop: "来源：智能问数 · " + meta, type: file.title, generatedAt: new Date().toLocaleDateString("zh-CN") };
-    return { name, format, type: "file", meta, generated: true, snapshot };
+    return { name, format, type: "file", meta, generated: true, plainExport:result?.mode==="明文", snapshot };
   }
 
   function save(source, name, category) {
@@ -78,8 +78,8 @@ window.QueryFiles = (() => {
     if (snapshot.pdfData) snapshot.pdfData.fileName = name + ".pdf";
     if (source.hotline) {
       snapshot.hotline = { ...source.hotline };
-      const { fields, plain } = RolePermissionStore.hotlineAccess();
-      snapshot.access = { fields, plain };
+      const { fields, plain, exempt } = RolePermissionStore.hotlineAccess();
+      snapshot.access = { fields, plain: !!(plain && exempt && !source.hotline.masked) };
       delete snapshot.workbook;
     }
     AssetVersions.createReport(name, category, format, snapshot);

@@ -250,6 +250,8 @@
   border-radius: 8px;
 }
 
+.permission-enable-card + .permission-enable-card { margin-top: 14px; }
+.permission-switch:has(input:disabled) { opacity: .58; cursor: not-allowed; }
 .permission-enable-card h3 {
   margin: 0;
   color: var(--heading);

@@ -6,7 +6,7 @@
   <meta name="spreadjs culture" content="zh-cn" />
   <title>我的报告 - 智能问数</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
-  <link rel="stylesheet" href="../../assets/css/business.css?v=20261223-row-actions" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261231-export" />
   <link rel="stylesheet" href="../../assets/css/asset-save.css?v=20261218" />
   <link rel="stylesheet" href="../../assets/vendor/spreadjs/19.2.0/css/gc.spread.sheets.css" />
   <link rel="stylesheet" href="../../assets/css/report-viewer.css?v=20261230-reader" />
@@ -541,25 +541,12 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../../assets/css/export-management.css" />
   <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body class="report-page-body">
-  <header class="topbar">
-    <div class="top-left"><div class="logo">数</div><div class="product-name">智能问数</div></div>
-    <nav class="top-menu">
-      <button class="menu-item" onclick="goTo('smart-query.html')">智能问数</button>
-      <button class="menu-item" onclick="goTo('dashboard.html')">我的仪表盘</button>
-      <button class="menu-item" onclick="goTo('board.html')">我的看板</button>
-      <button class="menu-item active">我的报告</button>
-      <button class="menu-item" onclick="goTo('scheduled-tasks.html')">定时任务</button>
-    </nav>
-    <div class="top-actions">
-      <a class="requirements-link icon-btn" href="requirements.html" target="_blank" rel="noopener noreferrer" aria-label="新窗口打开需求说明"><span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg></span><span>需求说明</span></a>
-      <button data-sq-icon="settings" class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')">管理后台</button>
-      <button class="user-trigger" type="button"><div class="avatar">张</div><strong>张三</strong><span class="dropdown-arrow"></span></button>
-    </div>
-  </header>
+  <header class="topbar" data-business-nav="report"></header>
 
   <main class="business-page">
     <!-- ==================== 左侧：报告目录树 ==================== -->
@@ -776,12 +763,14 @@
 
   <script src="../../assets/js/echarts.min.js"></script>
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261224-drawers"></script>
+  <script src="../../assets/js/common.js?v=20261231-export"></script>
   <script src="../../assets/js/asset-versions.js?v=20261230-tab"></script>
   <script src="../../assets/js/report-excel-data.js?v=20261218"></script>
   <script src="../../assets/js/report-defaults.js?v=20261218"></script>
   <script src="../../assets/js/asset-save.js?v=20261223-actions"></script>
-  <script src="../../assets/js/audit-store.js"></script>
+  <script src="../../assets/js/audit-store.js?v=20261231-export"></script>
+  <script src="../../assets/js/export-approval-store.js"></script>
+  <script src="../../assets/js/sensitive-export.js"></script>
   <script src="../../assets/js/report-update.js?v=20261230-audit"></script>
   <script src="../../assets/js/report-chart.js"></script>
   <script src="../../assets/vendor/spreadjs/19.2.0/js/gc.spread.sheets.all.min.js"></script>
@@ -791,7 +780,7 @@
   <script src="../../assets/vendor/spreadjs/19.2.0/js/gc.spread.sheets.charts.min.js"></script>
   <script src="../../assets/js/report-excel-spread.js?v=20261104-excel-grid"></script>
   <script src="../../assets/vendor/docx-preview/jszip.min.js"></script>
-  <script src="../../assets/js/hotline-query.js?v=20261230-reader"></script>
+  <script src="../../assets/js/hotline-query.js?v=20261231-export"></script>
   <script src="../../assets/js/report-viewer.js?v=20261230-reader"></script>
   <script src="../../assets/js/report-reference.js?v=20261218"></script>
   <script>

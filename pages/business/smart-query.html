@@ -6,7 +6,7 @@
   <title>智能问数 - 业务端</title>
   <link rel="stylesheet" href="../../assets/css/theme.css?v=20261110-keyword-highlight" />
   <link rel="stylesheet" href="../../assets/css/indicator-chat.css?v=20261230-unified" />
-  <link rel="stylesheet" href="../../assets/css/business.css?v=20261230-fixed-chart" />
+  <link rel="stylesheet" href="../../assets/css/business.css?v=20261231-export" />
   <link rel="stylesheet" href="../../assets/css/asset-save.css?v=20261218" />
   <link rel="stylesheet" href="../../assets/css/query-attachments.css?v=20261116-remove-icon" />
   <link rel="stylesheet" href="../../assets/css/skill-picker.css?v=20260914-skill-copy" />
@@ -86,32 +86,14 @@
     .query-send-controls { flex-wrap: nowrap; }
     .query-send-controls button:disabled, .question-actions button:disabled { opacity: .5; cursor: default; }
   </style>
+  <link rel="stylesheet" href="../../assets/css/export-management.css" />
+  <link rel="stylesheet" href="../../assets/css/admin-tables.css" />
+  <script defer src="../../assets/js/admin-tables.js"></script>
   <link rel="stylesheet" href="../../assets/css/drawers.css?v=20261224" />
   <link rel="stylesheet" href="../../assets/css/buttons.css?v=20261223-row-actions" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="top-left">
-      <div class="logo">数</div>
-      <div class="product-name">智能问数</div>
-    </div>
-    <nav class="top-menu">
-      <button class="menu-item active">智能问数</button>
-      <button class="menu-item" onclick="goTo('dashboard.html')">我的仪表盘</button>
-      <button class="menu-item" onclick="goTo('board.html')">我的看板</button>
-      <button class="menu-item" onclick="goTo('report.html')">我的报告</button>
-      <button class="menu-item" onclick="goTo('scheduled-tasks.html')">定时任务</button>
-    </nav>
-    <div class="top-actions">
-      <a class="requirements-link icon-btn" href="requirements.html" target="_blank" rel="noopener noreferrer" aria-label="新窗口打开需求说明"><span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"></path><path d="M15 3v4h4"></path><path d="M9 12h6"></path><path d="M9 16h6"></path></svg></span><span>需求说明</span></a>
-      <button data-sq-icon="settings" class="admin-link icon-btn" onclick="goTo('../admin/data-source.html')">管理后台</button>
-      <button class="user-trigger" type="button">
-        <div class="avatar">张</div>
-        <strong>张三</strong>
-        <span class="dropdown-arrow"></span>
-      </button>
-    </div>
-  </header>
+  <header class="topbar" data-business-nav="smart-query"></header>
 
   <main class="workspace">
     <aside class="side-panel">
@@ -372,7 +354,7 @@
                             <button data-sq-icon="download" class="action-dropdown-btn table-export-btn" type="button" onclick="exportTableData(this)"><span>导出数据</span></button>
                           </div>
                         </div>
-                        <table>
+                        <table data-sq-table="detail">
                           <thead><tr><th>月份</th><th class="num">销售额（万元）</th><th class="num">环比增长</th><th class="num">订单量</th><th class="num">客单价</th></tr></thead>
                           <tbody>
                             <tr><td>1月</td><td class="num">2,180</td><td class="num">-</td><td class="num">12,430</td><td class="num">1,754</td></tr>
@@ -449,7 +431,7 @@
                               <button data-sq-icon="download" class="action-dropdown-btn table-export-btn" type="button" onclick="exportTableData(this)"><span>导出数据</span></button>
                             </div>
                           </div>
-                          <table class="trend-forecast-table">
+                          <table class="trend-forecast-table" data-sq-table="forecast">
                             <thead>
                               <tr><th>月份</th><th class="num">预测值（万元）</th><th class="num">同比</th><th class="num">环比</th><th class="num">置信区间</th></tr>
                             </thead>
@@ -704,7 +686,7 @@
                               <button data-sq-icon="download" class="action-dropdown-btn table-export-btn" type="button" onclick="exportTableData(this)"><span>导出数据</span></button>
                             </div>
                           </div>
-                          <table class="comparison-table">
+                          <table class="comparison-table" data-sq-table="comparison">
                             <thead>
                               <tr>
                                 <th>核心指标</th>
@@ -1428,10 +1410,10 @@
   </div>
 
   <script src="../../assets/js/echarts.min.js"></script>
-  <script src="../../assets/js/hotline-query.js?v=20261230-reader"></script>
+  <script src="../../assets/js/hotline-query.js?v=20261231-export"></script>
   <script src="../../assets/js/dashboard-assets.js?v=20261230-shared"></script>
   <script src="../../assets/js/drawers.js?v=20261224"></script>
-  <script src="../../assets/js/common.js?v=20261230-history"></script>
+  <script src="../../assets/js/common.js?v=20261231-export"></script>
   <script src="../../assets/js/asset-versions.js?v=20261230-tab"></script>
   <script src="../../assets/js/report-excel-data.js?v=20261218"></script>
   <script src="../../assets/js/report-defaults.js?v=20261218"></script>
@@ -1458,12 +1440,14 @@
   <script src="../../assets/js/indicator-store.js?v=20261118-chat-maintenance"></script>
   <script src="../../assets/vendor/docx-preview/jszip.min.js"></script>
   <script src="../../assets/js/hotline-feedback.js?v=20261230-history"></script>
-  <script src="../../assets/js/audit-store.js"></script>
+  <script src="../../assets/js/audit-store.js?v=20261231-export"></script>
+  <script src="../../assets/js/export-approval-store.js"></script>
+  <script src="../../assets/js/sensitive-export.js"></script>
   <script src="../../assets/js/smart-query-context.js?v=20261230-hotline"></script>
-  <script src="../../assets/js/query-attachments.js?v=20261230-local"></script>
+  <script src="../../assets/js/query-attachments.js?v=20261231-export"></script>
   <script src="../../assets/js/indicator-chat.js?v=20261230-unified"></script>
   <script src="../../assets/js/query-history.js?v=20261230"></script>
-  <script src="../../assets/js/query-files.js?v=20261230-reader"></script>
-  <script src="../../assets/js/smart-query.js?v=20261230-tab"></script>
+  <script src="../../assets/js/query-files.js?v=20261231-export"></script>
+  <script src="../../assets/js/smart-query.js?v=20261231-export"></script>
 </body>
 </html>

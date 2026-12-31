@@ -2,7 +2,7 @@
 window.AuditData = (() => {
   "use strict";
   const modules = {
-    业务端: ["智能问数", "我的仪表盘", "我的看板", "我的报告", "定时任务", "我的反馈"],
+    业务端: ["智能问数", "我的仪表盘", "我的看板", "我的报告", "定时任务", "导出管理", "我的反馈"],
     数据管理: ["数据源", "数据模型", "分析主题"],
     知识库管理: ["指标体系", "技能管理", "行业知识", "自定义指令", "示例库"],
     运营管理: ["反馈管理", "指标沉淀"],
@@ -34,10 +34,10 @@ window.AuditData = (() => {
   const labels = {
     order_id:"订单编号", order_date:"订单日期", region:"销售区域", sales_amount:"销售金额", customer_id:"客户编号", customer_name:"客户名称",
     city:"城市", tag_code:"标签编码", ticket_id:"工单编号", caller_name:"市民姓名", caller_phone:"联系电话", subject:"诉求事项",
-    status:"办理状态", sku_id:"SKU", stock_qty:"库存数量", snapshot_date:"快照日期", project_id:"项目编号", payable_fee:"应回款服务费",
+    request_category:"诉求类别", sku_id:"SKU", stock_qty:"库存数量", snapshot_date:"快照日期", project_id:"项目编号", payable_fee:"应回款服务费",
     amount:"金额", channel:"渠道", industry:"行业", register_date:"注册日期", transaction_amount:"成交金额", procurement_method:"采购方式"
   };
-  const ticketKeys = { id:"ticket_id", name:"caller_name", phone:"caller_phone", subject:"subject", status:"status" };
+  const ticketKeys = { id:"ticket_id", name:"caller_name", phone:"caller_phone", subject:"subject", category:"request_category" };
   const pad = n => String(n).padStart(2, "0");
   function stamp(t, ms = false) {
     const d = new Date(t);
@@ -73,7 +73,7 @@ window.AuditData = (() => {
       add(5,"我的报告","更新","更新客户分层与行业分布月报","customer",{ms:18620,count:12630+day});
       add(2,"技能管理","测试","应收账款分析 · 回款进度测试","finance",{status:"超时",ms:60000,error:"查询超过 60 秒，已停止等待数据库响应"});
       add(3,"智能问数","查询","清理客户标签中的过期记录","write",{status:"权限拒绝",error:"业务连接只允许只读查询，写入请求已拦截"});
-      add(4,"智能问数","查询","查看"+period+"政务热线工单办理情况","ticket");
+      add(4,"智能问数","查询","查看"+period+"政务热线工单明细和诉求类别","ticket");
       add(1,"数据模型","预览","查看库存快照的库存数量","stock");
       add(0,"定时任务","执行","汇总昨日各区域销售金额","daily",{task:"RUN"+ticketReq.slice(3),taskName:"每日销售经营分析",trigger:"定时执行"});
       add(3,"智能问数","查询","查询各区域销售金额","sales",{scope:"华南"});
@@ -148,10 +148,10 @@ window.AuditData = (() => {
       case "broken": return [bad];
       case "write": return [row("清理标签","DELETE FROM customer_tag WHERE tag_code = ?",[field("customer_tag","tag_code","查询条件")],null)];
       case "ticket": {
-        const keys = (e.fields?.length ? e.fields : Object.keys(ticketKeys)).map(k => ticketKeys[k]);
+        const keys = (e.fields?.length ? e.fields : Object.keys(ticketKeys)).map(k => ticketKeys[k]).filter(Boolean);
         return [row("市民诉求清单","SELECT "+keys.join(", ")+" FROM ticket WHERE ticket_id LIKE ?",keys.map(k => field("ticket",k)),48)];
       }
-      case "rate": return [row("热线工单统计","SELECT status, COUNT(*) FROM ticket GROUP BY status",[field("ticket","status","分组统计")],4)];
+      case "rate": return [row("热线工单统计","SELECT request_category, COUNT(*) FROM ticket GROUP BY request_category",[field("ticket","request_category","分组统计")],4)];
       case "finance": return [row("回款统计","SELECT project_id, SUM(payable_fee) FROM platform_service_fee_detail GROUP BY project_id",
         [field("platform_service_fee_detail","project_id","分组统计"),field("platform_service_fee_detail","payable_fee","汇总统计")],38)];
       case "stock": return [row("库存余量","SELECT sku_id, stock_qty FROM inventory_snapshot WHERE snapshot_date = ?",

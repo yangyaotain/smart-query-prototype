@@ -1,4 +1,4 @@
-/* 仅后台业务表格使用。复用原有滚动区和各模块的初始列宽。 */
+/* 两端列表和数据预览共用，默认列宽由各模块按内容配置。 */
 .sq-table-scroll {
   min-width: 0;
   max-width: 100%;
@@ -54,7 +54,7 @@
 }
 .sq-table-scroll > .sq-admin-table > tbody > tr:last-child > td { border-bottom: 0; }
 .sq-table-scroll > .sq-admin-table > tbody > tr:hover > td { background: var(--primary-hover-bg); }
-.sq-table-scroll > .sq-admin-table > tbody > tr:is(.is-active, .row-selected, [aria-selected="true"], :has(> td:first-child > input[type=checkbox]:checked)) > td {
+.sq-table-scroll > .sq-admin-table > tbody > tr:is(.is-active, .row-selected, .row-checked, [aria-selected="true"], :has(> td:first-child > input[type=checkbox]:checked)) > td {
   background: var(--primary-soft);
 }
 .sq-table-scroll > .sq-admin-table > tbody > tr > td[colspan] {
@@ -66,6 +66,25 @@
   padding-inline: 6px;
   text-align: center;
 }
+
+/* 已有卡片保留外框，工具栏和分页不参与横向滚动。 */
+.sq-table-scroll.task-table-wrap,
+:is(.dash-table-wrap, .sensitive-preview, .inline-table) > .sq-table-scroll {
+  border: 0;
+  border-radius: 0;
+}
+.sq-table-scroll > .sq-admin-table > thead > tr > th.num { text-align: right; }
+.sq-table-scroll > table[data-sq-table] > tbody > tr > td { white-space: normal; }
+.sq-table-scroll > table[data-sq-table] > tbody > tr > td.num {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sq-table-scroll > table.dash-table { min-width: 700px; table-layout: fixed; }
+.dash-table.sq-admin-table th.col-mid:nth-child(3) { width: 116px; }
+.dash-table.sq-admin-table th.col-mid:nth-child(4) { width: 184px; --sq-col-min: 112px; }
+.dash-table.sq-admin-table th.col-actions { width: 168px; --sq-col-min: 162px; }
+.dash-table.sq-admin-table th:nth-child(2) { --sq-col-min: 150px; --sq-col-grow: 1; }
 
 /* 列宽仅在需要时覆盖。取消调整后可继续按原有百分比、固定宽度和自动列排版。 */
 .sq-table-scroll > table.sq-admin-table.sq-sized {
@@ -106,7 +125,7 @@ th:last-child > .sq-col-grip::before { background: transparent; }
 }
 .sq-table-guide {
   position: fixed;
-  z-index: 1000;
+  z-index: 1300;
   width: 1px;
   pointer-events: none;
   background: var(--primary);

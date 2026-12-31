@@ -37,7 +37,8 @@ window.HotlineQuery = (() => {
     const wantsFile = /导出|下载|excel|xlsx|生成.{0,8}文件|(?:给我(?!查|看)|给出|提供|生成|整理|出具|发我).{0,22}清单/i.test(question);
     const request = (kind, extra) => date && explicit < 0
       ? { kind: "unavailable", month: null, period: date[0] }
-      : { kind, month, ...extra, ...(wantsFile ? { file: true } : {}) };
+      : { kind, month, ...extra, ...(wantsFile ? { file: true } : {}),
+          ...(wantsFile && /脱敏/.test(question) && !/不脱敏|非脱敏|未脱敏|不要脱敏|取消脱敏|明文/.test(question) ? {masked:true} : {}) };
     if (/幸福指[数标]|市民幸福度/.test(question)) return request("missing");
     if (report >= 0) return request("report", { report });
     if (metric === 3 || /退回.{0,6}话务员|话务员退回/.test(question)) return request("rate");
@@ -81,28 +82,28 @@ window.HotlineQuery = (() => {
     hotlineRate: [turn("新成立的" + unit + "，上月退回话务员的工单占比是多少？", { kind: "rate", month: 1 })]
   };
 
-  const columns = { id: "工单编号", name: "市民姓名", phone: "联系电话", subject: "诉求事项", status: "办理状态" };
+  const columns = { id: "工单编号", name: "市民姓名", phone: "联系电话", subject: "诉求事项", category: "诉求类别" };
   const tickets = [
     [
-      ["0837", "周明澈", "13682753491", "小区门口路灯故障", "已办结"],
-      ["1264", "许嘉宁", "18926518463", "公交站牌破损", "办理中"],
-      ["1782", "罗敏", "13714629853", "人行道护栏松动", "已受理"]
+      ["0837", "周明澈", "13682753491", "小区门口路灯故障", "市政设施"],
+      ["1264", "许嘉宁", "18926518463", "公交站牌破损", "交通出行"],
+      ["1782", "罗敏", "13714629853", "人行道护栏松动", "道路设施"]
     ],
     [
-      ["0531", "林清禾", "13826475629", "公园步道照明维修", "已办结"],
-      ["1948", "陈静", "13530769184", "道路积水清理", "已办结"],
-      ["2876", "梁文远", "18665937842", "小区垃圾清运", "已办结"],
-      ["4263", "郑思源", "15817364928", "无障碍坡道修复", "办理中"],
-      ["5019", "邓悦", "13923768541", "公共停车位标识修补", "已办结"]
+      ["0531", "林清禾", "13826475629", "公园步道照明维修", "市政设施"],
+      ["1948", "陈静", "13530769184", "道路积水清理", "市政设施"],
+      ["2876", "梁文远", "18665937842", "小区垃圾清运", "环境卫生"],
+      ["4263", "郑思源", "15817364928", "无障碍坡道修复", "道路设施"],
+      ["5019", "邓悦", "13923768541", "公共停车位标识修补", "交通出行"]
     ]
   ];
-  function sheet(month, rights) {
+  function sheet(month, rights, categoryFilter = "", reveal = []) {
     const fields = rights.fields;
-    const rows = (tickets[month] || []).map(([id, name, phone, subject, status]) => {
+    const rows = (tickets[month] || []).filter(row => !categoryFilter || row[4] === categoryFilter).map(([id, name, phone, subject, category]) => {
       const row = {
-        id: "GD" + months[month].code + id, subject, status,
-        name: rights.plain ? name : name[0] + "*".repeat(name.length - 1),
-        phone: rights.plain ? phone : phone.slice(0, 3) + "****" + phone.slice(-4)
+        id: "GD" + months[month].code + id, subject, category,
+        name: rights.plain || reveal.includes("name") ? name : name[0] + "*".repeat(name.length - 1),
+        phone: rights.plain || reveal.includes("phone") ? phone : phone.slice(0, 3) + "****" + phone.slice(-4)
       };
       return fields.map(key => row[key]);
     });
@@ -110,7 +111,7 @@ window.HotlineQuery = (() => {
   }
 
   function listData(data, rights) {
-    const matrix = sheet(data.month, rights);
+    const matrix = sheet(data.month, rights, data.category);
     if (matrix.length < 2) return { summary: "当前月份暂无转办记录。" };
     const fields = ["name", "phone"].filter(key => rights.fields.includes(key));
     const mode = !fields.length ? "授权字段" : rights.plain ? "明文" : "脱敏";
@@ -170,10 +171,11 @@ window.HotlineQuery = (() => {
     if (!rights.query) return { meta, summary: rights.reason };
     if (data.kind === "unavailable") return { meta, summary: "该月份暂无可用的统计记录，请查询本月或上月数据。" };
     if (["missing", "unknown"].includes(data.kind)) return { meta, ...missingData(data) };
+    const wantsFile = data.kind === "export" || data.file;
+    if (list && wantsFile) rights = { ...rights, plain: !!(rights.plain && rights.exempt && !data.masked) };
     const result = list ? listData(data, rights) : data.kind === "report" ? reportData(data) : metricData(data);
     const output = { meta, period, ...result };
     if (!result.matrix) return output;
-    const wantsFile = data.kind === "export" || data.file;
     if (!rights.excel) {
       if (wantsFile) output.summary += "当前角色没有 Excel 导出权限，仅展示查询结果。";
       return output;
@@ -188,7 +190,10 @@ window.HotlineQuery = (() => {
       output.file = {
         type: "excel", title: "Excel 明细已生成", name: output.filename, previewable: true,
         meta: `Excel 工作簿 · ${result.matrix.length - 1} 条记录`,
-        summary: result.summary + (list ? "明文导出须事先审批授权，导出操作须留痕。" : "")
+        summary: result.summary + (result.mode === "明文" ? "已获免审批导出授权，请在授权业务范围内使用，导出操作将留痕。"
+          : result.mode === "脱敏" && !rights.exempt ? "未经审批无法直接导出明文。"
+            + (RolePermissionStore.exportPermissions().apply ? "如需原文，请申请明文导出，审批通过后方可下载。" : "当前角色无明文导出申请权限。")
+            + "申请、审批及下载操作均会留痕。" : "")
       };
     }
     return output;
@@ -221,28 +226,66 @@ window.HotlineQuery = (() => {
     return "Excel 工作簿 · " + (blob.size / 1024).toFixed(1) + " KB";
   }
 
-  async function download(data, trigger, turnData, limit) {
+  // 申请只绑定自然月、筛选条件及字段，不保留原始数据。跨月解析时不重新解释“上月”。
+  function scope(data, fields) {
+    const month = data.periodCode ? months.findIndex(m => m.code === data.periodCode) : data.month;
+    if (!months[month]) return null;
+    const matrix = sheet(month, {fields, plain:false}, data.category);
+    const period = months[month];
+    const title = period.label + "滨河街道市民诉求清单";
+    return { month, periodCode: period.code, period: period.label, title, matrix, count: matrix.length - 1 };
+  }
+
+  async function download(data, trigger, turnData, limit, options = {}) {
     const current = access();
-    const rights = limit ? { ...current, plain: current.plain && limit.plain,
-      fields: current.fields.filter(field => limit.fields.includes(field)) } : current;
-    const { matrix, filename, sheetName, mode } = describe(data, rights);
+    const rights = { ...current, fields: current.fields.filter(field => !limit || limit.fields.includes(field)) };
+    const list = ["list","export"].includes(data.kind);
+    const grant = options.id && ExportApproval.grant(options.id);
+    if (options.id && !grant) return showToast("下载授权不可用，请检查权限和有效期");
+    if (grant) {
+      data = { ...grant, kind:"export", month:scope(grant,grant.fields).month };
+      rights.fields = grant.fields;
+    }
+    rights.plain = !!(current.plain && current.exempt && (!limit || limit.plain) && !data.masked && !grant);
+    if (list && rights.plain && !options.confirmed) {
+      return SensitiveExport.confirmPlain(() => download(data, trigger, turnData, limit, {confirmed:true}));
+    }
+    let { matrix, filename, sheetName, mode } = describe(data, rights);
     if (!filename) return showToast("当前结果不可导出，请核对数据和权限");
+    if (grant) {
+      matrix = sheet(data.month,rights,grant.category,grant.reveal);
+      filename = grant.title + "-审批授权.xlsx";
+    }
     trigger.disabled = true;
     try {
       const blob = await workbook(matrix, sheetName);
       if (JSON.stringify(access()) !== JSON.stringify(current)) return showToast("权限已变化，请重新查询");
+      if (grant && !ExportApproval.grant(grant.id)) return showToast("授权已变化，请重新核对申请");
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
       link.download = filename;
       document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.AuditStore?.output(turnData, filename, matrix.length - 1, mode ? rights : undefined);
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      try {
+        if (grant) {
+          if (!ExportApproval.consume(grant.id, () => link.click())) return;
+        } else link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+      if (list && (grant || ["明文","脱敏"].includes(mode))) {
+        const auth = grant ? "审批授权" : rights.plain ? "免审批授权" : "脱敏导出";
+        const reveal = grant?.reveal || (rights.plain ? rights.fields.filter(k => ["name","phone"].includes(k)) : []);
+        AuditTrail.log(grant ? "导出管理" : limit ? "我的报告" : "智能问数", grant ? "审批授权导出" : rights.plain ? "免审批明文导出" : "脱敏导出",
+          [grant?.id,auth,filename].filter(Boolean).join(" · "), {
+            parent: grant?.parent || turnData?.auditReq, scene:"ticket", fields:rights.fields, count:matrix.length-1,
+            plain:!!reveal.length, file:filename, auth, application:grant?.id, reveal:reveal.map(k=>columns[k])
+          });
+      } else window.AuditStore?.output(turnData, filename, matrix.length - 1, mode ? rights : undefined);
       showToast("“" + filename + "”下载已开始");
     } catch (_) { showToast("文件生成失败，请重试"); }
     finally { trigger.disabled = false; }
   }
 
-  return { theme, catalog, history, resolve, turn, describe, download, fileMeta, auditCount: month => tickets[month]?.length || 0 };
+  return { theme, catalog, history, resolve, turn, describe, download, fileMeta, scope, columns, auditCount: month => tickets[month]?.length || 0 };
 })();

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const roles = ["业务分析师", "运营管理员", "系统管理员"];
+  const roles = ["业务分析师", "运营管理员", "系统管理员", "业务审批员"];
   const pageSizes = [5, 10, 20];
 
   const orgTree = [
@@ -30,6 +30,7 @@
           id: "dept.ops",
           name: "运营中心",
           children: [
+            { id: "dept.ops.hotline", name: "热线服务中心" },
             { id: "dept.ops.feedback", name: "反馈运营部" },
             { id: "dept.ops.metric", name: "指标运营部" }
           ]
@@ -46,7 +47,8 @@
   ];
 
   let users = [
-    user("u001", "zhangsan", "张三", "dept.sales.east", "华东销售部", "normal", "业务分析师", "13800000001", "zhangsan@example.com", "负责华东销售经营分析"),
+    user("u009", "linxiran", "林希然", "dept.ops.hotline", "热线服务中心", "normal", "业务审批员", "13682405973", "linxiran@company.com", "负责敏感数据导出审批"),
+    user("u001", "zhangsan", "张三", "dept.sales.east", "华东销售部", "normal", "系统管理员", "13800000001", "zhangsan@example.com", "负责系统配置与业务审批"),
     user("u002", "lisi", "李四", "dept.data.ops", "数据运营部", "normal", ["运营管理员", "业务分析师"], "13800000002", "lisi@example.com", "负责问数运营和反馈处理"),
     user("u003", "wangwu", "王五", "dept.it.system", "系统管理部", "normal", ["系统管理员", "运营管理员"], "13800000003", "wangwu@example.com", "负责系统权限和基础配置"),
     user("u004", "zhaoliu", "赵六", "dept.sales.south", "华南销售部", "disabled", "业务分析师", "13800000004", "zhaoliu@example.com", "账号临时停用"),

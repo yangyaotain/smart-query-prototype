@@ -20,11 +20,15 @@ function goTo(path) {
 (function (global) {
   const KEY = "smart-query-role-permissions-runtime-v1";
   const auditKey = "smart-query-audit-runtime-v1";
+  const exportKey = "smart-query-export-approval-v1";
+  const reviewerKey = exportKey + ":reviewer";
+  const loginRoleKey = "smart-query-login-role";
   const MAINTAIN_INDICATOR = "biz.query.indicator.maintain";
   let memory = null;
   try {
     if (global.performance?.getEntriesByType("navigation")[0]?.type === "reload") {
       global.sessionStorage.removeItem(KEY);
+      global.sessionStorage.removeItem(exportKey);
       global.sessionStorage.removeItem(auditKey);
       global.sessionStorage.removeItem(auditKey + ":start");
     }
@@ -46,13 +50,36 @@ function goTo(path) {
   }
 
   function profileRole() {
-    return /\/pages\/admin\//.test(global.location.pathname) ? "系统管理员" : "业务分析师";
+    return "系统管理员";
   }
 
-  function currentRoleNames(fallback = "业务分析师") {
+  function activeProfile() {
+    const reviewer = global.sessionStorage.getItem(reviewerKey);
+    if (reviewer) return JSON.parse(reviewer);
     const profile = JSON.parse(global.localStorage.getItem("smart-query-user-profile") || "{}");
-    const value = profile?.role || fallback;
+    const loginRole = global.sessionStorage.getItem(loginRoleKey);
+    if (loginRole) return { ...profile, account:"zhangsan", role:loginRole };
+    return profile;
+  }
+
+  function currentRoleNames() {
+    const profile = activeProfile();
+    const value = profile?.role || profileRole();
     return (Array.isArray(value) ? value : String(value).split(/[、,，]/)).map(name => String(name).trim()).filter(Boolean);
+  }
+
+  function exportPermissions() {
+    const names = currentRoleNames();
+    const saved = read();
+    const ids = new Set(saved?.filter(r => names.includes(r.name)).flatMap(r => r.functions));
+    const has = (id) => saved === null
+      ? (id.startsWith("biz.exports.review.") ? names.some(name => ["系统管理员","业务审批员"].includes(name))
+        : names.some(name => ["业务分析师","运营管理员","系统管理员"].includes(name)))
+      : ids.has(id);
+    const mine = has("biz.exports.mine.view"), review = has("biz.exports.review.view");
+    return { mine, review, apply: has("biz.query.applyPlain"),
+      withdraw: mine && has("biz.exports.mine.withdraw"), retry: mine && has("biz.exports.mine.retry"),
+      download: mine && has("biz.exports.mine.download"), approve: review && has("biz.exports.review.approve") };
   }
 
   function hotlineAccess() {
@@ -60,7 +87,7 @@ function goTo(path) {
     try {
       const names = currentRoleNames();
       const roles = read();
-      const fields = ["id", "name", "phone", "subject", "status"];
+      const fields = ["id", "name", "phone", "subject", "category"];
       if (roles === null) return names.some(name => ["业务分析师", "运营管理员", "系统管理员"].includes(name))
         ? { query: true, plain: false, excel: true, feedback: true, fields } : denied;
       const matched = roles.filter(role => names.includes(role.name));
@@ -77,6 +104,8 @@ function goTo(path) {
       return {
         query: accessible.length > 0,
         plain: sensitive.length > 0 && sensitive.every(key => accessible.some(role => role.allowPlain === true && visible(role, key))),
+        exempt: sensitive.length > 0 && sensitive.every(key => accessible.some(role => role.allowPlain === true
+          && role.allowPlainExport === true && role.functions.includes("biz.query.exportExcel") && visible(role, key))),
         excel: accessible.some(role => role.functions.includes("biz.query.exportExcel")),
         feedback: accessible.some(role => role.functions.includes("biz.query.feedback")),
         fields: allowedFields
@@ -107,7 +136,7 @@ function goTo(path) {
 
   function canAudit(tab, action = "search") {
     try {
-      const names = currentRoleNames(profileRole());
+      const names = currentRoleNames();
       const roles = read();
       if (roles === null) return names.includes("系统管理员");
       const allowed = new Set(roles.filter(role => names.includes(role.name)).flatMap(role => role.functions));
@@ -115,7 +144,8 @@ function goTo(path) {
       return has("search") && has(action) && (action !== "exportFull" || has("export"));
     } catch (_) { return false; }
   }
-  global.RolePermissionStore = { read, write, hotlineAccess, canGiveFeedback, canMaintainIndicator, MAINTAIN_INDICATOR, canAudit, profileRole, auditKey };
+  global.RolePermissionStore = { read, write, hotlineAccess, canGiveFeedback, canMaintainIndicator, MAINTAIN_INDICATOR, canAudit, profileRole, auditKey,
+    exportKey, reviewerKey, loginRoleKey, activeProfile, exportPermissions };
 })(window);
 
 // 仅记录业务事件及审计元数据，不收集接口报文、连接配置或查询结果。
@@ -136,7 +166,7 @@ window.AuditTrail = (() => {
   }
   function actor() {
     let profile = {};
-    try { profile = JSON.parse(localStorage.getItem("smart-query-user-profile")) || {}; } catch (_) {}
+    try { profile = RolePermissionStore.activeProfile(); } catch (_) {}
     return [profile.name || "张三", profile.account || "zhangsan", profile.dept || "销售运营部",
       profile.role || RolePermissionStore.profileRole(), "10.20.8.16"].map(clean);
   }
@@ -160,7 +190,54 @@ window.AuditTrail = (() => {
     } catch (_) {}
     return now;
   }
-  return { read, log, clean, start };
+  return { read, log, clean, start, actor };
+})();
+
+// 业务主页面共用导航，编辑工作区保留原有返回操作。
+(function setupNavigation() {
+  const toolbar = document.querySelector(".admin-topbar .toolbar");
+  if (toolbar) {
+    const link = document.createElement("a");
+    link.href = "../business/requirements.html";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className = "secondary-btn icon-btn";
+    link.dataset.sqIcon = "document";
+    link.textContent = "需求说明";
+    link.style.textDecoration = "none";
+    toolbar.prepend(link);
+  }
+  const bar = document.querySelector("[data-business-nav]");
+  if (!bar) return;
+  const active = bar.dataset.businessNav;
+  const pages = { "smart-query": "智能问数", dashboard: "我的仪表盘", board: "我的看板", report: "我的报告", "scheduled-tasks": "定时任务" };
+  bar.innerHTML = `<div class="top-left"><div class="logo">数</div><div class="product-name">智能问数</div></div>
+    <nav class="top-menu">${Object.entries(pages).map(([key,name]) =>
+      `<button class="menu-item${key === active ? ' active' : ''}" ${key === active ? 'aria-current="page"' : 'data-page="'+key+'"'}>${name}</button>`).join("")}</nav>
+    <div class="top-actions">
+      <button class="requirements-link icon-btn" data-sq-icon="download" data-page="export-management" ${active === "export-management" ? 'aria-current="page"' : ''}>导出管理</button>
+      <button data-sq-icon="settings" class="admin-link icon-btn" data-page="../admin/data-source">管理后台</button>
+      <button class="user-trigger" type="button"><div class="avatar"></div><strong></strong><span class="dropdown-arrow"></span></button>
+    </div>`;
+  bar.addEventListener("click", e => {
+    const page = e.target.closest("[data-page]")?.dataset.page;
+    if (page && page !== active) goTo(page + ".html");
+  });
+  function sync() {
+    const p = RolePermissionStore.exportPermissions();
+    const link = bar.querySelector('[data-page="export-management"]');
+    link.classList.toggle("hidden", !p.mine && !p.review);
+    bar.querySelector(".admin-link").classList.toggle("hidden", !!sessionStorage.getItem(RolePermissionStore.reviewerKey));
+    link.querySelector("em")?.remove();
+    if (p.approve && window.ExportApproval) {
+      const count = ExportApproval.list("review").filter(r => r.state === "pending").length;
+      if (count) link.insertAdjacentHTML("beforeend", `<em>${count}</em>`);
+    }
+  }
+  sync();
+  window.addEventListener("pageshow", sync);
+  document.addEventListener("sq-profile-saved", sync);
+  document.addEventListener("sq-export-changed", sync);
 })();
 
 const keywordHighlight = {
@@ -405,9 +482,7 @@ function filterKeywordTree(tree, keyword, {
 
   function loadProfile() {
     try {
-      const raw = localStorage.getItem(USER_PROFILE_KEY);
-      if (!raw) return Object.assign({}, DEFAULT_PROFILE);
-      return Object.assign({}, DEFAULT_PROFILE, JSON.parse(raw));
+      return Object.assign({}, DEFAULT_PROFILE, RolePermissionStore.activeProfile());
     } catch (e) {
       return Object.assign({}, DEFAULT_PROFILE);
     }
@@ -415,7 +490,11 @@ function filterKeywordTree(tree, keyword, {
 
   function saveProfile(profile) {
     try {
-      localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(profile));
+      if (sessionStorage.getItem(RolePermissionStore.reviewerKey)) sessionStorage.setItem(RolePermissionStore.reviewerKey, JSON.stringify(profile));
+      else {
+        localStorage.setItem(USER_PROFILE_KEY, JSON.stringify(profile));
+        sessionStorage.removeItem(RolePermissionStore.loginRoleKey);
+      }
     } catch (e) {}
   }
 
@@ -670,6 +749,8 @@ function filterKeywordTree(tree, keyword, {
 
   window.logoutFromUserMenu = function () {
     AuditTrail.log("登录认证", "退出", "退出登录");
+    sessionStorage.removeItem(RolePermissionStore.reviewerKey);
+    sessionStorage.removeItem(RolePermissionStore.loginRoleKey);
     const path = (window.location && window.location.pathname) || "";
     if (/\/pages\/admin\//.test(path)) {
       goTo("../business/login.html");
@@ -711,6 +792,7 @@ function filterKeywordTree(tree, keyword, {
   function init() {
     const trigger = document.querySelector(".user-trigger");
     if (trigger) {
+      window.addEventListener("pageshow", event => { if (event.persisted) refreshUserMenuContent(); });
       fixDropdownArrow(trigger);
       bindTriggerClick(trigger);
       ensureUserMenuDOM(trigger);

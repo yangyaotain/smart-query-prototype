@@ -11,6 +11,7 @@ window.AuditStore = (() => {
       diff(menu.name + " / " + name, status(before?.functions.includes(id)), status(after.functions.includes(id)));
     }
     diff("敏感数据明文访问", status(before?.allowPlain), status(after.allowPlain));
+    diff("允许明文免审批导出", status(before?.allowPlainExport), status(after.allowPlainExport));
     for (const [k, label] of Object.entries({ theme: "主题权限", model: "模型权限", dimension: "维度权限" })) {
       diff(label, status(before?.dataPermissions[k]), status(after.dataPermissions[k]));
     }
@@ -50,9 +51,15 @@ window.AuditStore = (() => {
       chat, scene, title, task: task?.recordId, taskName: clean(task?.name), trigger: task ? "手动试运行" : "用户操作",
       scope: scene==="compare" ? (/华南/.test(question)?"华南":"华东") : undefined,
       error: clean(error || (rights && !rights.query ? "当前角色未获授权访问政务热线数据" : "")), status: error ? "失败" : rights && !rights.query ? "权限拒绝" : "成功",
-      plain: !!rights?.plain, fields: list ? rights.fields : undefined,
+      plain: !!rights?.plain && (h.kind !== "export" || (!!rights.exempt && !h.masked)), fields: list ? rights.fields : undefined,
       count: list ? HotlineQuery.auditCount(h.month) : undefined
     });
+    if (h?.kind === "export" && rights.query && !rights.exempt && !h.masked && /姓名|电话|手机|明文|完整|原文|不脱敏|非脱敏/.test(question)
+        && rights.fields.some(k=>["name","phone"].includes(k))) {
+      log("智能问数","明文导出拦截",rights.excel ? "明文未获授权，已提供脱敏文件" : "当前角色无导出权限",{
+        parent:turn.auditReq,chat,status:"权限拒绝",theme:"政务热线",auth:"未获授权"
+      });
+    }
   }
   function output(turn, file, count, rights) {
     const origin = read().find(x => x.req === turn?.auditReq);

@@ -25,6 +25,7 @@
           ["biz.query.compare", "对比分析"],
           ["biz.query.template", "模板分析"],
           ["biz.query.exportExcel", "导出 Excel"],
+          ["biz.query.applyPlain", "申请明文导出"],
           ["biz.query.indicator.maintain", "自然语言维护指标"]
         ]),
         menu("biz.dashboard", "我的仪表盘", [
@@ -57,6 +58,20 @@
           ["biz.feedback.view", "查看"],
           ["biz.feedback.search", "查询"],
           ["biz.feedback.submit", "提交反馈"]
+        ])
+      ]
+    },
+    {
+      id: "biz.exports",
+      scope: "biz",
+      title: "导出管理",
+      menus: [
+        menu("biz.exports.mine", "我的申请", [
+          ["biz.exports.mine.view", "查看"], ["biz.exports.mine.withdraw", "撤回"],
+          ["biz.exports.mine.retry", "重新申请"], ["biz.exports.mine.download", "下载"]
+        ]),
+        menu("biz.exports.review", "我的审批", [
+          ["biz.exports.review.view", "查看"], ["biz.exports.review.approve", "审批"]
         ])
       ]
     },
@@ -477,7 +492,7 @@
         field("s_hotline.ticket.name", "caller_name", "市民姓名", "VARCHAR(64)"),
         field("s_hotline.ticket.phone", "caller_phone", "联系电话", "VARCHAR(32)"),
         field("s_hotline.ticket.subject", "subject", "诉求事项", "VARCHAR(128)"),
-        field("s_hotline.ticket.status", "status", "办理状态", "VARCHAR(32)")
+        field("s_hotline.ticket.category", "request_category", "诉求类别", "VARCHAR(32)")
       ])]
     }]
   });
@@ -488,7 +503,7 @@
   const businessFunctionIds = functionGroups
     .filter((group) => group.scope === "biz")
     .flatMap((group) => functionGroupIds(group))
-    .filter((id) => id !== window.RolePermissionStore.MAINTAIN_INDICATOR);
+    .filter((id) => id !== window.RolePermissionStore.MAINTAIN_INDICATOR && !id.startsWith("biz.exports.review"));
   const allTopicIds = topics.map((topic) => topic.id);
   const allModelIds = modelTree.flatMap((db) => [
     db.id,
@@ -539,8 +554,9 @@
   let roles;
   const defaultRoles = () => [
     makeRole("r1", "业务分析师", "业务问数与分析权限", 18, businessFunctionIds, allTopicIds.slice(0, 5), allModelIds, ["dim.region", "dim.channel", "dim.customerLevel"]),
-    makeRole("r2", "运营管理员", "运营后台与业务端权限", 4, allFunctionIds.filter(id => !id.startsWith("admin.audit.")), allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"]),
-    makeRole("r3", "系统管理员", "系统配置与全域权限", 2, allFunctionIds, allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"])
+    makeRole("r2", "运营管理员", "运营后台与业务端权限", 4, allFunctionIds.filter(id => !id.startsWith("admin.audit.") && !id.startsWith("biz.exports.review")), allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"]),
+    makeRole("r3", "系统管理员", "业务端与管理后台全部功能权限", 2, allFunctionIds, allTopicIds, allModelIds, ["dim.region", "dim.org", "dim.channel", "dim.customerLevel", "dim.category"]),
+    makeRole("r4", "业务审批员", "审核敏感数据明文导出申请", 1, allFunctionIds.filter(id => id.startsWith("biz.exports.review")), [], [], [])
   ];
   function restoreRoles() {
     const savedRoles = window.RolePermissionStore.read();
@@ -564,7 +580,7 @@
     }));
   }
 
-  let activeRoleId = "r1";
+  let activeRoleId = roles.find(role => role.name === window.RolePermissionStore.profileRole())?.id || roles[0].id;
   let activeTab = "function";
   let modelView = {
     sourceId: "s_sales_prod",
@@ -587,6 +603,7 @@
       desc,
       users,
       allowPlain: false,
+      allowPlainExport: false,
       functions: new Set(functions),
       topics: new Set(topicPerms),
       models: new Set(models),
@@ -673,10 +690,10 @@
     if (activeTab === "theme") body.innerHTML = renderDataPermissionPanel(role, "theme", renderTopics(role));
     if (activeTab === "model") body.innerHTML = renderDataPermissionPanel(role, "model", renderModels(role));
     if (activeTab === "dimension") body.innerHTML = renderDataPermissionPanel(role, "dimension", renderDimension());
-    if (activeTab === "sensitive") body.innerHTML = renderSensitive(role.allowPlain === true);
+    if (activeTab === "sensitive") body.innerHTML = renderSensitive(role.allowPlain === true, role.allowPlainExport === true);
   }
 
-  function renderSensitive(plain) {
+  function renderSensitive(plain, exempt) {
     const preview = [
       ["姓名", "林**", "林清禾"],
       ["联系电话", "138****5629", "13826475629"],
@@ -688,18 +705,26 @@
       <section class="permission-enable-card">
         <div><h3>允许敏感数据明文访问</h3>
           <p>${plain
-            ? "在已授权的数据范围内，查询结果、报告、看板及导出文件中的敏感数据均以明文展示。"
-            : "系统自动识别敏感信息，对查询结果、报告、看板及导出文件中的敏感数据统一脱敏。"}</p></div>
+            ? "在已授权的数据范围内，可在线查看查询结果、报告和看板中的敏感信息原文。"
+            : "查询结果、报告及看板中的敏感信息自动脱敏。"}</p></div>
         <label class="permission-switch${plain ? " is-on" : ""}">
           <input type="checkbox" role="switch" aria-label="允许敏感数据明文访问" data-perm-kind="sensitive" ${plain ? "checked" : ""}>
           <span></span><em>${plain ? "已开启" : "未开启"}</em>
         </label>
       </section>
-      ${plain ? '<p class="plain-warning" role="alert">请核实角色成员的明文访问资格。导出数据仍需相应的导出权限。</p>' : ""}
+      <section class="permission-enable-card">
+        <div><h3>允许明文免审批导出</h3>
+          <p>${plain ? "具有导出权限的用户可直接导出授权范围内的敏感信息原文，所有导出操作均记录审计日志。" : "请先开启明文访问。未获免审批授权时，明文导出须逐次申请审批。"}</p></div>
+        <label class="permission-switch${exempt ? " is-on" : ""}">
+          <input type="checkbox" role="switch" aria-label="允许明文免审批导出" data-perm-kind="exempt" ${exempt ? "checked" : ""} ${plain ? "" : "disabled"}>
+          <span></span><em>${exempt ? "已开启" : "未开启"}</em>
+        </label>
+      </section>
+      ${exempt ? '<p class="plain-warning" role="alert">该角色可免审批下载敏感信息原文，请核实成员资格及数据范围。</p>' : ""}
       <section class="sensitive-preview">
         <h3>数据展示效果</h3>
-        <table class="data-table"><thead><tr><th>敏感信息类型</th><th>当前展示效果</th></tr></thead>
-          <tbody>${preview.map(row => `<tr><td>${row[0]}</td><td>${row[plain ? 2 : 1]}</td></tr>`).join("")}</tbody>
+        <table class="data-table"><thead><tr><th>敏感信息类型</th><th>在线展示效果</th><th>明文导出方式</th></tr></thead>
+          <tbody>${preview.map(row => `<tr><td>${row[0]}</td><td>${row[plain ? 2 : 1]}</td><td>${exempt ? "免审批" : "需审批"}</td></tr>`).join("")}</tbody>
         </table>
         <p>此设置不扩大角色原有的数据访问范围，保存权限后生效。</p>
       </section>`;
@@ -793,7 +818,8 @@
         '</label>',
         '<div class="function-block-body">',
         block.id === "block.biz"
-          ? '<div class="function-menu-list is-flat">' + block.children.flatMap((group) => group.menus).map((item) => renderFunctionMenu(role, item)).join("") + '</div>'
+          ? block.children.map(group => group.id === "biz.exports" ? renderFunctionGroup(role, group)
+            : '<div class="function-menu-list is-flat">' + group.menus.map(item => renderFunctionMenu(role, item)).join("") + '</div>').join("")
           : block.children.map((group) => renderFunctionGroup(role, group)).join(""),
         '</div>',
         '</section>'
@@ -1285,10 +1311,12 @@
   function togglePermission(kind, id, checked) {
     const role = currentRole();
     if (!role) return;
-    if (kind === "sensitive") {
-      role.allowPlain = checked;
+    if (kind === "sensitive" || kind === "exempt") {
+      if (kind === "sensitive") role.allowPlain = checked;
+      if (!role.allowPlain) role.allowPlainExport = false;
+      else if (kind === "exempt") role.allowPlainExport = checked;
       renderPermission();
-      $("rolePermBody").querySelector('[data-perm-kind="sensitive"]').focus({ preventScroll: true });
+      $("rolePermBody").querySelector('[data-perm-kind="' + kind + '"]').focus({ preventScroll: true });
       return;
     }
     if (kind === "permission-switch") {
@@ -1599,13 +1627,17 @@
       }
       window.AuditStore?.authorization(previous, role, functionGroups, labels);
       window.setupAdminSidebar();
-      showToast("已保存「" + role.name + "」的权限，敏感数据将" + (role.allowPlain ? "明文展示" : "自动脱敏"));
+      showToast("已保存「" + role.name + "」的权限，" + (role.allowPlainExport ? "明文导出免审批" : "明文导出需审批"));
     }
     saveBtn.addEventListener("click", () => {
       const role = currentRole();
       if (!role) return;
       const saved = window.RolePermissionStore.read()?.find(item => item.id === role.id);
-      if (!role.allowPlain || saved?.allowPlain === true) return save(role);
+      if (!(role.allowPlain && !saved?.allowPlain) && !(role.allowPlainExport && !saved?.allowPlainExport)) return save(role);
+      $("plainGrantTitle").textContent = role.allowPlainExport ? "确认授予明文免审批导出权限？" : "确认授予敏感数据明文访问权限？";
+      $("plainGrantText").textContent = role.allowPlainExport
+        ? "该角色可查看敏感信息原文，具有导出权限时还可免审批下载明文文件。所有导出操作均会留痕，请确认授权范围。"
+        : "该角色可在线查看授权范围内的敏感信息原文，明文导出仍需逐次审批。请确认相关人员具备访问资格。";
       pendingGrant = role;
       $("plainGrantScope").textContent = role.name + " · 关联 " + role.users + " 人";
       showModal("plainGrantMask");

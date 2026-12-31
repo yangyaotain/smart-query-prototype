@@ -127,6 +127,8 @@
   transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 }
 
+.requirements-link[aria-current="page"] { background: var(--primary-soft); border-color: var(--primary); }
+.requirements-link em { min-width: 18px; padding: 0 5px; border-radius: 10px; background: #dc3949; color: white; font-size: 11px; font-style: normal; line-height: 18px; }
 .requirements-link:hover {
   color: var(--primary);
   background: var(--primary-panel-bg);
